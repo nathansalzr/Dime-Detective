@@ -7,3 +7,7 @@ export async function create(req, res) {
   res.status(201).json({ transaction });
 }
 
+export async function list(req, res) {
+  const transactions = await service.listTransactions(DEMO_USER_ID);
+  res.json({ transactions });
+}

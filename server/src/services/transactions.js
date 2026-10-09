@@ -49,3 +49,6 @@ export async function createTransaction(userId, body) {
   });
 }
 
+export function listTransactions(userId) {
+  return Transaction.find({ userId }).sort({ date: -1, createdAt: -1 });
+}
