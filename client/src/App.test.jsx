@@ -14,7 +14,13 @@ function renderAt(path) {
 
 beforeEach(() => {
   // Fake the network so tests never need a running server.
-  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ status: 'ok' }) }));
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url) => ({
+      ok: true,
+      json: async () => (url === '/api/transactions' ? { transactions: [] } : { status: 'ok' }),
+    })),
+  );
 });
 
 afterEach(() => {
