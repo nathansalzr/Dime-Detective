@@ -6,6 +6,8 @@ CECS 443 (Software Project Management & Testing), CSULB, Fall 2026.
 
 **Build plan:** [`docs/ROADMAP.md`](docs/ROADMAP.md)
 
+**API reference:** [`docs/API.md`](docs/API.md)
+
 ## Stack
 
 | Layer | Tech |
