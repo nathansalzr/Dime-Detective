@@ -19,3 +19,10 @@ export function errorHandler(err, req, res, next) {
     error: status >= 500 ? 'Internal server error' : err.message,
   });
 }
+
+export class HttpError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
