@@ -1,0 +1,118 @@
+/*
+ * Color themes. Components only use the --color-* tokens from index.css,
+ * so a theme just redefines those tokens; no component knows which theme is on.
+ *
+ * The selector is [data-theme] (not :root[data-theme]) so the theme picker can
+ * preview a theme on a single swatch element.
+ *
+ * Accent colors are chosen so button text keeps at least ~4.5:1 contrast,
+ * and income/expense colors stay readable on each theme's surfaces.
+ */
+
+/* ── Detective (default: the original Dime Detective palette) ─────────── */
+[data-theme='detective'] {
+  --color-bg: #f5f6f8;
+  --color-surface: #ffffff;
+  --color-surface-muted: #fafbfc;
+  --color-chip: #eef1f4;
+  --color-text: #1f2933;
+  --color-muted: #616e7c;
+  --color-border: #d9dee4;
+  --color-primary: #1f4e79;
+  --color-primary-hover: #183e61;
+  --color-on-primary: #ffffff;
+  --color-link: #1f4e79;
+  --color-income: #1e7a46;
+  --color-expense: #b42318;
+  --color-error: #b42318;
+}
+
+/* ── Light Modern (VS Code's default light) ───────────────────────────── */
+[data-theme='light-modern'] {
+  --color-bg: #f8f8f8;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f8f8f8;
+  --color-chip: #f0f0f0;
+  --color-text: #1f1f1f;
+  --color-muted: #616161;
+  --color-border: #e5e5e5;
+  --color-primary: #005fb8;
+  --color-primary-hover: #004f99;
+  --color-on-primary: #ffffff;
+  --color-link: #005fb8;
+  --color-income: #2e7d32;
+  --color-expense: #c42b1c;
+  --color-error: #c42b1c;
+}
+
+/* ── Dark Modern (VS Code's default dark) ─────────────────────────────── */
+[data-theme='dark-modern'] {
+  --color-bg: #181818;
+  --color-surface: #1f1f1f;
+  --color-surface-muted: #1b1b1b;
+  --color-chip: #2b2b2b;
+  --color-text: #e7e7e7;
+  --color-muted: #9d9d9d;
+  --color-border: #3c3c3c;
+  --color-primary: #0078d4;
+  --color-primary-hover: #0068b8;
+  --color-on-primary: #ffffff;
+  --color-link: #4daafc;
+  --color-income: #73c991;
+  --color-expense: #f48771;
+  --color-error: #f48771;
+}
+
+/* ── Monokai ──────────────────────────────────────────────────────────── */
+[data-theme='monokai'] {
+  --color-bg: #1e1f1c;
+  --color-surface: #272822;
+  --color-surface-muted: #22231e;
+  --color-chip: #3e3d32;
+  --color-text: #f8f8f2;
+  --color-muted: #b3ad94;
+  --color-border: #49483e;
+  --color-primary: #c4185a;
+  --color-primary-hover: #a3124a;
+  --color-on-primary: #ffffff;
+  --color-link: #66d9ef;
+  --color-income: #a6e22e;
+  --color-expense: #fd5ff0;
+  --color-error: #f92672;
+}
+
+/* ── Solarized Light ──────────────────────────────────────────────────── */
+[data-theme='solarized-light'] {
+  --color-bg: #eee8d5;
+  --color-surface: #fdf6e3;
+  --color-surface-muted: #f5efdc;
+  --color-chip: #eee8d5;
+  --color-text: #073642;
+  --color-muted: #4f666d;
+  --color-border: #d3cbb7;
+  --color-primary: #1f6fa8;
+  --color-primary-hover: #185a8a;
+  --color-on-primary: #ffffff;
+  --color-link: #1a6396;
+  --color-income: #5f7800;
+  --color-expense: #c0322f;
+  --color-error: #c0322f;
+}
+
+/* ── Dracula ──────────────────────────────────────────────────────────── */
+[data-theme='dracula'] {
+  --color-bg: #21222c;
+  --color-surface: #282a36;
+  --color-surface-muted: #242631;
+  --color-chip: #343746;
+  --color-text: #f8f8f2;
+  --color-muted: #a3a8c3;
+  --color-border: #44475a;
+  --color-primary: #7458c0;
+  --color-primary-hover: #6247a8;
+  --color-on-primary: #ffffff;
+  --color-link: #bd93f9;
+  --color-income: #50fa7b;
+  --color-expense: #ff5555;
+  --color-error: #ff6e6e;
+}
