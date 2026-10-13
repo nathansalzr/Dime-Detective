@@ -281,6 +281,45 @@ a {
   font-weight: 600;
 }
 
+/* ---------- transactions ---------- */
+.tx-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0 var(--space-3);
+}
+
+.tx-form .field {
+  min-width: 0;
+}
+
+.tx-form__wide {
+  grid-column: 1 / -1;
+}
+
+.tx-form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
+.tx-form__actions .error-text {
+  margin: 0;
+  flex: 1;
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.success-text {
+  margin: var(--space-3) 0 0;
+  color: var(--color-income);
+  font-weight: 600;
+}
+
 /* ---------- theme picker ---------- */
 .theme-picker {
   position: relative;
