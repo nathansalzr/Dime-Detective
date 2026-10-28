@@ -8,6 +8,8 @@ CECS 443 (Software Project Management & Testing), CSULB, Fall 2026.
 
 **API reference:** [`docs/API.md`](docs/API.md)
 
+**Sprint 1 walkthrough:** [`docs/sprint-1-walkthrough.md`](docs/sprint-1-walkthrough.md)
+
 ## Stack
 
 | Layer | Tech |

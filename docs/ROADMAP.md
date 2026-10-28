@@ -8,12 +8,12 @@ Build Dime Detective one layer at a time and relearn the full stack along the wa
 
 | # | Phase | Target week | Status |
 |---|---|---|---|
-| 0 | Project foundation | Sep 23 | ✅ scaffolded |
-| 1 | Backend fundamentals + database | Sep 28 | ⬜ |
-| 2 | Data model design | Oct 5 | ⬜ |
-| 3 | Authentication | Oct 12 – Oct 19 | ⬜ |
-| 4 | Transactions API (the ledger) | Oct 19 | ⬜ |
-| 5 | Frontend foundation | Oct 26 | ⬜ |
+| 0 | Project foundation | Sep 23 | ✅ done |
+| 1 | Backend fundamentals + database | Sep 28 | 🟡 mostly done in Sprint 1: Atlas, HttpError, error tests (request logger not built) |
+| 2 | Data model design | Oct 5 | 🟡 partial: Transaction model + ER diagram (Sprint 1) |
+| 3 | Authentication | Oct 12 – Oct 19 | ⬜ Sprint 2 (US-3) |
+| 4 | Transactions API (the ledger) | Oct 19 | 🟡 partial: POST + GET (Sprint 1); edit/delete in Sprint 2 (US-4) |
+| 5 | Frontend foundation | Oct 26 | 🟡 partial: routing, layout, dashboard, transactions page (Sprint 1); real login in Sprint 2 |
 | 6 | Feature slices: budgets, goals, bills | Nov 2 – Nov 16 | ⬜ |
 | 7 | Recurring engine + scheduled jobs | Nov 16 | ⬜ |
 | 8 | Reports + dashboard | Nov 23 | ⬜ |
@@ -21,6 +21,15 @@ Build Dime Detective one layer at a time and relearn the full stack along the wa
 | 10 | Deploy + hardening | Dec 7 | ⬜ |
 
 > Target weeks are a starting guess. Line them up with the CECS 443 syllabus milestones once you have them.
+
+### Progress by sprint
+
+**Sprint 1 (Oct 7 – 13, tag `v0.1-sprint1`): done.** A user can add a transaction and immediately see it in their list (US-1, US-2). Built across phases 1, 2, 4, and 5:
+- Backend: `HttpError` + JSON error handling, `Transaction` model (integer cents, `income`/`expense`), `POST` and `GET /api/transactions`, in-memory MongoDB for tests, `docs/API.md`, `docs/data-model.md`.
+- Frontend: routing and app shell, dashboard with a tile per feature, placeholder login (UI only), theme picker, add-transaction form, transaction list.
+- Walkthrough of how and why: [`docs/sprint-1-walkthrough.md`](sprint-1-walkthrough.md).
+
+**Sprint 2: next.** Picks up where Sprint 1 stopped: real sign-up/login (US-3, Phase 3) to replace the demo user, then edit/delete transactions (US-4, rest of Phase 4).
 
 ---
 
@@ -38,9 +47,9 @@ Already set up:
 - [x] GitHub Actions CI: lint → test → build on every push/PR
 
 Your to-dos:
-- [ ] Create your real `server/.env` from `server/.env.example`
+- [x] Create your real `server/.env` from `server/.env.example`
 - [ ] Read every file in `server/src` and `client/src` and explain each one out loud or in comments
-- [ ] Commit, push, and watch CI run on GitHub
+- [x] Commit, push, and watch CI run on GitHub
 
 **Why it's built this way:** small files with one job each, secrets kept out of git, no hard-coded URLs, and tests from day one.
 
@@ -50,12 +59,12 @@ Your to-dos:
 
 **Learn:** the HTTP request lifecycle, Express middleware order, routers, async errors, MongoDB Atlas.
 
-- [ ] Create a free MongoDB Atlas cluster, whitelist your IP, put the URI in `server/.env`
-- [ ] `npm run dev:server` connects (you see `MongoDB connected`)
-- [ ] Add a `requestLogger` middleware (method, path, status, ms) and understand *where* it goes in `app.js`
-- [ ] Add a throwaway `/api/echo` route that throws, and watch `errorHandler` catch it
-- [ ] Write an `HttpError` class (`new HttpError(400, 'msg')`) that `errorHandler` understands
-- [ ] Tests: 404 shape, error shape, echo route
+- [x] Create a free MongoDB Atlas cluster, whitelist your IP, put the URI in `server/.env`
+- [x] `npm run dev:server` connects (you see `MongoDB connected`)
+- [ ] Add a `requestLogger` middleware (method, path, status, ms) and understand *where* it goes in `app.js` (not built yet)
+- [x] ~~Add a throwaway `/api/echo` route that throws~~ (covered instead by a test app that throws in `server/tests/errors.test.js`)
+- [x] Write an `HttpError` class (`new HttpError(400, 'msg')`) that `errorHandler` understands
+- [x] Tests: 404 shape, error shape (`server/tests/app.test.js`, `server/tests/errors.test.js`)
 
 **Think about:** why must error-handling middleware be registered *after* every route? What happens to errors from routes registered below it?
 **Done when:** the server boots against Atlas and every error comes back as `{ error }` JSON with the right status.
