@@ -570,3 +570,69 @@ a {
   font-size: 0.9rem;
   color: var(--color-muted);
 }
+
+/* ---------- budgets (US-5) ---------- */
+.budget-month {
+  max-width: 14rem;
+}
+
+.budget-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-4);
+}
+
+.budget-item__head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-weight: 600;
+}
+
+.budget-item__figures {
+  color: var(--color-muted);
+  font-weight: 400;
+}
+
+.budget-bar {
+  height: 0.6rem;
+  margin: var(--space-2) 0;
+  border-radius: 999px;
+  background: var(--color-chip);
+  overflow: hidden;
+}
+
+.budget-bar__fill {
+  height: 100%;
+  background: var(--color-primary);
+}
+
+.budget-item--over .budget-bar__fill {
+  background: var(--color-expense);
+}
+
+.budget-item__status {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--color-muted);
+}
+
+.budget-item__status--over {
+  color: var(--color-expense);
+  font-weight: 600;
+}
+
+.budget-item__actions,
+.budget-item__edit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.budget-item__edit .field {
+  margin: 0;
+}
