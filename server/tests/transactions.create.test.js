@@ -76,3 +76,58 @@ describe('POST /api/transactions', () => {
     expect(await Transaction.countDocuments()).toBe(0);
   });
 });
+
+describe('POST /api/transactions with a requestId (no duplicates)', () => {
+  const requestId = '3f6c2a1e-8d4b-4c2f-9a7e-1b2c3d4e5f60';
+
+  beforeAll(() => Transaction.init()); // wait for the unique requestId index
+
+  it('saves once; a repeat with the same requestId returns the first one', async () => {
+    const first = await post({ requestId });
+    const repeat = await post({ requestId });
+
+    expect(first.status).toBe(201);
+    expect(repeat.status).toBe(200);
+    expect(repeat.body.transaction.id).toBe(first.body.transaction.id);
+    expect(await Transaction.countDocuments()).toBe(1);
+  });
+
+  it('saves once when two copies arrive at the same moment', async () => {
+    const results = await Promise.all([post({ requestId }), post({ requestId }), post({ requestId })]);
+
+    expect(new Set(results.map((r) => r.body.transaction.id)).size).toBe(1);
+    expect(results.filter((r) => r.status === 201)).toHaveLength(1);
+    expect(await Transaction.countDocuments()).toBe(1);
+  });
+
+  it('treats different requestIds as different transactions', async () => {
+    await post({ requestId });
+    await post({ requestId: 'a-different-request-id' });
+
+    expect(await Transaction.countDocuments()).toBe(2);
+  });
+
+  it("doesn't share requestIds between users", async () => {
+    const other = await signedInAgent(app);
+    await post({ requestId });
+    const theirs = await other.agent.post('/api/transactions').send({ ...valid, requestId });
+
+    expect(theirs.status).toBe(201);
+    expect(await Transaction.countDocuments()).toBe(2);
+  });
+
+  it('still allows adds without a requestId', async () => {
+    await post();
+    await post();
+
+    expect(await Transaction.countDocuments()).toBe(2);
+  });
+
+  it.each([['short'], ['has spaces in it'], [{ $ne: null }], ['x'.repeat(65)]])('rejects requestId %j', async (bad) => {
+    const res = await post({ requestId: bad });
+
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ error: 'requestId must be 8 to 64 letters, digits, or dashes' });
+    expect(await Transaction.countDocuments()).toBe(0);
+  });
+});

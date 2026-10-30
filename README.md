@@ -10,6 +10,8 @@ CECS 443 (Software Project Management & Testing), CSULB, Fall 2026.
 
 **Sprint 1 walkthrough:** [`docs/sprint-1-walkthrough.md`](docs/sprint-1-walkthrough.md)
 
+**Accounts, sessions, and editing transactions (Sprint 2):** [`docs/auth-and-sessions.md`](docs/auth-and-sessions.md)
+
 ## Stack
 
 | Layer | Tech |

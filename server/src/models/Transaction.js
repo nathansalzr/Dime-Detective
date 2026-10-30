@@ -13,6 +13,9 @@ const transactionSchema = new mongoose.Schema(
     category: { type: String, required: true, trim: true, maxlength: 50 },
     date: { type: Date, required: true },
     note: { type: String, trim: true, maxlength: 200, default: '' },
+    // Set by the client once per add. A retried or double-sent request carries the
+    // same id, so it can't create a second copy (see the unique index below).
+    requestId: { type: String },
   },
   {
     timestamps: true,
@@ -32,5 +35,11 @@ const transactionSchema = new mongoose.Schema(
 );
 
 transactionSchema.index({ userId: 1, date: -1, createdAt: -1 });
+// One transaction per user per requestId. Only enforced when a requestId exists,
+// so older transactions without one don't collide with each other.
+transactionSchema.index(
+  { userId: 1, requestId: 1 },
+  { unique: true, partialFilterExpression: { requestId: { $type: 'string' } } },
+);
 
 export default mongoose.model('Transaction', transactionSchema);

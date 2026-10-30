@@ -7,6 +7,12 @@ export function formatCents(amountCents) {
   return usd.format(amountCents / 100);
 }
 
+// 1250 -> "12.50", for putting a saved amount back into an input. Integer math,
+// so there's no floating-point rounding.
+export function centsToAmount(amountCents) {
+  return `${Math.floor(amountCents / 100)}.${String(amountCents % 100).padStart(2, '0')}`;
+}
+
 // "2026-10-09" -> "Oct 9, 2026". The API sends a plain day, so format it in UTC;
 // in the user's local timezone it could show as the previous day.
 const day = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });

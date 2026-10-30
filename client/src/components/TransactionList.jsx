@@ -1,9 +1,8 @@
-import { formatCents, formatDate } from '../lib/format.js';
+import TransactionItem from './TransactionItem.jsx';
 
 // US-2 (T7): shows saved transactions. The page passes them in already sorted
-// newest first. Income and expense get a +/− sign as well as a color, so the
-// difference doesn't rely on color alone.
-export default function TransactionList({ transactions, loading, error }) {
+// newest first. Each row (TransactionItem) also handles edit and delete (US-4).
+export default function TransactionList({ transactions, loading, error, onUpdated, onDeleted }) {
   if (loading) {
     return (
       <p className="muted" role="status">
@@ -26,25 +25,9 @@ export default function TransactionList({ transactions, loading, error }) {
 
   return (
     <ul className="tx-list">
-      {transactions.map((t) => {
-        const isIncome = t.type === 'income';
-        return (
-          <li key={t.id} className="tx-item">
-            <div className="tx-item__main">
-              <span className="tx-item__category">{t.category}</span>
-              {t.note && <span className="tx-item__note">{t.note}</span>}
-            </div>
-            <time className="tx-item__date" dateTime={t.date}>
-              {formatDate(t.date)}
-            </time>
-            <span className={`tx-item__amount tx-item__amount--${t.type}`}>
-              <span className="visually-hidden">{isIncome ? 'Income' : 'Expense'} </span>
-              {isIncome ? '+' : '−'}
-              {formatCents(t.amountCents)}
-            </span>
-          </li>
-        );
-      })}
+      {transactions.map((t) => (
+        <TransactionItem key={t.id} transaction={t} onUpdated={onUpdated} onDeleted={onDeleted} />
+      ))}
     </ul>
   );
 }

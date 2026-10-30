@@ -317,7 +317,7 @@ a {
 
 .tx-item {
   display: grid;
-  grid-template-columns: 1fr auto auto;
+  grid-template-columns: 1fr auto auto auto;
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-3) 0;
@@ -365,6 +365,40 @@ a {
   color: var(--color-expense);
 }
 
+/* US-4: edit and delete controls at the end of each row */
+.tx-item__actions,
+.tx-item__confirm {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.tx-item__confirm span {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.tx-item__error {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+/* the inline edit form takes the whole row */
+.tx-item--editing {
+  display: block;
+}
+
+.btn--small {
+  padding: var(--space-1) var(--space-2);
+  font-size: 0.85rem;
+}
+
+.btn--danger {
+  background: var(--color-error);
+  color: var(--color-on-primary);
+}
+
 .tx-empty {
   margin: 0;
   padding: var(--space-4) 0;
@@ -386,6 +420,12 @@ a {
     grid-row: 1 / span 2;
     grid-column: 2;
     min-width: 0;
+  }
+
+  .tx-item__actions,
+  .tx-item__confirm {
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
   }
 }
 
