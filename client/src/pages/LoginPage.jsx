@@ -1,40 +1,87 @@
-import { useNavigate } from 'react-router';
+import { useState } from 'react';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router';
+import { ApiError } from '../api/client.js';
+import { useAuth } from '../context/AuthContext.jsx';
+import AuthCard from '../components/AuthCard.jsx';
 
-// UI-only login for Sprint 1: any input (or none) goes straight into the app.
-// Real sign-in is US-3 (Sprint 2). Swap the body of handleSubmit for an
-// api.post('/auth/login', ...) call then; the form itself can stay as is.
+// US-3 (T15) AC2: log in with email and password. A wrong email or password shows
+// the server's message; success goes to the page the user was trying to open.
 export default function LoginPage() {
+  const { user, login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const [form, setForm] = useState({ email: '', password: '' });
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
 
-  function handleSubmit(event) {
+  const destination = location.state?.from ?? '/dashboard';
+
+  // already logged in (e.g. pressed Back): skip the form
+  if (user) return <Navigate to={destination} replace />;
+
+  function update(event) {
+    const { name, value } = event.target;
+    setForm((f) => ({ ...f, [name]: value }));
+  }
+
+  async function handleSubmit(event) {
     event.preventDefault();
-    navigate('/dashboard');
+    if (form.email.trim() === '' || form.password === '') {
+      setError('Enter your email and password.');
+      return;
+    }
+
+    setBusy(true);
+    setError('');
+    try {
+      await login(form.email.trim(), form.password);
+      navigate(destination, { replace: true });
+    } catch (err) {
+      setError(err instanceof ApiError && err.status < 500 ? err.message : 'Could not log in. Please try again.');
+      setBusy(false);
+    }
   }
 
   return (
-    <div className="login-page">
-      <form className="card login-card" onSubmit={handleSubmit}>
-        <h1 className="login-card__title">
-          <span aria-hidden="true">🔍</span> Dime Detective
-        </h1>
-        <p className="muted">Follow the clues to where your money goes.</p>
+    <AuthCard onSubmit={handleSubmit}>
+      <label className="field">
+        <span className="field__label">Email</span>
+        <input
+          className="input"
+          type="email"
+          name="email"
+          autoComplete="email"
+          placeholder="you@example.com"
+          value={form.email}
+          onChange={update}
+        />
+      </label>
 
-        <label className="field">
-          <span className="field__label">Email</span>
-          <input className="input" type="email" name="email" autoComplete="email" placeholder="you@example.com" />
-        </label>
+      <label className="field">
+        <span className="field__label">Password</span>
+        <input
+          className="input"
+          type="password"
+          name="password"
+          autoComplete="current-password"
+          value={form.password}
+          onChange={update}
+        />
+      </label>
 
-        <label className="field">
-          <span className="field__label">Password</span>
-          <input className="input" type="password" name="password" autoComplete="current-password" />
-        </label>
+      {error && (
+        <p className="error-text" role="alert">
+          {error}
+        </p>
+      )}
 
-        <button type="submit" className="btn btn--primary btn--block">
-          Log in
-        </button>
+      <button type="submit" className="btn btn--primary btn--block" disabled={busy}>
+        {busy ? 'Logging in…' : 'Log in'}
+      </button>
 
-        <p className="demo-note">Demo mode: any input logs you in. Accounts are coming in Sprint 2.</p>
-      </form>
-    </div>
+      <p className="auth-switch">
+        New here? <Link to="/signup">Create an account</Link>
+      </p>
+    </AuthCard>
   );
 }
