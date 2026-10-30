@@ -1,11 +1,23 @@
 import { useEffect, useState } from 'react';
-import { Link, NavLink, Outlet } from 'react-router';
+import { Link, NavLink, Outlet, useNavigate } from 'react-router';
 import { api } from '../api/client.js';
+import { useAuth } from '../context/AuthContext.jsx';
 import ThemePicker from './ThemePicker.jsx';
 
 // Shared frame for every signed-in page: header, the current page (<Outlet />), footer.
 export default function Layout() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
   const [health, setHealth] = useState('checking…');
+
+  // US-3 AC3: end the session on the server, then go back to the login page.
+  async function handleLogout() {
+    try {
+      await logout();
+    } finally {
+      navigate('/login', { replace: true });
+    }
+  }
 
   useEffect(() => {
     api
@@ -26,10 +38,10 @@ export default function Layout() {
             <NavLink to="/transactions">Transactions</NavLink>
           </nav>
           <ThemePicker />
-          {/* Placeholder: real logout comes with authentication (US-3, Sprint 2). */}
-          <Link to="/login" className="btn btn--ghost">
+          <span className="app-header__user">Hi, {user.name}</span>
+          <button type="button" className="btn btn--ghost" onClick={handleLogout}>
             Log out
-          </Link>
+          </button>
         </div>
       </header>
 

@@ -79,3 +79,50 @@ describe('AddTransactionForm (US-1)', () => {
     expect(screen.getByLabelText('Amount ($)')).toHaveValue('12.50'); // keeps what the user typed
   });
 });
+
+describe('AddTransactionForm duplicate protection (requestId)', () => {
+  const sentRequestIds = (fetchMock) => fetchMock.mock.calls.map(([, o]) => JSON.parse(o.body).requestId);
+
+  it('sends a requestId with each add', async () => {
+    const fetchMock = mockFetch(201, { transaction: saved });
+    render(<AddTransactionForm onAdded={vi.fn()} />);
+
+    await fillAndSubmit();
+
+    expect(sentRequestIds(fetchMock)[0]).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it('retries a failed save with the same requestId, so it cannot be saved twice', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError('Failed to fetch')) // e.g. the connection dropped mid-request
+      .mockResolvedValue({ ok: true, status: 201, json: async () => ({ transaction: saved }) });
+    vi.stubGlobal('fetch', fetchMock);
+    render(<AddTransactionForm onAdded={vi.fn()} />);
+
+    await fillAndSubmit();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not save. Please try again.');
+    await userEvent.click(screen.getByRole('button', { name: 'Add transaction' }));
+
+    const [first, retry] = sentRequestIds(fetchMock);
+    expect(retry).toBe(first);
+  });
+
+  it('uses a new requestId for the next transaction and for changed values', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, status: 400, json: async () => ({ error: 'category is required (max 50 characters)' }) })
+      .mockResolvedValue({ ok: true, status: 201, json: async () => ({ transaction: saved }) });
+    vi.stubGlobal('fetch', fetchMock);
+    render(<AddTransactionForm onAdded={vi.fn()} />);
+
+    await fillAndSubmit(); // rejected
+    await userEvent.type(screen.getByLabelText('Category'), 's'); // values changed
+    await userEvent.click(screen.getByRole('button', { name: 'Add transaction' })); // saved
+    await fillAndSubmit(); // a brand-new transaction
+
+    const [rejected, changed, next] = sentRequestIds(fetchMock);
+    expect(changed).not.toBe(rejected);
+    expect(next).not.toBe(changed);
+  });
+});

@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import request from 'supertest';
-import { createApp } from '../src/app.js';
+import { testApp } from './helpers.js';
 
-const app = createApp();
+const app = testApp();
 
 describe('GET /api/health', () => {
   it('returns 200 with status ok', async () => {

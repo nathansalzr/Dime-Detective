@@ -4,7 +4,7 @@ import AddTransactionForm from '../components/AddTransactionForm.jsx';
 import TransactionList from '../components/TransactionList.jsx';
 import { newestFirst } from '../lib/format.js';
 
-// Sprint 1 home for money: add a transaction (US-1) and see the list (US-2).
+// Home for money: add a transaction (US-1), see the list (US-2), edit or delete (US-4).
 // This page owns the list so the form and the list stay in sync.
 export default function TransactionsPage() {
   const [transactions, setTransactions] = useState([]);
@@ -32,8 +32,19 @@ export default function TransactionsPage() {
 
   // A new transaction shows up right away without reloading (US-2 AC3),
   // in its newest-first position even if it was entered with an older date.
+  // The id check matters for a repeated add: the server returns the transaction it
+  // already saved, and it must not appear twice in the list.
   function handleAdded(transaction) {
-    setTransactions((list) => [transaction, ...list].sort(newestFirst));
+    setTransactions((list) => [transaction, ...list.filter((t) => t.id !== transaction.id)].sort(newestFirst));
+  }
+
+  // US-4: swap in the edited version (its date may have moved it) or drop a deleted one.
+  function handleUpdated(transaction) {
+    setTransactions((list) => list.map((t) => (t.id === transaction.id ? transaction : t)).sort(newestFirst));
+  }
+
+  function handleDeleted(id) {
+    setTransactions((list) => list.filter((t) => t.id !== id));
   }
 
   return (
@@ -47,7 +58,13 @@ export default function TransactionsPage() {
 
       <section className="card" aria-labelledby="list-heading">
         <h2 id="list-heading">Your transactions</h2>
-        <TransactionList transactions={transactions} loading={loading} error={error} />
+        <TransactionList
+          transactions={transactions}
+          loading={loading}
+          error={error}
+          onUpdated={handleUpdated}
+          onDeleted={handleDeleted}
+        />
       </section>
     </div>
   );

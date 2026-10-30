@@ -1,18 +1,21 @@
-import { describe, it, expect, beforeAll, afterEach, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach, afterAll } from 'vitest';
 import request from 'supertest';
-import mongoose from 'mongoose';
-import { createApp } from '../src/app.js';
 import Transaction from '../src/models/Transaction.js';
-import { DEMO_USER_ID } from '../src/config/demoUser.js';
 import { connectTestDB, clearTestDB, closeTestDB } from './setup-db.js';
+import { testApp, signedInAgent } from './helpers.js';
 
-const app = createApp();
+const app = testApp();
+let agent;
+let user;
 
 beforeAll(connectTestDB);
+beforeEach(async () => {
+  ({ agent, user } = await signedInAgent(app));
+});
 afterEach(clearTestDB);
 afterAll(closeTestDB);
 
-const insert = (note, date, createdAt, userId = DEMO_USER_ID) =>
+const insert = (note, date, createdAt, userId = user.id) =>
   Transaction.create({
     userId,
     amountCents: 100,
@@ -23,8 +26,8 @@ const insert = (note, date, createdAt, userId = DEMO_USER_ID) =>
     createdAt: new Date(createdAt),
   });
 
-const notes = async () => {
-  const res = await request(app).get('/api/transactions');
+const notes = async (as = agent) => {
+  const res = await as.get('/api/transactions');
   return res.body.transactions.map((t) => t.note);
 };
 
@@ -41,10 +44,19 @@ describe('GET /api/transactions', () => {
     expect(await notes()).toEqual([]);
   });
 
-  it("skips other users' transactions", async () => {
+  it("only shows the logged-in user's transactions", async () => {
+    const other = await signedInAgent(app);
     await insert('mine', '2026-10-01', '2026-10-01T10:00:00Z');
-    await insert('theirs', '2026-10-01', '2026-10-01T11:00:00Z', new mongoose.Types.ObjectId());
+    await insert('theirs', '2026-10-01', '2026-10-01T11:00:00Z', other.user.id);
 
     expect(await notes()).toEqual(['mine']);
+    expect(await notes(other.agent)).toEqual(['theirs']);
+  });
+
+  it('returns 401 when logged out', async () => {
+    const res = await request(app).get('/api/transactions');
+
+    expect(res.status).toBe(401);
+    expect(res.body).toEqual({ error: 'Not logged in' });
   });
 });

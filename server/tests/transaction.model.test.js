@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterEach, afterAll } from 'vitest';
+import mongoose from 'mongoose';
 import Transaction from '../src/models/Transaction.js';
-import { DEMO_USER_ID } from '../src/config/demoUser.js';
 import { connectTestDB, clearTestDB, closeTestDB } from './setup-db.js';
 
 beforeAll(connectTestDB);
@@ -8,7 +8,7 @@ afterEach(clearTestDB);
 afterAll(closeTestDB);
 
 const valid = {
-  userId: DEMO_USER_ID,
+  userId: new mongoose.Types.ObjectId(),
   amountCents: 1250,
   type: 'expense',
   category: 'Food',
