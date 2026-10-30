@@ -1,18 +1,22 @@
-import { describe, it, expect, beforeAll, afterEach, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach, afterAll } from 'vitest';
 import request from 'supertest';
-import { createApp } from '../src/app.js';
 import Transaction from '../src/models/Transaction.js';
-import { DEMO_USER_ID } from '../src/config/demoUser.js';
 import { connectTestDB, clearTestDB, closeTestDB } from './setup-db.js';
+import { testApp, signedInAgent } from './helpers.js';
 
-const app = createApp();
+const app = testApp();
+let agent;
+let user;
 
 beforeAll(connectTestDB);
+beforeEach(async () => {
+  ({ agent, user } = await signedInAgent(app));
+});
 afterEach(clearTestDB);
 afterAll(closeTestDB);
 
 const valid = { amount: '12.50', type: 'expense', category: 'Food', date: '2026-10-09' };
-const post = (overrides) => request(app).post('/api/transactions').send({ ...valid, ...overrides });
+const post = (overrides) => agent.post('/api/transactions').send({ ...valid, ...overrides });
 
 const AMOUNT = 'amount must be a positive number with at most 2 decimals (e.g. 12.50)';
 const TYPE = "type must be 'income' or 'expense'";
@@ -57,10 +61,18 @@ describe('POST /api/transactions', () => {
     expect(await Transaction.countDocuments()).toBe(0);
   });
 
-  it('ignores userId in the body', async () => {
+  it('saves it for the logged-in user and ignores userId in the body', async () => {
     const res = await post({ userId: '66aaaaaaaaaaaaaaaaaaaaaa' });
 
     const saved = await Transaction.findById(res.body.transaction.id);
-    expect(saved.userId.equals(DEMO_USER_ID)).toBe(true);
+    expect(saved.userId.toString()).toBe(user.id);
+  });
+
+  it('returns 401 and saves nothing when logged out', async () => {
+    const res = await request(app).post('/api/transactions').send(valid);
+
+    expect(res.status).toBe(401);
+    expect(res.body).toEqual({ error: 'Not logged in' });
+    expect(await Transaction.countDocuments()).toBe(0);
   });
 });

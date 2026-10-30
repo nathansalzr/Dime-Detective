@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import authRouter from './auth.js';
 import transactionsRouter from './transactions.js';
 
 // Every API route is mounted under /api in app.js. Feature routers
@@ -9,6 +10,7 @@ router.get('/health', (req, res) => {
   res.json({ status: 'ok' });
 });
 
+router.use('/auth', authRouter);
 router.use('/transactions', transactionsRouter);
 
 export default router;

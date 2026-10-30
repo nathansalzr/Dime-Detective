@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import express from 'express';
 import request from 'supertest';
-import { createApp } from '../src/app.js';
+import { testApp } from './helpers.js';
 import { HttpError, errorHandler } from '../src/middleware/errors.js';
 
 function appThrowing(err) {
@@ -28,7 +28,7 @@ describe('errorHandler', () => {
   });
 
   it('returns 400 for malformed JSON', async () => {
-    const res = await request(createApp())
+    const res = await request(testApp())
       .post('/api/health')
       .set('Content-Type', 'application/json')
       .send('{"broken":');
