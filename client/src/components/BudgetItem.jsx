@@ -16,6 +16,13 @@ export default function BudgetItem({ budget: b, onUpdated, onDeleted }) {
   // the bar stops at 100% even when spending is higher; the warning carries the overage
   const percent = Math.min(100, Math.round((b.spentCents / b.limitCents) * 100));
 
+  // forget what was typed, so the next edit starts from the saved limit
+  function cancelEdit() {
+    setLimit(centsToAmount(b.limitCents));
+    setError('');
+    setMode('view');
+  }
+
   async function saveLimit(event) {
     event.preventDefault();
     const value = limit.trim();
@@ -87,7 +94,7 @@ export default function BudgetItem({ budget: b, onUpdated, onDeleted }) {
             <span className="field__label">New limit ($)</span>
             <input className="input" inputMode="decimal" value={limit} onChange={(e) => setLimit(e.target.value)} autoFocus />
           </label>
-          <button type="button" className="btn btn--ghost btn--small" onClick={() => setMode('view')} disabled={busy}>
+          <button type="button" className="btn btn--ghost btn--small" onClick={cancelEdit} disabled={busy}>
             Cancel
           </button>
           <button type="submit" className="btn btn--primary btn--small" disabled={busy}>

@@ -114,7 +114,7 @@ A budget in any response is:
 
 `spentCents` is never stored. It is the total of that month's `expense` transactions in the same category (capital letters ignored: "Food" and "food" count together). Income and other months are not counted.
 
-**Category decision (T19):** categories stay free text, not a fixed list. Budgets and transactions are matched by name ignoring capital letters, so "Food" and "food" count together and a user can have only one budget per category and month. Trade-off: a typo ("Fod") creates a separate category, so the budget shows $0 spent. A fixed or suggested list is a Sprint 3 candidate. `overLimit` is true only when spent is more than the limit, and `remainingCents` is negative then.
+**Category decision (T19):** categories stay free text, not a fixed list. Budgets and transactions are matched by name ignoring capital letters, so "Food" and "food" count together and a user can have only one budget per category and month. Trade-off: a typo ("Fod") creates a separate category, so the budget shows $0 spent. Capital letters are only folded for plain English letters (A to Z): "Café" and "CAFÉ" would not be summed together. A fixed or suggested list is a Sprint 3 candidate. `overLimit` is true only when spent is more than the limit, and `remainingCents` is negative then.
 
 ## GET /api/budgets
 

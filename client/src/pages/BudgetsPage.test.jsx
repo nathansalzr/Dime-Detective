@@ -87,6 +87,21 @@ describe('BudgetsPage (US-5)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('You already have a Food budget');
   });
 
+  it('starts the next limit edit from the saved limit after a cancel', async () => {
+    const user = userEvent.setup();
+    fakeApi({ list: [food] });
+    render(<BudgetsPage />);
+    await screen.findByText('Food');
+
+    await user.click(screen.getByRole('button', { name: 'Edit limit for Food' }));
+    await user.clear(screen.getByLabelText('New limit ($)'));
+    await user.type(screen.getByLabelText('New limit ($)'), '999');
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await user.click(screen.getByRole('button', { name: 'Edit limit for Food' }));
+
+    expect(screen.getByLabelText('New limit ($)')).toHaveValue('100.00');
+  });
+
   it('asks before deleting, then removes the budget', async () => {
     const user = userEvent.setup();
     fakeApi({ list: [food] });
