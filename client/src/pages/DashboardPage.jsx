@@ -9,7 +9,7 @@ const FEATURES = [
     description: 'Record income and expenses and see where your money goes.',
     to: '/transactions',
   },
-  { icon: '📊', title: 'Budgets', description: 'Set monthly limits per category and track spending against them.', comingIn: 'Sprint 3' },
+  { icon: '📊', title: 'Budgets', description: 'Set monthly limits per category and track spending against them.', to: '/budgets' },
   { icon: '🎯', title: 'Savings Goals', description: 'Save toward a target and watch your progress.', comingIn: 'Sprint 3' },
   { icon: '🧾', title: 'Bills', description: 'Track recurring bills so you never miss a due date.', comingIn: 'Sprint 4' },
   { icon: '📈', title: 'Reports & Charts', description: 'Monthly totals, spending by category, and trends.', comingIn: 'Sprint 4' },

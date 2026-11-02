@@ -3,7 +3,7 @@ import Transaction from '../models/Transaction.js';
 import { HttpError } from '../middleware/errors.js';
 
 // parsed from the string because float math gives 1.005 * 100 = 100.49999999999999
-function toCents(amount) {
+export function toCents(amount) {
   if (typeof amount !== 'string' && typeof amount !== 'number') return null;
   const text = String(amount).trim();
   if (!/^\d+(\.\d{1,2})?$/.test(text)) return null;

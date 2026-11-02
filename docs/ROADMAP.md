@@ -32,7 +32,8 @@ Target weeks are a starting guess. We'll line them up with the CECS 443 syllabus
 
 **Sprint 2 (Oct 28 to Nov 3, tag `v0.2-sprint2`): in progress.** A user can create an account and log in, fix or remove their own transactions, and start planning with a monthly category budget and a savings goal.
 - US-3 sign up, log in, log out and US-4 edit or delete a transaction (Nathan): built, in review. How and why: [`docs/auth-and-sessions.md`](auth-and-sessions.md).
-- US-5 monthly budgets (Roman) and US-6 savings goals (Albert): in progress. Both build on US-3's `requireAuth`.
+- US-5 monthly budgets (Roman): built, in review. API in `docs/API.md`, model in `docs/data-model.md`.
+- US-6 savings goals (Albert): in progress. Builds on US-3's `requireAuth`.
 
 ## How to work on a story
 1. Pull the latest `main` and create your branch: `feat/<story-id>-<short-desc>`.
@@ -99,7 +100,8 @@ Design before coding: keep the models in `docs/data-model.md` up to date. The Me
 
 - [x] Transaction and User models in `server/src/models/`
 - [x] Indexes: `{ userId, date, createdAt }` on Transaction, unique `email` on User, unique `{ userId, requestId }` on Transaction
-- [ ] Budget, Goal, Bill models, with unique `{ userId, category, period }` on Budget
+- [x] Budget model, with unique `{ userId, category, period }`
+- [ ] Goal and Bill models
 - [x] `mongodb-memory-server` and `tests/setup-db.js`, so tests use a throwaway in-memory database
 - [x] Model tests: required fields, enums, cents must be an integer
 
@@ -163,8 +165,8 @@ Every feature (budgets, goals, bills, recurring items) eventually reads or write
 Each story is its own branch and PR.
 
 1. **Budgets (US-5, Roman, Sprint 2)**
-   - [ ] CRUD API; `spent` computed with an aggregation over that month's expense transactions
-   - [ ] UI: progress bars, over-limit warning; enable the dashboard tile
+   - [x] CRUD API; `spent` computed with an aggregation over that month's expense transactions
+   - [x] UI: progress bars, over-limit warning; enable the dashboard tile
 2. **Savings goals (US-6, Albert, Sprint 2)**
    - [ ] Create, list, and `POST /goals/:id/contribute`
    - [ ] UI: percent complete, days left; enable the dashboard tile
