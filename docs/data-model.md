@@ -4,6 +4,7 @@
 erDiagram
     USER ||--o{ TRANSACTION : owns
     USER ||--o{ BUDGET : owns
+    USER ||--o{ BILL : owns
     USER {
         ObjectId _id
         string name "required, max 50"
@@ -33,6 +34,17 @@ erDiagram
         date createdAt
         date updatedAt
     }
+    BILL {
+        ObjectId _id
+        ObjectId userId "required, from the session"
+        string name "required, max 50"
+        int amountCents "integer >= 1"
+        date dueDate "next due date"
+        string frequency "weekly | biweekly | monthly"
+        date lastPaidDate "optional"
+        date createdAt
+        date updatedAt
+    }
 ```
 
 Amounts are positive integer cents (`1250` = $12.50); `type` says income or expense.
@@ -44,6 +56,10 @@ The API returns `date` as `YYYY-MM-DD`.
 - `Transaction`: unique `{ userId, requestId }`, only where `requestId` exists, so a retried add can't create a duplicate.
 - `Budget`: unique `{ userId, category, period }` with a case-insensitive collation, so a user can't have two "Food" budgets for one month.
 
+- `Bill`: `{ userId, dueDate }` for the soonest-first list.
+
 A budget stores only its limit. Spent is computed from the month's expense transactions when budgets are listed, so it can never drift out of sync with the ledger.
+
+A bill stores only its *next* due date. Paying it writes a normal expense transaction (category `Bills`, note = the bill name, carrying the client's `requestId`) and moves `dueDate` forward one cycle, so the ledger stays the single source of truth for what was actually spent. `overdue` is not stored; it's `dueDate < today` at list time.
 
 Sessions are stored by `connect-mongo` in a `sessions` collection, and MongoDB removes them when they expire.
