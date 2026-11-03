@@ -11,7 +11,7 @@ const FEATURES = [
   },
   { icon: '📊', title: 'Budgets', description: 'Set monthly limits per category and track spending against them.', to: '/budgets' },
   { icon: '🎯', title: 'Savings Goals', description: 'Save toward a target and watch your progress.', comingIn: 'Sprint 3' },
-  { icon: '🧾', title: 'Bills', description: 'Track recurring bills so you never miss a due date.', comingIn: 'Sprint 4' },
+  { icon: '🧾', title: 'Bills', description: 'Track recurring bills so you never miss a due date.', to: '/bills' },
   { icon: '📈', title: 'Reports & Charts', description: 'Monthly totals, spending by category, and trends.', comingIn: 'Sprint 4' },
   { icon: '🔍', title: 'Case Files', description: 'Detective-style clues about unusual spending.', comingIn: 'Sprint 5' },
 ];

@@ -37,6 +37,7 @@ export default function Layout() {
             <NavLink to="/dashboard">Dashboard</NavLink>
             <NavLink to="/transactions">Transactions</NavLink>
             <NavLink to="/budgets">Budgets</NavLink>
+            <NavLink to="/bills">Bills</NavLink>
           </nav>
           <ThemePicker />
           <span className="app-header__user">Hi, {user.name}</span>
