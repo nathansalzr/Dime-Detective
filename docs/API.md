@@ -146,6 +146,63 @@ Body `{ "limit" }`, same rule as POST. Only the limit can change; for another ca
 
 Returns `204`, or `404` as above (including a second delete).
 
+## Bills
+
+All bill routes require login and only ever see the logged-in user's bills. A bill is a recurring payment with a *next* due date. It never gets "finished": paying it moves the due date forward one cycle.
+
+A bill in any response is:
+
+```json
+{ "id": "abc123", "name": "Rent", "amountCents": 120000, "dueDate": "2026-12-01", "frequency": "monthly", "lastPaidDate": "2026-11-01", "overdue": false }
+```
+
+`overdue` is true when `dueDate` is before today (UTC). `lastPaidDate` is `null` until the bill has been paid once.
+
+**Next due date rule (T29):** `weekly` adds 7 days, `biweekly` adds 14. `monthly` keeps the same day of the month; if the next month is shorter it uses that month's last day (Jan 31 → Feb 28, or Feb 29 in a leap year). Plain `setMonth(+1)` would give Mar 3, which is wrong for a bill. See `server/src/services/recurrence.js`.
+
+## GET /api/bills
+
+Returns `200 { "overdue": [...], "upcoming": [...] }`, each sorted soonest due first.
+
+```sh
+curl -b jar.txt localhost:5000/api/bills
+```
+
+## POST /api/bills
+
+| Field | Rules |
+|-------|-------|
+| `name` | required, max 50 chars |
+| `amount` | dollars, string or number, > 0, max 2 decimals (stored as integer cents) |
+| `dueDate` | required `YYYY-MM-DD` |
+| `frequency` | required: `weekly`, `biweekly` or `monthly` |
+
+Returns `201 { "bill": {...} }`. Invalid input returns `400` naming the field.
+
+```sh
+curl -b jar.txt -X POST localhost:5000/api/bills -H 'Content-Type: application/json' -d '{"name":"Rent","amount":"1200","dueDate":"2026-12-01","frequency":"monthly"}'
+```
+
+## PATCH /api/bills/:id
+
+Any subset of the POST fields, same rules. Returns `200 { "bill": {...} }`. Another user's bill, a deleted one, or a malformed id all return `404 { "error": "Bill not found" }`.
+
+## DELETE /api/bills/:id
+
+Returns `204`, or `404` as above.
+
+## POST /api/bills/:id/pay
+
+Body `{ "requestId" }` (optional but the client always sends one, same format as transactions: 8 to 64 letters, digits or dashes).
+
+Writes an `expense` transaction for today (category `Bills`, note = bill name, amount = bill amount) and moves `dueDate` forward one cycle. Returns `201 { "bill": {...}, "transaction": {...} }`.
+
+If a transaction with that `requestId` already exists, nothing is written or moved and it returns `200` with the existing transaction and the bill as it is. That's how a double-click on "Mark paid" only charges once. A new `requestId` pays the next cycle.
+
+```sh
+curl -b jar.txt -X POST localhost:5000/api/bills/abc123/pay -H 'Content-Type: application/json' -d '{"requestId":"4d1f2a3b-0000-4000-8000-000000000001"}'
+```
+
 ## Frontend notes
 
 Format cents as dollars:
