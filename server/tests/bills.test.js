@@ -154,6 +154,43 @@ describe('POST /api/bills/:id/pay (T30)', () => {
     expect(await Transaction.countDocuments({ userId: user.id })).toBe(1);
   });
 
+  describe('a monthly bill keeps its real due day', () => {
+    const payTimes = async (id, times) => {
+      const dates = [];
+      for (let i = 0; i < times; i++) {
+        dates.push((await agent.post(`/api/bills/${id}/pay`).send({})).body.bill.dueDate);
+      }
+      return dates;
+    };
+
+    it('due the 31st: Feb 28, then back to Mar 31 and Apr 30', async () => {
+      const { body } = await addBill({ dueDate: '2099-01-31', frequency: 'monthly' });
+
+      expect(await payTimes(body.bill.id, 3)).toEqual(['2099-02-28', '2099-03-31', '2099-04-30']);
+    });
+
+    it('a new due date sets the day it repeats on', async () => {
+      const { body } = await addBill({ dueDate: '2099-01-31', frequency: 'monthly' });
+      await agent.patch(`/api/bills/${body.bill.id}`).send({ dueDate: '2099-01-30' });
+
+      expect(await payTimes(body.bill.id, 2)).toEqual(['2099-02-28', '2099-03-30']);
+    });
+
+    it('switching a weekly bill to monthly repeats on its current due day', async () => {
+      const { body } = await addBill({ dueDate: '2099-01-03', frequency: 'weekly' });
+      await payTimes(body.bill.id, 3); // Jan 10, Jan 17, Jan 24
+      await agent.patch(`/api/bills/${body.bill.id}`).send({ frequency: 'monthly' });
+
+      expect(await payTimes(body.bill.id, 1)).toEqual(['2099-02-24']);
+    });
+
+    it("never sends dueDay to the client", async () => {
+      const { body } = await addBill({ dueDate: '2099-01-31', frequency: 'monthly' });
+
+      expect(body.bill).not.toHaveProperty('dueDay');
+    });
+  });
+
   it('paying an overdue bill makes it upcoming again', async () => {
     const { body } = await addBill({ dueDate: '2020-01-01', frequency: 'weekly' });
     expect((await agent.get('/api/bills')).body.overdue).toHaveLength(1);

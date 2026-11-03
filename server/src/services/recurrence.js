@@ -14,7 +14,11 @@ function daysInMonth(year, month) {
 // shorter, it uses the last day of that month instead (Jan 31 -> Feb 28, or
 // Feb 29 in a leap year). This is on purpose: plain setUTCMonth(+1) on Jan 31
 // gives Mar 3, which is wrong for a bill.
-export function nextDueDate(date, frequency) {
+//
+// dayOfMonth is the day the bill is really due (e.g. 31). Pass it so a short
+// month doesn't stick: Jan 31 -> Feb 28 -> Mar 31, not Mar 28. It defaults to
+// the day of `date`, which is right whenever that day fits in every month.
+export function nextDueDate(date, frequency, dayOfMonth = new Date(date).getUTCDate()) {
   const next = new Date(date);
 
   if (frequency === 'weekly') {
@@ -30,11 +34,10 @@ export function nextDueDate(date, frequency) {
   if (frequency === 'monthly') {
     const year = next.getUTCFullYear();
     const month = next.getUTCMonth();
-    const day = next.getUTCDate();
 
     // month + 1 can be 12, Date.UTC handles that by rolling into the next year
     const lastDay = daysInMonth(year, month + 1);
-    return new Date(Date.UTC(year, month + 1, Math.min(day, lastDay)));
+    return new Date(Date.UTC(year, month + 1, Math.min(dayOfMonth, lastDay)));
   }
 
   throw new Error(`unknown frequency: ${frequency}`);

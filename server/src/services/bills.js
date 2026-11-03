@@ -78,11 +78,13 @@ export async function listBills(userId) {
 
 export async function createBill(userId, body) {
   const input = body ?? {};
+  const dueDate = checkDueDate(input.dueDate);
   const bill = await Bill.create({
     userId,
     name: checkName(input.name),
     amountCents: checkAmount(input.amount),
-    dueDate: checkDueDate(input.dueDate),
+    dueDate,
+    dueDay: dueDate.getUTCDate(),
     frequency: checkFrequency(input.frequency),
   });
   return toJson(bill);
@@ -97,6 +99,8 @@ export async function updateBill(userId, id, body) {
   if (input.amount !== undefined) bill.amountCents = checkAmount(input.amount);
   if (input.dueDate !== undefined) bill.dueDate = checkDueDate(input.dueDate);
   if (input.frequency !== undefined) bill.frequency = checkFrequency(input.frequency);
+  // A new due date or a switch to monthly starts counting from the current due date.
+  if (input.dueDate !== undefined || input.frequency !== undefined) bill.dueDay = bill.dueDate.getUTCDate();
 
   await bill.save();
   return toJson(bill);
@@ -146,7 +150,11 @@ export async function payBill(userId, id, body) {
   }
 
   bill.lastPaidDate = today();
-  bill.dueDate = nextDueDate(bill.dueDate, bill.frequency);
+  // Bills saved before dueDay existed fall back to their current due day.
+  bill.dueDate = nextDueDate(bill.dueDate, bill.frequency, bill.dueDay ?? bill.dueDate.getUTCDate());
+  // Weekly and biweekly bills move to a new day of the month each time; keep dueDay
+  // in step so a later switch to monthly starts from the right day.
+  if (bill.frequency !== 'monthly') bill.dueDay = bill.dueDate.getUTCDate();
   await bill.save();
 
   return { bill: toJson(bill), transaction: transaction.toJSON(), created: true };

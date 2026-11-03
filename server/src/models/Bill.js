@@ -14,6 +14,10 @@ const billSchema = new mongoose.Schema(
     // The next time this bill is due. Paying moves it forward one cycle, so a bill
     // never gets "finished", it just keeps rolling (US-7 is recurring bills only).
     dueDate: { type: Date, required: true },
+    // The day of the month a monthly bill is really due (1-31). dueDate alone can't
+    // hold it: a bill due the 31st is moved to Feb 28 for February, and without this
+    // it would stay on the 28th forever. Internal only, not sent to the client.
+    dueDay: { type: Number, min: 1, max: 31 },
     frequency: { type: String, enum: FREQUENCIES, required: true },
     // Set when the bill is paid, so the UI can show when it was last paid.
     lastPaidDate: { type: Date },

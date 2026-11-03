@@ -32,6 +32,21 @@ describe('nextDueDate (T29)', () => {
     expect(next('2027-01-31', 'monthly')).toBe('2027-02-28'); // 2027 is not
   });
 
+  it('monthly goes back to the real due day after a short month', () => {
+    expect(nextDueDate(day('2026-02-28'), 'monthly', 31).toISOString().slice(0, 10)).toBe('2026-03-31');
+    expect(nextDueDate(day('2028-02-29'), 'monthly', 30).toISOString().slice(0, 10)).toBe('2028-03-30');
+  });
+
+  it('a bill due the 31st stays on the 31st (or the last day) over many months', () => {
+    let date = day('2027-01-31');
+    const seen = [];
+    for (let i = 0; i < 6; i++) {
+      date = nextDueDate(date, 'monthly', 31);
+      seen.push(date.toISOString().slice(0, 10));
+    }
+    expect(seen).toEqual(['2027-02-28', '2027-03-31', '2027-04-30', '2027-05-31', '2027-06-30', '2027-07-31']);
+  });
+
   it('does not change the date that was passed in', () => {
     const original = day('2026-01-31');
     nextDueDate(original, 'monthly');
