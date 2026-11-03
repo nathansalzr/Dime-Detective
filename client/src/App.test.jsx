@@ -180,7 +180,9 @@ describe('when logged in', () => {
     renderAt('/dashboard');
     await screen.findByRole('heading', { name: 'Dashboard' });
     expect(screen.queryByRole('link', { name: /Budgets/ })).not.toBeInTheDocument();
-    expect(screen.getAllByText(/^Coming in Sprint/)).toHaveLength(5);
+    expect(screen.getAllByText(/^Coming in Sprint/)).toHaveLength(4);
+    // Savings Goals is built (US-6), so its tile is a real link
+    expect(screen.getByRole('link', { name: /Save toward a target/ })).toHaveAttribute('href', '/goals');
   });
 
   it('shows the API status in the layout footer', async () => {

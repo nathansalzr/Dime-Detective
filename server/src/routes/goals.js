@@ -6,6 +6,6 @@ const router = Router();
 router.use(requireAuth);
 router.get('/', controller.list);
 router.post('/', controller.create);
-router.post('/:id/contribute', controller.contribute);
+router.delete('/:id', controller.remove);
 
 export default router;

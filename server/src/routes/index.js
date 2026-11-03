@@ -13,6 +13,6 @@ router.get('/health', (req, res) => {
 
 router.use('/auth', authRouter);
 router.use('/transactions', transactionsRouter);
-router.use('/goals', goalsRouter)
+router.use('/goals', goalsRouter);
 
 export default router;

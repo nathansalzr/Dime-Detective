@@ -10,7 +10,7 @@ export async function list(req, res) {
   res.json({ goals });
 }
 
-export async function contribute(req, res) {
-  const goal = await service.addContribution(req.session.userId, req.params.id, req.body);
-  res.json({ goal });
+export async function remove(req, res) {
+  await service.deleteGoal(req.session.userId, req.params.id);
+  res.status(204).end();
 }
