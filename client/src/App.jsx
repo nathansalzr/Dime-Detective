@@ -2,6 +2,8 @@ import { Navigate, Route, Routes } from 'react-router';
 import { AuthProvider } from './context/AuthContext.jsx';
 import Layout from './components/Layout.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
+import BillsPage from './pages/BillsPage.jsx';
+import BudgetsPage from './pages/BudgetsPage.jsx';
 import DashboardPage from './pages/DashboardPage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import SignupPage from './pages/SignupPage.jsx';
@@ -19,6 +21,8 @@ export default function App() {
         <Route element={<ProtectedRoute />}>
           <Route element={<Layout />}>
             <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/budgets" element={<BudgetsPage />} />
+            <Route path="/bills" element={<BillsPage />} />
             <Route path="/transactions" element={<TransactionsPage />} />
             <Route path="/goals" element={<GoalsPage />} />
           </Route>

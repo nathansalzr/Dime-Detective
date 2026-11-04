@@ -13,6 +13,8 @@ function fakeServer({ loggedIn = false, transactionsStatus = 200 } = {}) {
   let user = loggedIn ? dana : null;
   const fetchMock = vi.fn(async (url, options = {}) => {
     const body = options.body ? JSON.parse(options.body) : {};
+    if (String(url).startsWith('/api/budgets')) return json(200, { period: '2026-11', budgets: [] });
+    if (String(url).startsWith('/api/bills')) return json(200, { overdue: [], upcoming: [] });
     switch (url) {
       case '/api/auth/me':
         return user ? json(200, { user }) : json(401, { error: 'Not logged in' });
@@ -176,13 +178,22 @@ describe('when logged in', () => {
     expect(screen.getByRole('heading', { name: 'Transactions', level: 1 })).toBeInTheDocument();
   });
 
+  it('opens Budgets from its dashboard tile (US-5)', async () => {
+    renderAt('/dashboard');
+    await userEvent.click(await screen.findByRole('link', { name: /Budgets.*Set monthly limits/ }));
+    expect(await screen.findByRole('heading', { name: 'Budgets', level: 1 })).toBeInTheDocument();
+  });
+
+  it('opens Bills from its dashboard tile (US-7)', async () => {
+    renderAt('/dashboard');
+    await userEvent.click(await screen.findByRole('link', { name: /Bills.*recurring bills/ }));
+    expect(await screen.findByRole('heading', { name: 'Bills', level: 1 })).toBeInTheDocument();
+  });
+
   it('shows unbuilt features as coming soon, not as links', async () => {
     renderAt('/dashboard');
     await screen.findByRole('heading', { name: 'Dashboard' });
-    expect(screen.queryByRole('link', { name: /Budgets/ })).not.toBeInTheDocument();
-    expect(screen.getAllByText(/^Coming in Sprint/)).toHaveLength(4);
-    // Savings Goals is built (US-6), so its tile is a real link
-    expect(screen.getByRole('link', { name: /Save toward a target/ })).toHaveAttribute('href', '/goals');
+    expect(screen.getAllByText(/^Coming in Sprint/)).toHaveLength(2);
   });
 
   it('shows the API status in the layout footer', async () => {
