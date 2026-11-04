@@ -36,8 +36,8 @@ export default function Layout() {
           <nav className="app-nav" aria-label="Main">
             <NavLink to="/dashboard">Dashboard</NavLink>
             <NavLink to="/transactions">Transactions</NavLink>
-            <NavLink to="/goals">Savings Goals</NavLink>
             <NavLink to="/budgets">Budgets</NavLink>
+            <NavLink to="/goals">Savings Goals</NavLink>
             <NavLink to="/bills">Bills</NavLink>
           </nav>
           <ThemePicker />
