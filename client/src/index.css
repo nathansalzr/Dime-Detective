@@ -571,6 +571,119 @@ a {
   color: var(--color-muted);
 }
 
+/* ---------- savings goals (US-6) ---------- */
+/* The bar copies the budget bar (.budget-bar) so both pages read the same way. */
+.goal-progress__head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-weight: 600;
+}
+
+.goal-progress__figures {
+  color: var(--color-muted);
+  font-weight: 400;
+}
+
+.goal-bar {
+  height: 0.6rem;
+  margin: var(--space-2) 0;
+  border-radius: 999px;
+  background: var(--color-chip);
+  overflow: hidden;
+}
+
+.goal-bar__fill {
+  height: 100%;
+  background: var(--color-primary);
+}
+
+.goal-progress--reached .goal-bar__fill {
+  background: var(--color-income);
+}
+
+.goal-progress__status {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--color-muted);
+}
+
+.goal-progress--reached .goal-progress__status {
+  color: var(--color-income);
+  font-weight: 600;
+}
+
+.goal-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  gap: var(--space-4);
+}
+
+.goal-card {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+}
+
+.goal-card h2,
+.goal-card p {
+  margin: 0;
+}
+
+.goal-create-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0 var(--space-3);
+}
+
+.goal-money {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.goal-money .field {
+  flex: 1 1 8rem;
+  margin: 0;
+}
+
+.goal-history summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.goal-history ul {
+  list-style: none;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-1);
+}
+
+.goal-history li {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.goal-history__in {
+  color: var(--color-income);
+}
+
+.goal-history__out {
+  color: var(--color-expense);
+}
+
+.goal-delete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
 /* ---------- budgets (US-5) ---------- */
 .budget-month {
   max-width: 14rem;

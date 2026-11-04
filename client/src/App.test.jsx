@@ -193,8 +193,7 @@ describe('when logged in', () => {
   it('shows unbuilt features as coming soon, not as links', async () => {
     renderAt('/dashboard');
     await screen.findByRole('heading', { name: 'Dashboard' });
-    expect(screen.queryByRole('link', { name: /Savings Goals/ })).not.toBeInTheDocument();
-    expect(screen.getAllByText(/^Coming in Sprint/)).toHaveLength(3);
+    expect(screen.getAllByText(/^Coming in Sprint/)).toHaveLength(2);
   });
 
   it('shows the API status in the layout footer', async () => {

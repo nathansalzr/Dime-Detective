@@ -26,3 +26,9 @@ export function newestFirst(a, b) {
   if (a.date !== b.date) return a.date < b.date ? 1 : -1;
   return String(b.createdAt).localeCompare(String(a.createdAt));
 }
+
+// Whole-number percent of a savings goal that is saved, 0 to 100. Rounded down so a goal
+// that is $1 short never reads "100%"; stops at 100 once the target is passed.
+export function goalPercent(savedCents, targetCents) {
+  return Math.min(100, Math.floor((savedCents / targetCents) * 100));
+}

@@ -203,6 +203,46 @@ If a transaction with that `requestId` already exists, nothing is written or mov
 curl -b jar.txt -X POST localhost:5000/api/bills/abc123/pay -H 'Content-Type: application/json' -d '{"requestId":"4d1f2a3b-0000-4000-8000-000000000001"}'
 ```
 
+## Savings goals
+
+All goal routes require login and only ever see the logged-in user's goals. A goal is a name, a target amount and a deadline. It is returned as:
+
+```json
+{ "id": "abc123", "name": "Emergency fund", "targetCents": 100000, "deadline": "2027-06-01",
+  "savedCents": 25000, "remainingCents": 75000, "reached": false,
+  "entries": [{ "id": "t1", "type": "expense", "amountCents": 25000, "category": "Emergency fund", "date": "2026-11-02", "note": "" }] }
+```
+
+`savedCents` is never stored. Like a budget's `spentCents`, it is computed from the user's transactions whose **category matches the goal's name** (capital letters ignored, all dates). An `expense` adds to the goal, an `income` takes money out, and the total never shows below 0. `entries` are those transactions, newest first. To change a goal's progress, add, edit or delete transactions with the transaction routes above.
+
+Things to know: a typo in a transaction's category creates a separate category that no goal matches, and a goal also counts older transactions in its category, even ones from before the goal was created.
+
+## GET /api/goals
+
+Returns `200 { "goals": [...] }`, soonest deadline first.
+
+```sh
+curl -b jar.txt localhost:5000/api/goals
+```
+
+## POST /api/goals
+
+| Field | Rules |
+|-------|-------|
+| `name` | required, max 50 chars |
+| `targetAmount` | dollars, string or number, > 0, max 2 decimals (stored as integer cents) |
+| `deadline` | required `YYYY-MM-DD` |
+
+Returns `201 { "goal": {...} }`. Invalid input returns `400` naming the field. A second goal with the same name (ignoring capital letters) returns `409 { "error": "You already have a Emergency fund goal" }`.
+
+```sh
+curl -b jar.txt -X POST localhost:5000/api/goals -H 'Content-Type: application/json' -d '{"name":"Emergency fund","targetAmount":"1000","deadline":"2027-06-01"}'
+```
+
+## DELETE /api/goals/:id
+
+Deletes the goal and nothing else. Transactions are never deleted or changed: they keep their category and stay in the ledger. Creating a goal with the same name later picks them up again. Returns `204`. Another user's goal, a deleted one (including a second delete), or a malformed id all return `404 { "error": "Goal not found" }`.
+
 ## Frontend notes
 
 Format cents as dollars:

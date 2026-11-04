@@ -33,7 +33,7 @@ Target weeks are a starting guess. We'll line them up with the CECS 443 syllabus
 **Sprint 2 (Oct 28 to Nov 3, tag `v0.2-sprint2`): in progress.** A user can create an account and log in, fix or remove their own transactions, and start planning with a monthly category budget and a savings goal.
 - US-3 sign up, log in, log out and US-4 edit or delete a transaction (Nathan): built, in review. How and why: [`docs/auth-and-sessions.md`](auth-and-sessions.md).
 - US-5 monthly budgets (Roman): built, in review. API in `docs/API.md`, model in `docs/data-model.md`.
-- US-6 savings goals (Albert): in progress. Builds on US-3's `requireAuth`.
+- US-6 savings goals (Albert): built, in review. API in `docs/API.md`, model in `docs/data-model.md`.
 - US-7 recurring bills (Emre): built early, in review. API in `docs/API.md`, model in `docs/data-model.md`.
 
 ## How to work on a story
@@ -95,14 +95,14 @@ Design before coding: keep the models in `docs/data-model.md` up to date. The Me
 | `User` | name, email (unique, lowercase), passwordHash | Built (US-3). No arrays of references to other collections; query them by `userId` instead |
 | `Transaction` | userId, date, **amountCents** (int), **type** (`income`/`expense`), category, note, requestId | Built (US-1, US-4). Integer cents, always positive, with a `type` instead of mixed signs |
 | `Budget` | userId, category, limitCents, period (`YYYY-MM`) | US-5. Don't store a running `amountSpent` (it drifts out of sync); compute spent from transactions |
-| `Goal` | userId, name, targetCents, savedCents, deadline | US-6. Use a real deadline date, not a duration + unit |
+| `Goal` | userId, name, targetCents, deadline | US-6. Use a real deadline date, not a duration + unit. Don't store a saved amount: compute it from transactions whose category matches the goal name, like Budget |
 | `Bill` | userId, name, amountCents, dueDate, frequency, lastPaidDate | US-7. No stored status: paying moves `dueDate` forward. Date math lives in `services/recurrence.js` |
 | `recurrence` (sub-schema) | frequency (`weekly`/`biweekly`/`monthly`), startDate, nextDate | One definition shared by every recurring model |
 
 - [x] Transaction and User models in `server/src/models/`
 - [x] Indexes: `{ userId, date, createdAt }` on Transaction, unique `email` on User, unique `{ userId, requestId }` on Transaction
 - [x] Budget model, with unique `{ userId, category, period }`
-- [ ] Goal model
+- [x] Goal model
 - [x] Bill model (US-7)
 - [x] `mongodb-memory-server` and `tests/setup-db.js`, so tests use a throwaway in-memory database
 - [x] Model tests: required fields, enums, cents must be an integer
@@ -170,8 +170,8 @@ Each story is its own branch and PR.
    - [x] CRUD API; `spent` computed with an aggregation over that month's expense transactions
    - [x] UI: progress bars, over-limit warning; enable the dashboard tile
 2. **Savings goals (US-6, Albert, Sprint 2)**
-   - [ ] Create, list, and `POST /goals/:id/contribute`
-   - [ ] UI: percent complete, days left; enable the dashboard tile
+   - [x] Create, list, and delete API; `saved` computed from transactions in the goal's category (expenses add, income takes out)
+   - [x] UI: progress bars, days left; enable the dashboard tile
 3. **Bills (US-7, Emre, Sprint 3)**
    - [x] CRUD + `POST /bills/:id/pay` (writes a transaction, moves the due date one cycle; double-click safe via `requestId`)
    - [x] Upcoming and overdue list
