@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import DashboardPage from './DashboardPage.jsx';
 
@@ -114,13 +115,6 @@ describe('DashboardPage (US-8)', () => {
     expect((await screen.findByText('Net')).closest('li')).toHaveTextContent('$0.00');
   });
 
-  it('shows an error message when the reports API fails', async () => {
-    fakeApi({ fail: true });
-    renderPage();
-
-    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't load your dashboard");
-  });
-
   it('keeps the feature tiles as links', async () => {
     fakeApi();
     renderPage();
@@ -128,5 +122,103 @@ describe('DashboardPage (US-8)', () => {
     expect(screen.getByRole('link', { name: /Budgets/ })).toHaveAttribute('href', '/budgets');
     expect(screen.getByRole('link', { name: /Bills/ })).toHaveAttribute('href', '/bills');
     await screen.findByRole('list', { name: 'This month' });
+  });
+});
+
+// T38: the Sprint 3 failure-path improvement (US-8 AC5).
+describe('DashboardPage failure paths (T38)', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('server error: says the server had a problem and offers Try again', async () => {
+    fakeApi({ fail: true });
+    renderPage();
+
+    const alerts = await screen.findAllByRole('alert');
+    expect(alerts[0]).toHaveTextContent('The server had a problem');
+    expect(screen.getAllByRole('button', { name: 'Try again' })).toHaveLength(2);
+  });
+
+  it('no connection: says the server cannot be reached', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new TypeError('Failed to fetch');
+      }),
+    );
+    renderPage();
+
+    const alerts = await screen.findAllByRole('alert');
+    expect(alerts[0]).toHaveTextContent("Can't reach the server");
+  });
+
+  it('Try again reloads only that part and shows the data, without a page refresh', async () => {
+    const user = userEvent.setup();
+    let up = false;
+    const fetchMock = vi.fn(async (url) => {
+      if (!up) return { ok: false, status: 500, json: async () => ({ error: 'Internal server error' }) };
+      return String(url).startsWith('/api/reports/summary')
+        ? { ok: true, status: 200, json: async () => summary }
+        : { ok: true, status: 200, json: async () => trend };
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    renderPage();
+    const [summaryRetry] = await screen.findAllByRole('button', { name: 'Try again' });
+
+    up = true;
+    await user.click(summaryRetry);
+
+    expect(await screen.findByRole('list', { name: 'This month' })).toBeInTheDocument();
+    const summaryCalls = fetchMock.mock.calls.filter(([url]) => url.startsWith('/api/reports/summary'));
+    const trendCalls = fetchMock.mock.calls.filter(([url]) => url.startsWith('/api/reports/trend'));
+    expect(summaryCalls).toHaveLength(2);
+    expect(trendCalls).toHaveLength(1); // the trend wasn't reloaded
+  });
+
+  it('one part failing does not hide the other', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url) =>
+        String(url).startsWith('/api/reports/summary')
+          ? { ok: true, status: 200, json: async () => summary }
+          : { ok: false, status: 500, json: async () => ({ error: 'Internal server error' }) },
+      ),
+    );
+    renderPage();
+
+    expect(await screen.findByRole('list', { name: 'This month' })).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Spending by category' })).toBeInTheDocument();
+    const trendCard = screen.getByRole('region', { name: 'Last 6 months' });
+    expect(within(trendCard).getByRole('alert')).toHaveTextContent('The server had a problem');
+    expect(within(trendCard).getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+  });
+
+  it('a retry in progress cannot be started twice', async () => {
+    const user = userEvent.setup();
+    let calls = 0;
+    const fetchMock = vi.fn((url) => {
+      if (!String(url).startsWith('/api/reports/summary')) return Promise.resolve({ ok: true, status: 200, json: async () => trend });
+      calls += 1;
+      if (calls === 1) return Promise.resolve({ ok: false, status: 500, json: async () => ({ error: 'x' }) });
+      return new Promise(() => {}); // the retry never answers
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    renderPage();
+    const [retry] = await screen.findAllByRole('button', { name: 'Try again' });
+
+    await user.click(retry);
+    await user.click(retry);
+
+    expect(calls).toBe(2);
+  });
+
+  it('slow response: after 5 seconds it says it is still loading', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {}))); // never answers
+    renderPage();
+    expect(screen.getAllByText('Loading…')).toHaveLength(2);
+
+    await act(() => vi.advanceTimersByTimeAsync(5000));
+
+    expect(screen.getAllByText(/Still loading/)).toHaveLength(2);
   });
 });

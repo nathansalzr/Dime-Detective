@@ -2,7 +2,7 @@
 
 What we're building for US-8 (Sprint 3, Nathan), which files belong to which task, what each piece does, and why.
 US-8 is the **core of the Sprint 3 release target**: every earlier feature (transactions, budgets, goals, bills) feeds one screen that answers "where does my month stand?"
-Status: **T34 summary API, T35 trend API, T36 tests and T37 dashboard UI done**. T38 failure states (retry, slow response) is next; this page grows with each one.
+Status: **all US-8 tasks built: T34 summary API, T35 trend API, T36 tests, T37 dashboard UI, T38 failure states.** Waiting on review (and D-1 sign-off) before merge.
 
 ## What it does
 
@@ -12,7 +12,7 @@ Status: **T34 summary API, T35 trend API, T36 tests and T37 dashboard UI done**.
 - `GET /api/reports/trend?months=6&end=YYYY-MM` returns the **last 6 months of income, spending, saved and net**, oldest first, with empty months filled with 0 so the chart always has 6 bars.
 - Both endpoints share one set of rules, so **any month in the trend equals that month's summary**.
 - The **Dashboard page** now opens with four cards (income, spending, saved to goals, net), a **spending-by-category** bar chart and a **6-month income vs. spending** chart, above the feature tiles.
-- Coming next: clearer error, empty and slow states with a retry (T38).
+- **When something goes wrong (T38),** each part of the dashboard loads on its own: a failed trend still leaves the cards and category chart on screen. The message says whether the server can't be reached or had a problem, a **Try again** button reloads just that part, and a slow server gets "Still loading…" after 5 seconds.
 
 ```
 Browser (dashboard)                 Express API                                   MongoDB
@@ -36,6 +36,7 @@ Browser (dashboard)                 Express API                                 
 | **T35** Trend API | same service, controller and route files | `GET /api/reports/trend`: window of 1-12 months ending at `end`, empty months filled |
 | **T36** Tests (TE-01) | `server/tests/reports.test.js` | One test per input category: normal month, empty month, month edges, leap-year February, invalid month, another user's data, goal money, logged out; plus the trend cases below |
 | **T37** Dashboard UI | `client/src/pages/DashboardPage.jsx`, `client/src/components/CategoryChart.jsx`, `client/src/components/TrendChart.jsx`, `client/src/lib/format.js` (`formatMonth`), `client/src/index.css` (dashboard overview section), `client/src/pages/DashboardPage.test.jsx`, `client/src/App.test.jsx` | Loads both reports in parallel; summary cards; two CSS bar charts; loading, empty and error states |
+| **T38** Failure paths | `client/src/hooks/useApiData.js`, `client/src/components/LoadNotice.jsx`, `client/src/pages/DashboardPage.jsx`, `client/src/index.css` (`.load-notice`), `client/src/pages/DashboardPage.test.jsx` | Per-part loading, error messages by cause, Try again, "Still loading…" |
 | **T44 / D-1** Goal money rule | `server/src/services/reports.js`, `docs/API.md` | Goal-category transactions go to `savedToGoalsCents` (proposed; Albert confirms in review) |
 | Docs | `docs/API.md` (Reports section), `docs/ROADMAP.md` (Phase 8 ticks), this file | The API contract the dashboard UI builds against |
 
@@ -68,6 +69,22 @@ Browser (dashboard)                 Express API                                 
 | `TrendChart` | One column per month with an income bar and a spending bar on **one shared scale**, a legend, and a text label per month for screen readers |
 | `formatMonth` | "2026-11" to "Nov 2026" / "November 2026", in UTC so it never shows the wrong month |
 
+### Failure paths (T38): the Sprint 3 failure-path improvement
+
+| Piece | Job |
+|---|---|
+| `useApiData(path)` | A small React hook: loads one GET route and tracks `data`, `error`, `loading`, `slow`, plus `retry()`. The dashboard uses it twice, so the summary and the trend succeed or fail **independently** |
+| `describeError(err)` | Turns a failure into a message the user can act on: **no response** (offline or API stopped) = "Can't reach the server…"; **5xx** = "The server had a problem…"; a 401 never shows here because `api/client.js` already sends the user to login |
+| `LoadNotice` | What a part shows before its data: "Loading…", then "Still loading… this is taking longer than usual." after 5 s, or the error with **Try again** (disabled and labeled "Trying again…" while the retry runs) |
+
+| Failure | Before T38 | After T38 |
+|---|---|---|
+| One report fails | The whole overview disappears behind one message | The other part still shows; only the failed card shows an error |
+| API stopped / offline | "Couldn't load…, then refresh" | "Can't reach the server…" + Try again, no page refresh |
+| Server error (500) | Same generic message | "The server had a problem…" + Try again |
+| Slow server | "Loading…" forever | "Still loading…" after 5 s |
+| Double-click Try again | (no button) | The button is disabled during the retry, so one click = one request |
+
 ## Design decisions (and why)
 
 - **Compute, don't store:** totals are derived from transactions every time, like budget `spentCents` and goal `savedCents`. One source of truth means AC4 ("totals match the underlying transactions exactly") holds by design, not by keeping two copies in sync.
@@ -85,7 +102,10 @@ Browser (dashboard)                 Express API                                 
 - **Plain CSS bars instead of a chart library:** no new package to install, audit or keep updated, and nothing extra in the bundle. The bars use only the theme tokens (`--color-income`, `--color-expense`, `--color-chip`), so they follow every theme in the picker, and they're simple `<li>` elements a test can check exactly.
 - **Numbers are always text too:** every bar has its amount next to it (category chart) or in a label a screen reader reads (trend chart). Color is never the only way to tell income from spending; the cards also say the word.
 - **Two scales on purpose:** category bars compare against the largest category, so small categories are still visible; trend bars share one scale across all six months, so a tall bar always means more money than a short one.
-- **Both reports load together, and the page shows nothing half-finished:** if either request fails, the user sees one clear message instead of cards with a broken chart beside them.
+- **Each report loads and fails on its own (T38):** our first version loaded both with `Promise.all`, so one failed request hid everything. Splitting them means a trend outage still leaves this month's numbers visible, which is the part users check most. This is "fail safely" from Sprint 2 applied to the UI: degrade one piece, keep the rest working.
+- **Errors say what happened, not how:** the user learns whether to check their connection or just wait, but never sees stack traces or database errors (the API already replaces 500 details with "Internal server error").
+- **Retry keeps the error on screen and disables the button:** the button doesn't jump around while it works, and a second click can't fire a duplicate request (the same double-submit idea as the `requestId` on transactions).
+- **Slow isn't the same as broken:** after 5 seconds we say "Still loading…" instead of showing an error, because the request may still succeed (a sleeping free-tier database, for example).
 - **The "Reports & Charts" tile was removed:** the dashboard *is* that feature now. Case Files now says "Coming in Sprint 3" (US-9).
 
 ## Security: where this lands on the CIA triad
@@ -133,10 +153,20 @@ Dashboard UI (T37), `client/src/pages/DashboardPage.test.jsx` with a fake API:
 | AC2 categories | Rent then Food, "$1,000.00 (80%)" and "$250.00 (20%)"; bars 100% and 25% |
 | AC3 trend | 6 months oldest first; "Jul 2026: income $3,000.00, spending $1,500.00"; shared scale (100% and 50%) |
 | Empty account | "No spending this month yet" and "No income or spending in the last 6 months yet"; net $0.00 |
-| API fails | an alert "Couldn't load your dashboard…" |
 | Navigation | feature tiles still link to Budgets and Bills |
 
-Full suite: 164 server + 86 client tests pass; lint and build clean.
+Failure paths (T38):
+
+| Check | Expected |
+|---|---|
+| Server error (500) | "The server had a problem…" with a Try again in each failed part |
+| No connection (fetch throws) | "Can't reach the server…" |
+| Try again | the summary is fetched again and the cards appear; the trend is **not** re-fetched |
+| One part fails | cards and category chart show; only the "Last 6 months" card has the error and Try again |
+| Double-click Try again | exactly one extra request |
+| Slow server (fake timers) | "Loading…" then "Still loading…" after 5 s, in both parts |
+
+Full suite: 164 server + 91 client tests pass; lint and build clean.
 
 **Still to check by hand:** the layout in a real browser across themes and on a phone-width window (tests check content and bar sizes, not looks).
 
@@ -144,4 +174,6 @@ Full suite: 164 server + 86 client tests pass; lint and build clean.
 
 ## What's next
 
-- **T38:** clear error, empty and slow states on the dashboard (the Sprint 3 failure-path improvement), with client tests.
+- Open the PR for `feat/us8-dashboard`; Albert reviews it (T46) and confirms the D-1 goal-money rule (T44).
+- Record TE-01 results on the Test Evidence sheet (`npm test` output); TE-02 uses the dashboard plus a stopped API to show the T38 error path.
+- US-9 Case Files (Roman) adds its panel to this page.

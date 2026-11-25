@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
-import { api } from '../api/client.js';
+import { useState } from 'react';
 import CategoryChart from '../components/CategoryChart.jsx';
 import FeatureCard from '../components/FeatureCard.jsx';
+import LoadNotice from '../components/LoadNotice.jsx';
 import TrendChart from '../components/TrendChart.jsx';
+import { useApiData } from '../hooks/useApiData.js';
 import { formatCents, formatMonth } from '../lib/format.js';
 
 // One tile per feature, below the month overview. Only features with a `to` route
@@ -27,29 +28,14 @@ const thisMonth = () => new Date().toLocaleDateString('en-CA').slice(0, 7);
 
 // US-8: this month's totals, spending by category and a 6-month trend, all computed by
 // the reports API from the user's transactions (see docs/us8-walkthrough.md).
+// The two reports load separately (T38): if one fails, the other still shows, and
+// each failed part has its own Try again.
 export default function DashboardPage() {
   const [month] = useState(thisMonth);
-  const [summary, setSummary] = useState(null);
-  const [trend, setTrend] = useState(null);
-  const [loadError, setLoadError] = useState('');
-
-  useEffect(() => {
-    let ignore = false; // skip the update if the user left the page first
-    Promise.all([api.get(`/reports/summary?month=${month}`), api.get(`/reports/trend?months=6&end=${month}`)])
-      .then(([summaryData, trendData]) => {
-        if (ignore) return;
-        setSummary(summaryData);
-        setTrend(trendData.months);
-      })
-      .catch(() => {
-        if (!ignore) setLoadError("Couldn't load your dashboard. Check that the API is running, then refresh.");
-      });
-    return () => {
-      ignore = true;
-    };
-  }, [month]);
-
-  const loading = !summary && !loadError;
+  const summaryState = useApiData(`/reports/summary?month=${month}`);
+  const trendState = useApiData(`/reports/trend?months=6&end=${month}`);
+  const summary = summaryState.data;
+  const trend = trendState.data?.months;
 
   return (
     <div className="page">
@@ -58,34 +44,31 @@ export default function DashboardPage() {
         <p className="muted">Your money in {formatMonth(month, { long: true })}.</p>
       </div>
 
-      {loading && <p role="status">Loading your month…</p>}
-      {loadError && (
-        <p className="error-text" role="alert">
-          {loadError}
-        </p>
+      {summary ? (
+        <ul className="stat-grid" aria-label="This month">
+          <Stat label="Income" cents={summary.incomeCents} tone="income" />
+          <Stat label="Spending" cents={summary.expenseCents} tone="expense" />
+          <Stat label="Saved to goals" cents={summary.savedToGoalsCents} />
+          <Stat label="Net" cents={summary.netCents} tone={summary.netCents < 0 ? 'negative' : 'positive'} />
+        </ul>
+      ) : (
+        <section className="card" aria-label="This month">
+          <LoadNotice {...summaryState} />
+        </section>
       )}
 
-      {summary && (
-        <>
-          <ul className="stat-grid" aria-label="This month">
-            <Stat label="Income" cents={summary.incomeCents} tone="income" />
-            <Stat label="Spending" cents={summary.expenseCents} tone="expense" />
-            <Stat label="Saved to goals" cents={summary.savedToGoalsCents} />
-            <Stat label="Net" cents={summary.netCents} tone={summary.netCents < 0 ? 'negative' : 'positive'} />
-          </ul>
-
-          <div className="chart-grid">
-            <section className="card" aria-labelledby="category-heading">
-              <h2 id="category-heading">Spending by category</h2>
-              <CategoryChart categories={summary.byCategory} totalCents={summary.expenseCents} />
-            </section>
-            <section className="card" aria-labelledby="trend-heading">
-              <h2 id="trend-heading">Last 6 months</h2>
-              <TrendChart months={trend} />
-            </section>
-          </div>
-        </>
-      )}
+      <div className="chart-grid">
+        {summary && (
+          <section className="card" aria-labelledby="category-heading">
+            <h2 id="category-heading">Spending by category</h2>
+            <CategoryChart categories={summary.byCategory} totalCents={summary.expenseCents} />
+          </section>
+        )}
+        <section className="card" aria-labelledby="trend-heading">
+          <h2 id="trend-heading">Last 6 months</h2>
+          {trend ? <TrendChart months={trend} /> : <LoadNotice {...trendState} />}
+        </section>
+      </div>
 
       <ul className="feature-grid">
         {FEATURES.map((feature) => (
