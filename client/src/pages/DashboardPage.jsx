@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import CaseFilesPanel from '../components/CaseFilesPanel.jsx';
 import CategoryChart from '../components/CategoryChart.jsx';
 import FeatureCard from '../components/FeatureCard.jsx';
 import LoadNotice from '../components/LoadNotice.jsx';
@@ -18,7 +19,6 @@ const FEATURES = [
   { icon: '📊', title: 'Budgets', description: 'Set monthly limits per category and track spending against them.', to: '/budgets' },
   { icon: '🎯', title: 'Savings Goals', description: 'Save toward a target and watch your progress.', to: '/goals' },
   { icon: '🧾', title: 'Bills', description: 'Track recurring bills so you never miss a due date.', to: '/bills' },
-  { icon: '🔍', title: 'Case Files', description: 'Detective-style clues about unusual spending.', comingIn: 'Sprint 3' },
 ];
 
 // This month as YYYY-MM in the user's own timezone. Sent to the API on purpose: the
@@ -69,6 +69,8 @@ export default function DashboardPage() {
           {trend ? <TrendChart months={trend} /> : <LoadNotice {...trendState} />}
         </section>
       </div>
+
+      <CaseFilesPanel month={month} />
 
       <ul className="feature-grid">
         {FEATURES.map((feature) => (

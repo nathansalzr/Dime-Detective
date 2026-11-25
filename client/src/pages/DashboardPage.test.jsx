@@ -36,6 +36,7 @@ function fakeApi({ summaryBody = summary, trendBody = trend, fail = false } = {}
     if (fail) return { ok: false, status: 500, json: async () => ({ error: 'Internal server error' }) };
     if (String(url).startsWith('/api/reports/summary')) return { ok: true, status: 200, json: async () => summaryBody };
     if (String(url).startsWith('/api/reports/trend')) return { ok: true, status: 200, json: async () => trendBody };
+    if (String(url).startsWith('/api/insights')) return { ok: true, status: 200, json: async () => ({ month, clues: [] }) };
     return { ok: true, status: 200, json: async () => ({}) };
   });
   vi.stubGlobal('fetch', fetchMock);
@@ -135,7 +136,8 @@ describe('DashboardPage failure paths (T38)', () => {
 
     const alerts = await screen.findAllByRole('alert');
     expect(alerts[0]).toHaveTextContent('The server had a problem');
-    expect(screen.getAllByRole('button', { name: 'Try again' })).toHaveLength(2);
+    // one Try again per part that failed: summary, trend and Case Files
+    expect(screen.getAllByRole('button', { name: 'Try again' })).toHaveLength(3);
   });
 
   it('no connection: says the server cannot be reached', async () => {
@@ -224,10 +226,10 @@ describe('DashboardPage failure paths (T38)', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {}))); // never answers
     renderPage();
-    expect(screen.getAllByText('Loading…')).toHaveLength(2);
+    expect(screen.getAllByText('Loading…')).toHaveLength(3);
 
     await act(() => vi.advanceTimersByTimeAsync(5000));
 
-    expect(screen.getAllByText(/Still loading/)).toHaveLength(2);
+    expect(screen.getAllByText(/Still loading/)).toHaveLength(3);
   });
 });
