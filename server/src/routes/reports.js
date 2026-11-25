@@ -5,5 +5,6 @@ import { requireAuth } from '../middleware/requireAuth.js';
 const router = Router();
 router.use(requireAuth);
 router.get('/summary', controller.summary);
+router.get('/trend', controller.trend);
 
 export default router;

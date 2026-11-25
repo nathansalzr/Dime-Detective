@@ -266,6 +266,25 @@ Optional `?month=YYYY-MM` (default: the current month, in UTC). Returns `200`:
 curl -b jar.txt 'localhost:5000/api/reports/summary?month=2026-11'
 ```
 
+## GET /api/reports/trend
+
+Optional `?months=` (whole number 1 to 12, default `6`) and `?end=YYYY-MM` (default: the current month). Returns the `months` months ending with `end`, both included, **oldest first**:
+
+```json
+{ "months": [
+  { "month": "2026-06", "incomeCents": 0, "expenseCents": 0, "savedToGoalsCents": 0, "netCents": 0 },
+  { "month": "2026-07", "incomeCents": 300000, "expenseCents": 120000, "savedToGoalsCents": 0, "netCents": 180000 }
+] }
+```
+
+- Every month in the window is listed, even with no transactions (all zeros), so a chart always has the same number of bars.
+- Each month uses exactly the same rules as `GET /api/reports/summary` (UTC months, goal money as `savedToGoalsCents`), so a month here always equals that month's summary totals.
+- A bad `months` (`0`, `13`, `2.5`, `abc`) returns `400 { "error": "months must be a whole number from 1 to 12" }`; a bad `end` returns `400 { "error": "end must be YYYY-MM" }`. Logged out returns `401`.
+
+```sh
+curl -b jar.txt 'localhost:5000/api/reports/trend?months=6&end=2026-11'
+```
+
 ## Frontend notes
 
 Format cents as dollars:

@@ -4,3 +4,7 @@ import * as service from '../services/reports.js';
 export async function summary(req, res) {
   res.json(await service.getSummary(req.session.userId, req.query));
 }
+
+export async function trend(req, res) {
+  res.json(await service.getTrend(req.session.userId, req.query));
+}

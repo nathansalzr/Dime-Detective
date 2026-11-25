@@ -142,3 +142,83 @@ describe('GET /api/reports/summary', () => {
     expect(res.body.error).toBeTruthy();
   });
 });
+
+// T35: GET /api/reports/trend (US-8 AC3).
+describe('GET /api/reports/trend', () => {
+  it('returns 6 months, oldest first, with empty months filled with 0', async () => {
+    // Arrange
+    await add('income', 'Paycheck', 300000, '2026-07-01');
+    await add('expense', 'Rent', 120000, '2026-07-02');
+    await add('expense', 'Food', 5000, '2026-11-15');
+
+    // Act
+    const res = await agent.get('/api/reports/trend?months=6&end=2026-11');
+
+    // Assert
+    expect(res.status).toBe(200);
+    expect(res.body.months.map((m) => m.month)).toEqual(['2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11']);
+    expect(res.body.months[0]).toEqual({ month: '2026-06', incomeCents: 0, expenseCents: 0, savedToGoalsCents: 0, netCents: 0 });
+    expect(res.body.months[1]).toMatchObject({ incomeCents: 300000, expenseCents: 120000, netCents: 180000 });
+    expect(res.body.months[5]).toMatchObject({ incomeCents: 0, expenseCents: 5000, netCents: -5000 });
+  });
+
+  it('crosses a year boundary and ignores data outside the window', async () => {
+    await add('expense', 'Food', 1, '2025-09-30'); // just before the window
+    await add('expense', 'Food', 10, '2025-10-01');
+    await add('expense', 'Food', 100, '2026-03-31');
+    await add('expense', 'Food', 1000, '2026-04-01'); // just after the window
+
+    const res = await agent.get('/api/reports/trend?months=6&end=2026-03');
+
+    expect(res.body.months.map((m) => m.month)).toEqual(['2025-10', '2025-11', '2025-12', '2026-01', '2026-02', '2026-03']);
+    expect(res.body.months.reduce((sum, m) => sum + m.expenseCents, 0)).toBe(110);
+  });
+
+  it('each month matches that month in the summary, including goal money', async () => {
+    await Goal.create({ userId: user.id, name: 'Trip', targetCents: 50000, deadline: new Date('2027-01-01') });
+    await add('income', 'Paycheck', 100000, '2026-11-01');
+    await add('expense', 'Food', 2000, '2026-11-02');
+    await add('expense', 'trip', 30000, '2026-11-03');
+
+    const [trend, summary] = await Promise.all([
+      agent.get('/api/reports/trend?months=1&end=2026-11'),
+      agent.get('/api/reports/summary?month=2026-11'),
+    ]);
+
+    const { byCategory, ...totals } = summary.body;
+    expect(byCategory).toHaveLength(1);
+    expect(trend.body.months).toEqual([totals]);
+  });
+
+  it('defaults to the last 6 months ending this month', async () => {
+    const res = await agent.get('/api/reports/trend');
+
+    expect(res.status).toBe(200);
+    expect(res.body.months).toHaveLength(6);
+    expect(res.body.months[5].month).toBe(new Date().toISOString().slice(0, 7));
+  });
+
+  it("never includes another user's transactions", async () => {
+    const other = await signedInAgent(app);
+    await add('expense', 'Food', 50000, '2026-11-05', other.user.id);
+
+    const res = await agent.get('/api/reports/trend?months=6&end=2026-11');
+
+    expect(res.body.months.every((m) => m.expenseCents === 0)).toBe(true);
+  });
+
+  it('rejects bad months or end values with 400 { error }', async () => {
+    for (const query of [{ months: '0' }, { months: '13' }, { months: 'abc' }, { months: '2.5' }, { end: '2026-13' }, { end: 'abc' }]) {
+      const res = await agent.get('/api/reports/trend').query(query);
+
+      expect(res.status, JSON.stringify(query)).toBe(400);
+      expect(res.body.error).toMatch(/months|end/);
+    }
+  });
+
+  it('returns 401 when logged out', async () => {
+    const res = await request(app).get('/api/reports/trend');
+
+    expect(res.status).toBe(401);
+  });
+});
