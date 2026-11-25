@@ -65,6 +65,30 @@ describe('CategorySelect', () => {
     expect(options()).toContain('Old hobby');
   });
 
+  it('when editing, the original category stays in the menu after picking something else', async () => {
+    const user = userEvent.setup();
+    fakeApi(); // the list doesn't have "Trip" (e.g. a goal name, which the server leaves out)
+    render(<Harness initial="Trip" />);
+    await screen.findByRole('option', { name: 'Food' });
+
+    await user.selectOptions(screen.getByLabelText('Category'), 'Food');
+    expect(options()).toContain('Trip');
+    await user.selectOptions(screen.getByLabelText('Category'), NEW_OPTION);
+    await user.click(screen.getByRole('button', { name: 'Choose from list' }));
+    await user.selectOptions(screen.getByLabelText('Category'), 'Trip');
+
+    expect(value()).toBe('Trip');
+  });
+
+  it('when editing, a category already in the list (other capitals) is not shown twice', async () => {
+    fakeApi({ categories: ['Food', 'Rent'] });
+    render(<Harness initial="food" />);
+
+    await screen.findByRole('option', { name: 'Rent' });
+    expect(options().filter((o) => o.toLowerCase() === 'food')).toEqual(['food']);
+    expect(screen.getByLabelText('Category')).toHaveValue('food');
+  });
+
   it('New category… shows a name box, and what is typed becomes the category', async () => {
     const user = userEvent.setup();
     fakeApi();

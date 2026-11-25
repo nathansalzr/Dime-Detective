@@ -62,6 +62,37 @@ describe('GET /api/transactions/categories', () => {
     expect(await categories()).not.toContainEqual(expect.stringMatching(/^trip$/i));
   });
 
+  it('shows the spelling the user uses most, not the one that sorts first', async () => {
+    await add('Food');
+    await add('Food');
+    await add('Food');
+    await add('FOOD'); // one stray spelling
+
+    expect((await categories()).filter((c) => c.toLowerCase() === 'food')).toEqual(['Food']);
+  });
+
+  it('leaves out goal names in any capitals, including non-English letters', async () => {
+    await Goal.create({ userId: user.id, name: 'Café fund', targetCents: 50000, deadline: new Date('2027-01-01') });
+    await add('CAFÉ FUND');
+
+    expect(await categories()).not.toContainEqual(expect.stringMatching(/^café fund$/i));
+  });
+
+  it('groups non-English capitals as one category', async () => {
+    await add('Café');
+    await add('Café');
+    await add('CAFÉ');
+
+    expect((await categories()).filter((c) => c.toLowerCase() === 'café')).toEqual(['Café']);
+  });
+
+  it('keeps the starter list the same as the menu fallback on the client', async () => {
+    const clientFile = new URL('../../client/src/lib/starterCategories.js', import.meta.url).href;
+    const { STARTER_CATEGORIES: clientList } = await import(/* @vite-ignore */ clientFile);
+
+    expect(clientList).toEqual(STARTER_CATEGORIES);
+  });
+
   it("never shows another user's categories", async () => {
     const other = await signedInAgent(app);
     await add('Secret hobby', other.user.id);

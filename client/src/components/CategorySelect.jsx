@@ -1,12 +1,9 @@
 import { useEffect, useId, useState } from 'react';
 import { api } from '../api/client.js';
+import { STARTER_CATEGORIES as STARTERS } from '../lib/starterCategories.js';
 
 export const NEW_OPTION = 'New category…';
 const NEW_VALUE = '__new__';
-
-// Same list the server offers new accounts, used if the menu can't load (so the form
-// still works with the API down).
-const STARTERS = ['Bills', 'Entertainment', 'Food', 'Gas', 'Health', 'Paycheck', 'Rent', 'Shopping', 'Utilities'];
 
 const sameName = (a, b) => a.toLowerCase() === b.toLowerCase();
 const byName = (a, b) => a.localeCompare(b);
@@ -19,6 +16,10 @@ export default function CategorySelect({ value, onChange, label = 'Category' }) 
   const [choices, setChoices] = useState(null); // null until loaded
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState('');
+  // The category the form opened with (when editing). It stays in the menu the whole
+  // time, so picking something else by mistake can always be undone, even for a name
+  // the list leaves out (a goal name) or doesn't have (an old, unusual one).
+  const [original] = useState(value);
   const newId = useId();
 
   useEffect(() => {
@@ -36,8 +37,10 @@ export default function CategorySelect({ value, onChange, label = 'Category' }) 
   }, []);
 
   const list = choices ?? [];
-  // A transaction being edited keeps its category in the menu, even an old one.
-  const options = value && !adding && !list.some((c) => c === value) ? [...list, value].sort(byName) : list;
+  // Add the original category if it isn't there yet. If the list has it in other capitals
+  // ("Food" while editing a "food" row), show the transaction's own spelling instead of
+  // both, so the menu never lists the same category twice.
+  const options = original ? [...list.filter((c) => !sameName(c, original)), original].sort(byName) : list;
   const match = draft.trim() === '' ? undefined : list.find((c) => sameName(c, draft.trim()));
 
   function pick(event) {

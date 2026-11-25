@@ -89,7 +89,7 @@ curl -b jar.txt localhost:5000/api/transactions
 The choices for the category menu on the transaction and budget forms. Returns `200 { "categories": ["Bills", "Coffee", "Entertainment", "Food", ...] }`, A to Z:
 
 - every category the user already has on a transaction or a budget, plus a starter list (`Bills`, `Entertainment`, `Food`, `Gas`, `Health`, `Paycheck`, `Rent`, `Shopping`, `Utilities`)
-- each name once, ignoring capital letters; the user's own spelling wins over a starter ("food" stays "food")
+- each name once, ignoring capital letters in any alphabet; it shows the spelling the user uses most (three "Food" and one "FOOD" show as "Food"), and the user's spelling wins over a starter ("food" stays "food")
 - savings goal names are left out (their transactions are goal money, added on the Goals page)
 
 Nothing here is stored; the list is built from the user's data on each request. Logged out returns `401`.
