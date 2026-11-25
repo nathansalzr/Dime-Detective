@@ -3,7 +3,7 @@ import { THEMES } from '../lib/themes.js';
 // The theme choices on the Settings page. Each option previews its colors by putting
 // data-theme on its own swatch, so you see a theme before picking it. aria-pressed
 // tells screen readers which one is on.
-export default function ThemeOptions({ value, onChoose }) {
+export default function ThemeOptions({ value, onChoose, disabled = false }) {
   return (
     <div className="theme-grid" role="group" aria-label="Theme">
       {THEMES.map((theme) => (
@@ -13,6 +13,7 @@ export default function ThemeOptions({ value, onChoose }) {
           className="theme-option"
           aria-pressed={theme.id === value}
           onClick={() => onChoose(theme.id)}
+          disabled={disabled}
         >
           <span className="theme-swatch" data-theme={theme.id} aria-hidden="true">
             <span className="theme-swatch__bar" />

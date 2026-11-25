@@ -7,7 +7,7 @@ The story came from the Sprint 1 review: themes were saved per browser only, so 
 
 - A **Settings** link in the header opens `/settings`, with four sections:
   - **Profile:** change your name (shown in the header as "Hi, …"); your email is shown but can't be changed here.
-  - **Appearance:** the six themes with color previews. Picking one applies it **immediately** and saves it **to your account**.
+  - **Appearance:** the six themes with color previews. Picking one previews it **immediately** and saves it **to your account**. If the account has no theme yet, the page says "Not saved to your account yet".
   - **Security:** change your password (current password, new password, confirm).
   - **Session:** log out of this browser.
 - **US-10 AC2:** when you log in on another browser, the app applies the theme saved on your account.
@@ -44,18 +44,22 @@ Another browser: log in ──► { user: { ..., theme: 'dracula' } } ─► Aut
 | `changePassword(userId, body)` | Requires the **current password** (checked with bcrypt), applies the sign-up rule to the new one, saves only a new bcrypt hash |
 | Password controller | Gives the session a **new id** after the change, then keeps the user logged in |
 | `AuthContext` | When the logged-in user has a saved theme (after login, sign-up or a refresh), applies it and copies it into this browser |
-| `AppearanceSection` | Applies the theme first, then saves it; if the save fails, the theme still works here and the message says so |
+| `AppearanceSection` | Previews the theme, saves it to the account, then keeps it in this browser. If the save fails it **goes back** to the previous theme everywhere and says so. The choices are disabled while a save is in progress |
+| `api/client.js` | Any `401` (session ended) sends the user to login, **including** the Settings routes; only login and sign-up are skipped, because a 401 there means a wrong password |
 | `SecuritySection` | Checks the same rules as the server before sending, and **clears the password fields** after a change |
 
 ## Design decisions (and why)
 
 - **A Settings page, not a header menu:** a theme is an account preference now, so it belongs with the other account settings (name, password, log out). It also gave the header room for one clear "Settings" link.
 - **The account's theme wins over the browser's:** that's US-10 AC2. The browser still keeps a copy, so the login page (before anyone logs in) shows the user's colors too.
-- **Apply first, save second:** the user sees the change instantly. If the network fails, they keep their theme on this browser and get an honest message instead of the change being undone.
+- **Preview first, keep it only once it's saved:** the user sees the change instantly. If the save fails, the page goes back to the saved theme and says so ("Couldn't save your theme, so it's back to Dracula"). Our first version kept the new theme in the browser, but the next reload would quietly bring the account's theme back, so the message would have been wrong (found in code review).
+- **One save at a time:** the theme choices are disabled until the account answers, so two quick clicks can't finish out of order and leave the page and the account on different themes.
+- **Say when nothing is saved yet:** accounts created before US-10 have no theme on the account. The page says so instead of implying the highlighted (browser) theme is already saved.
 - **The server only accepts known themes:** an account can't store something like `"neon"` or an object (`{ "$ne": null }`). A test checks the server's list matches the client's, so adding a theme in one place and forgetting the other fails CI.
 - **Only `name` and `theme` can change through `PATCH /me`:** the service copies those two fields and nothing else, so a hand-made request can't change the email or the password hash (this is called a mass-assignment check).
 - **Changing the password needs the current password:** someone at an unlocked, logged-in computer can't lock the owner out of their account.
-- **A wrong current password is a 400, not a 401:** the client treats every 401 as "your session ended" and sends the user to the login page. A typo shouldn't log anyone out.
+- **A wrong current password is a 400, not a 401:** in this API, 401 means "your session ended", and the client sends the user to the login page when it sees one (on every route except login and sign-up). A typo shouldn't log anyone out.
+- **An expired session on Settings goes to login:** code review found the client skipped *every* `/auth/...` route when watching for 401s, so on Settings an expired session just showed "Not logged in". Now only login and sign-up are skipped.
 - **New session id after a password change:** the same idea as at login (session fixation): a session id that leaked before the change stops being useful.
 - **Email isn't editable:** it's the login name, and changing it safely needs an email confirmation step, which is out of scope.
 - **Same look as the rest of the app:** cards, `.field` / `.input` and the existing button styles; the theme tiles reuse the old picker's swatches.
@@ -70,10 +74,10 @@ Another browser: log in ──► { user: { ..., theme: 'dracula' } } ─► Aut
 ## Tests
 
 - **Server (`settings.test.js`, 18):** new account has `theme: null`; save a theme; the saved theme comes back on login from another browser (AC2); bad themes `neon`, empty, `DRACULA`, `42`, `{ $ne: null }` are rejected (AC3); name trimmed / blank / too long; email and passwordHash in the body are ignored; empty body is a 400; another user is untouched; 401 logged out; client and server theme lists match. Password: old stops working and new works; only a bcrypt hash is stored; user stays logged in; wrong current password is a 400 and changes nothing; sign-up rules on the new password; missing or non-text current password; 401 logged out.
-- **Client (`SettingsPage.test.jsx`, 12):** all four sections; email read-only; save name; blank name; pick a theme (applies, saved locally and to the account); theme save fails (still applied, message shown); account theme applied on load (AC2); change password and fields cleared; mismatched, too short and missing passwords; server's wrong-password message without logging out; Log out.
+- **Client (`SettingsPage.test.jsx`, 16):** all four sections; email read-only; save name; blank name; pick a theme (applies, saved locally and to the account); theme save fails (goes back to the saved theme on the page and in this browser, message names it); "not saved yet" hint; choices disabled during a save (a second click sends nothing); account theme applied on load (AC2); an expired session while saving the name or a theme goes to login; change password and fields cleared; mismatched, too short and missing passwords; server's wrong-password message without logging out; Log out.
 - **Client (`themes.test.js`, 4):** the browser copy (default, saved, unknown value, light/dark scheme).
 
-Full suite: 165 server + 90 client tests pass; lint and build clean.
+Full suite: 165 server + 94 client tests pass; lint and build clean.
 
 **Not covered:** how the page looks across themes and at phone width (checked by hand, not by tests).
 

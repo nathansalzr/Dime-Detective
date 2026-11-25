@@ -11,13 +11,15 @@ const json = (status, body) => ({ ok: status < 400, status, json: async () => bo
 
 // Fake API for the settings routes. `failTheme` makes saving a theme fail;
 // `passwordError` makes the password change answer 400 with that message.
-function fakeApi({ user = dana, failTheme = false, passwordError } = {}) {
+function fakeApi({ user = dana, failTheme = false, passwordError, expired = false, holdTheme = false } = {}) {
   let current = { ...user };
   const fetchMock = vi.fn(async (url, options = {}) => {
     const body = options.body ? JSON.parse(options.body) : {};
     if (url === '/api/auth/me' && (options.method ?? 'GET') === 'GET') return json(200, { user: current });
+    if (expired && options.method && options.method !== 'GET') return json(401, { error: 'Not logged in' });
     if (url === '/api/auth/me' && options.method === 'PATCH') {
       if (failTheme && body.theme) return json(500, { error: 'Internal server error' });
+      if (holdTheme && body.theme) return new Promise(() => {}); // the save never answers
       current = { ...current, ...body };
       return json(200, { user: current });
     }
@@ -110,16 +112,42 @@ describe('SettingsPage (US-10)', () => {
       expect(JSON.parse(calls(fetchMock, '/api/auth/me', 'PATCH')[0][1].body)).toEqual({ theme: 'dracula' });
     });
 
-    it('if saving to the account fails, the theme still applies in this browser', async () => {
+    it('if saving to the account fails, the theme goes back to the saved one everywhere and says so', async () => {
       const user = userEvent.setup();
-      fakeApi({ failTheme: true });
+      fakeApi({ user: { ...dana, theme: 'dracula' }, failTheme: true });
       await renderPage();
 
       await user.click(screen.getByRole('button', { name: 'Monokai' }));
 
-      expect(document.documentElement.dataset.theme).toBe('monokai');
       const appearance = screen.getByRole('region', { name: 'Appearance' });
-      expect(await within(appearance).findByRole('alert')).toHaveTextContent("Couldn't save it to your account");
+      expect(await within(appearance).findByRole('alert')).toHaveTextContent("Couldn't save your theme, so it's back to Dracula.");
+      expect(document.documentElement.dataset.theme).toBe('dracula');
+      expect(localStorage.getItem('dime-detective:theme')).toBe('dracula'); // a reload shows Dracula too
+      expect(screen.getByRole('button', { name: 'Dracula' })).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    it('says when no theme is saved to the account yet, and stops saying it once one is', async () => {
+      const user = userEvent.setup();
+      fakeApi(); // theme: null
+      await renderPage();
+      expect(screen.getByText(/Not saved to your account yet/)).toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'Dracula' }));
+
+      await screen.findByText('Theme saved to your account.');
+      expect(screen.queryByText(/Not saved to your account yet/)).not.toBeInTheDocument();
+    });
+
+    it('the theme choices are disabled while a save is in progress, so a second click sends nothing', async () => {
+      const user = userEvent.setup();
+      const fetchMock = fakeApi({ holdTheme: true });
+      await renderPage();
+
+      await user.click(screen.getByRole('button', { name: 'Dracula' }));
+      await user.click(screen.getByRole('button', { name: 'Monokai' }));
+
+      expect(screen.getByRole('button', { name: 'Monokai' })).toBeDisabled();
+      expect(calls(fetchMock, '/api/auth/me', 'PATCH')).toHaveLength(1);
     });
 
     it('US-10 AC2: a theme saved on the account is applied when the app loads', async () => {
@@ -180,6 +208,21 @@ describe('SettingsPage (US-10)', () => {
 
       expect(await screen.findByRole('alert')).toHaveTextContent('Current password is incorrect');
       expect(screen.getByRole('heading', { name: 'Settings', level: 1 })).toBeInTheDocument();
+    });
+  });
+
+  describe('an expired session', () => {
+    it.each([
+      ['saving the name', async (user) => user.click(screen.getByRole('button', { name: 'Save name' }))],
+      ['picking a theme', async (user) => user.click(screen.getByRole('button', { name: 'Monokai' }))],
+    ])('%s sends the user to the login page', async (_name, act) => {
+      const user = userEvent.setup();
+      fakeApi({ expired: true });
+      await renderPage();
+
+      await act(user);
+
+      expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument();
     });
   });
 

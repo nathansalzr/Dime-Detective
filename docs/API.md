@@ -67,7 +67,7 @@ curl -b jar.txt -X PATCH localhost:5000/api/auth/me -H 'Content-Type: applicatio
 
 Settings (US-10): change the password. Body `{ "currentPassword", "newPassword" }`; `newPassword` follows the sign-up rule (8 to 72 characters).
 
-Returns `204`. The session gets a new id (like at login) and the user stays logged in. A wrong current password returns `400 { "error": "Current password is incorrect" }`: a `400`, not a `401`, because the client treats every `401` as "logged out". Logged out returns `401`.
+Returns `204`. The session gets a new id (like at login) and the user stays logged in. A wrong current password returns `400 { "error": "Current password is incorrect" }`: a `400`, not a `401`, because `401` means the session ended, and the client sends the user to the login page on a `401` from any route except login and sign-up. Logged out returns `401`.
 
 Known limitation: other browsers already logged in to the account stay logged in after a password change.
 

@@ -107,7 +107,8 @@ export async function updateProfile(userId, body) {
 
 // US-10 Settings: change the password. The current password is checked first, so someone
 // at a logged-in computer that was left unlocked can't lock the owner out. A wrong one is
-// a 400, not a 401: the client treats any 401 as "logged out" and would end the session.
+// a 400, not a 401: 401 means "your session ended" in this API, and the client sends the
+// user to the login page on a 401 from this route. A typo shouldn't log anyone out.
 export async function changePassword(userId, body) {
   const { currentPassword, newPassword } = body ?? {};
   if (typeof currentPassword !== 'string' || currentPassword === '') throw new HttpError(400, 'Enter your current password');

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router';
 import { api, ApiError } from '../api/client.js';
 import ThemeOptions from '../components/ThemeOptions.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
-import { applyTheme, loadTheme, saveTheme } from '../lib/themes.js';
+import { applyTheme, getTheme, loadTheme, saveTheme } from '../lib/themes.js';
 
 const errorText = (err, fallback) => (err instanceof ApiError ? err.message : fallback);
 
@@ -91,27 +91,43 @@ function AppearanceSection() {
   // the account's theme if one is saved, otherwise what this browser is using
   const [themeId, setThemeId] = useState(() => user.theme ?? loadTheme());
   const [status, setStatus] = useState(null);
+  // one save at a time: the choices are disabled until the account answers, so two quick
+  // clicks can't race and leave the page and the account on different themes
+  const [saving, setSaving] = useState(false);
 
   async function choose(id) {
-    // Apply right away and remember it in this browser, then save it to the account.
-    // If the save fails, the theme still works here; only other browsers miss out.
+    const before = themeId;
+    // Preview it right away, then save it to the account.
     setThemeId(id);
     applyTheme(id);
-    saveTheme(id);
+    setSaving(true);
     setStatus(null);
     try {
       await updateProfile({ theme: id });
+      saveTheme(id);
       setStatus({ ok: 'Theme saved to your account.' });
-    } catch {
-      setStatus({ error: "Couldn't save it to your account, but your theme is on in this browser. Try again later." });
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) return; // session ended: the app goes to login
+      // Not saved, so go back everywhere (page and this browser). Otherwise the next
+      // reload would bring the account's theme back anyway and the message would be wrong.
+      setThemeId(before);
+      applyTheme(before);
+      saveTheme(before);
+      setStatus({ error: `Couldn't save your theme, so it's back to ${getTheme(before).label}. Try again in a moment.` });
+    } finally {
+      setSaving(false);
     }
   }
 
   return (
     <section className="card" aria-labelledby="appearance-heading">
       <h2 id="appearance-heading">Appearance</h2>
-      <p className="muted">Your theme is saved to your account, so it follows you to any browser.</p>
-      <ThemeOptions value={themeId} onChoose={choose} />
+      <p className="muted">
+        {user.theme
+          ? 'Your theme is saved to your account, so it follows you to any browser.'
+          : 'Not saved to your account yet. Pick a theme to save it, so it follows you to any browser.'}
+      </p>
+      <ThemeOptions value={themeId} onChoose={choose} disabled={saving} />
       <Status status={status} />
     </section>
   );
