@@ -21,6 +21,14 @@ export function formatDate(isoDay) {
   return day.format(new Date(`${isoDay}T00:00:00Z`));
 }
 
+// "2026-11" -> "Nov 2026" (or "November 2026" with long). Formatted in UTC for the same reason.
+const monthShort = new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+const monthLong = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+export function formatMonth(isoMonth, { long = false } = {}) {
+  return (long ? monthLong : monthShort).format(new Date(`${isoMonth}-01T00:00:00Z`));
+}
+
 // Same order as GET /api/transactions: newest date first, then newest created first.
 export function newestFirst(a, b) {
   if (a.date !== b.date) return a.date < b.date ? 1 : -1;
