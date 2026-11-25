@@ -11,6 +11,7 @@ erDiagram
         string name "required, max 50"
         string email "unique, lowercase, max 254"
         string passwordHash "bcrypt, never returned"
+        string theme "optional, one of the 6 theme ids (US-10)"
         date createdAt
         date updatedAt
     }

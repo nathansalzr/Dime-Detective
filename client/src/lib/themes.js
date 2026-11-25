@@ -1,7 +1,8 @@
-// Color themes the user can pick from the header. The colors live in
-// src/styles/themes.css; each id here must match a [data-theme='…'] block there.
-// The choice is saved in this browser only (no accounts yet). Once login exists
-// (US-3, Sprint 2) it can move to the user's profile on the server.
+// Color themes the user can pick in Settings. The colors live in
+// src/styles/themes.css; each id here must match a [data-theme='…'] block there, and
+// the id list in server/src/models/User.js (a server test checks).
+// The choice is saved in this browser (before login and on the login page) and, once
+// picked in Settings, on the account too (US-10), so it follows the user to any browser.
 
 export const THEMES = [
   { id: 'detective', label: 'Detective', mode: 'light' },

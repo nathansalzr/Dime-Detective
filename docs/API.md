@@ -18,7 +18,7 @@ Always `{ "error": "message" }`. A 500 is always `Internal server error`.
 
 ## Auth
 
-A `user` in any response is always `{ "id", "name", "email" }`. The password hash is never returned.
+A `user` in any response is always `{ "id", "name", "email", "theme" }`. `theme` is the theme saved in Settings (US-10), or `null` if none has been picked yet. The password hash is never returned.
 
 ### POST /api/auth/signup
 
@@ -47,6 +47,29 @@ curl -c jar.txt -X POST localhost:5000/api/auth/signup -H 'Content-Type: applica
   -d '{"name":"Dana","email":"dana@example.com","password":"correct horse"}'
 curl -b jar.txt localhost:5000/api/auth/me
 ```
+
+### PATCH /api/auth/me
+
+Settings (US-10): change the logged-in user's name and/or theme. Send either or both; nothing else in the body is read (an `email` or `passwordHash` sent here is ignored).
+
+| Field | Rules |
+|-------|-------|
+| `name` | same as sign-up: required if sent, max 50 chars, trimmed |
+| `theme` | one of `detective`, `light-modern`, `dark-modern`, `monokai`, `solarized-light`, `dracula` |
+
+Returns `200 { "user": {...} }`. A bad value returns `400` naming the field; a body with neither field returns `400 { "error": "Send a name or a theme to update" }`. Logged out returns `401`.
+
+```sh
+curl -b jar.txt -X PATCH localhost:5000/api/auth/me -H 'Content-Type: application/json' -d '{"theme":"dracula"}'
+```
+
+### POST /api/auth/me/password
+
+Settings (US-10): change the password. Body `{ "currentPassword", "newPassword" }`; `newPassword` follows the sign-up rule (8 to 72 characters).
+
+Returns `204`. The session gets a new id (like at login) and the user stays logged in. A wrong current password returns `400 { "error": "Current password is incorrect" }`: a `400`, not a `401`, because `401` means the session ended, and the client sends the user to the login page on a `401` from any route except login and sign-up. Logged out returns `401`.
+
+Known limitation: other browsers already logged in to the account stay logged in after a password change.
 
 ## Transactions
 
@@ -256,6 +279,75 @@ curl -b jar.txt -X POST localhost:5000/api/goals -H 'Content-Type: application/j
 ## DELETE /api/goals/:id
 
 Deletes the goal and nothing else. Transactions are never deleted or changed: they keep their category and stay in the ledger. Creating a goal with the same name later picks them up again. Returns `204`. Another user's goal, a deleted one (including a second delete), or a malformed id all return `404 { "error": "Goal not found" }`.
+
+## Reports
+
+All report routes require login and only ever read the logged-in user's transactions. Nothing is stored: every number is computed from the ledger on each request.
+
+## GET /api/reports/summary
+
+Optional `?month=YYYY-MM` (default: the current month, in UTC). Returns `200`:
+
+```json
+{ "month": "2026-11", "incomeCents": 100000, "expenseCents": 5250, "savedToGoalsCents": 25000, "netCents": 69750,
+  "byCategory": [{ "category": "Gas", "expenseCents": 4000 }, { "category": "Food", "expenseCents": 1250 }] }
+```
+
+- A transaction counts in a month from the 1st through the last day, dates in UTC (Nov 30 is in November, Dec 1 is not).
+- `byCategory` is spending only, largest first. Categories are grouped ignoring capital letters in any alphabet ("Food" and "food", "Café" and "CAFÉ" are one category), and each row shows the spelling used most often.
+- **Goal money (D-1):** a transaction whose category matches one of the user's savings goal names (see Savings goals; capital letters ignored the same way the Goals page does) is not income or spending. Expenses in that category add to `savedToGoalsCents`; income in it (taking money back out) subtracts. Those categories are left out of `byCategory`.
+- **Goals are matched as they are today, for every month.** Goals have no history, so deleting a goal makes its past money count as spending again in every month (and a new goal named like an old category turns that category's past spending into savings). `netCents` is the same either way.
+- `netCents` = `incomeCents - expenseCents - savedToGoalsCents`, which is every dollar in minus every dollar out that month. It can be negative.
+- An empty month returns all zeros and `"byCategory": []`. A malformed month (`2026-13`, `2026-1`, `abc`, empty) returns `400 { "error": "month must be YYYY-MM" }`. Logged out returns `401`.
+
+```sh
+curl -b jar.txt 'localhost:5000/api/reports/summary?month=2026-11'
+```
+
+## GET /api/reports/trend
+
+Optional `?months=` (whole number 1 to 12, default `6`) and `?end=YYYY-MM` (default: the current month). Returns the `months` months ending with `end`, both included, **oldest first**:
+
+```json
+{ "months": [
+  { "month": "2026-06", "incomeCents": 0, "expenseCents": 0, "savedToGoalsCents": 0, "netCents": 0 },
+  { "month": "2026-07", "incomeCents": 300000, "expenseCents": 120000, "savedToGoalsCents": 0, "netCents": 180000 }
+] }
+```
+
+- Every month in the window is listed, even with no transactions (all zeros), so a chart always has the same number of bars.
+- Each month uses exactly the same rules as `GET /api/reports/summary` (UTC months, goal money as `savedToGoalsCents`), so a month here always equals that month's summary totals.
+- A bad `months` (`0`, `13`, `2.5`, `abc`) returns `400 { "error": "months must be a whole number from 1 to 12" }`; a bad `end` returns `400 { "error": "end must be YYYY-MM" }`. Logged out returns `401`.
+
+```sh
+curl -b jar.txt 'localhost:5000/api/reports/trend?months=6&end=2026-11'
+```
+
+## Case Files (insights)
+
+## GET /api/insights
+
+US-9. Optional `?month=YYYY-MM` (default: the current month, UTC). Runs every Case Files rule on the logged-in user's data and returns the clues that apply, most serious first:
+
+```json
+{ "month": "2026-11", "clues": [
+  { "id": "over-budget", "title": "Over budget", "severity": "high", "reason": "Food is $100.00 over its $200.00 limit." },
+  { "id": "spending-jump", "title": "Biggest spending jump", "severity": "medium", "reason": "Food spending jumped from $100.00 last month to $300.00 (+200%)." }
+] }
+```
+
+| Rule `id` | Severity | Flags when |
+|---|---|---|
+| `over-budget` | high | a budget for that month is over its limit (exactly at the limit is not over) |
+| `overdue-bills` | high | a bill's due date has passed without being paid (as of today, whatever `month` is asked for) |
+| `spending-over-income` | medium | that month's spending is more than its income (money saved to goals is not spending) |
+| `spending-jump` | medium | the category whose spending went up the most vs. the month before, if it went up by at least $50 **and** at least 50% (or from $0) |
+
+The numbers come from the same code as the dashboard (`/api/reports/summary`), budgets and bills, so a clue always matches those pages. Nothing is stored. `clues` is `[]` when nothing applies. A malformed month returns `400 { "error": "month must be YYYY-MM" }`; logged out returns `401`.
+
+```sh
+curl -b jar.txt 'localhost:5000/api/insights?month=2026-11'
+```
 
 ## Frontend notes
 

@@ -447,20 +447,22 @@ a {
   cursor: not-allowed;
 }
 
-/* ---------- theme picker ---------- */
-.theme-picker {
-  position: relative;
+/* ---------- theme choices (Settings > Appearance) ---------- */
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: var(--space-2);
+  margin-top: var(--space-3);
 }
 
-.theme-menu {
-  position: absolute;
-  right: 0;
-  top: calc(100% + var(--space-2));
-  z-index: 10;
-  width: 15rem;
-  padding: var(--space-2);
-  display: grid;
-  gap: 2px;
+.theme-grid .theme-option {
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.theme-grid .theme-option[aria-pressed='true'] {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 1px var(--color-primary);
 }
 
 .theme-option {
@@ -798,4 +800,239 @@ a {
   display: flex;
   gap: var(--space-2);
   align-items: center;
+}
+
+/* ---------- settings (US-10) ---------- */
+.settings__form {
+  display: grid;
+  gap: var(--space-1);
+  max-width: 28rem;
+}
+
+.settings__actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.settings__saved {
+  color: var(--color-income);
+  font-weight: 600;
+  margin: var(--space-2) 0 0;
+}
+
+/* ---------- dashboard overview (US-8) ----------
+ * Charts are plain CSS bars: no chart library, and every color comes from the theme
+ * tokens, so they follow the chosen theme. Amounts are always shown as text too. */
+.stat-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: var(--space-3);
+}
+
+.stat {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.stat__label {
+  color: var(--color-muted);
+  font-size: 0.9rem;
+}
+
+.stat__value {
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.stat--income .stat__value,
+.stat--positive .stat__value {
+  color: var(--color-income);
+}
+
+.stat--expense .stat__value,
+.stat--negative .stat__value {
+  color: var(--color-expense);
+}
+
+.chart-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  gap: var(--space-3);
+}
+
+/* spending by category: label | bar | amount */
+.hbar-chart {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.hbar {
+  display: grid;
+  grid-template-columns: minmax(5rem, 8rem) 1fr auto;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.hbar__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hbar__track {
+  height: 0.6rem;
+  border-radius: 999px;
+  background: var(--color-chip);
+  overflow: hidden;
+}
+
+.hbar__fill {
+  display: block;
+  height: 100%;
+  background: var(--color-expense);
+}
+
+.hbar__value {
+  font-variant-numeric: tabular-nums;
+  color: var(--color-muted);
+  font-size: 0.9rem;
+}
+
+/* 6-month trend: one column per month, income and spending side by side */
+.vbar-chart {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: var(--space-2);
+  align-items: end;
+}
+
+.vbar-group {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: center;
+}
+
+.vbar-group__bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 9rem;
+  width: 100%;
+  justify-content: center;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.vbar {
+  display: block;
+  width: 40%;
+  max-width: 1.25rem;
+  border-radius: 3px 3px 0 0;
+}
+
+.vbar--income,
+.chart-legend__key--income {
+  background: var(--color-income);
+}
+
+.vbar--expense,
+.chart-legend__key--expense {
+  background: var(--color-expense);
+}
+
+.vbar-group__label {
+  color: var(--color-muted);
+  font-size: 0.85rem;
+}
+
+.chart-legend {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  color: var(--color-muted);
+  font-size: 0.85rem;
+}
+
+.chart-legend__key {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 2px;
+}
+
+.chart-legend__key--expense {
+  margin-left: var(--space-2);
+}
+
+/* loading / error / retry inside a card (T38) */
+.load-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.load-notice .error-text {
+  margin: 0;
+}
+
+/* ---------- Case Files (US-9) ----------
+ * Each clue is a row with a colored left edge by severity. The severity is also written
+ * as a word in the badge, so it never depends on color alone. */
+.case-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.case {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-left-width: 4px;
+  border-radius: var(--radius);
+  background: var(--color-surface-muted);
+}
+
+.case--high {
+  border-left-color: var(--color-expense);
+}
+
+.case--medium,
+.case--low {
+  border-left-color: var(--color-primary);
+}
+
+.case__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.case__title {
+  font-weight: 600;
+}
+
+.case__severity {
+  margin-top: 0;
+}
+
+.case__severity--high {
+  color: var(--color-expense);
+}
+
+.case__reason {
+  margin: var(--space-1) 0 0;
+  color: var(--color-muted);
 }

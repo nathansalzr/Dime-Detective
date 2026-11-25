@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { api, setUnauthorizedHandler } from '../api/client.js';
+import { applyTheme, saveTheme } from '../lib/themes.js';
 
 const AuthContext = createContext(null);
 
@@ -31,6 +32,22 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
+  // US-10 AC2: a theme saved on the account wins over this browser's, on any device.
+  // It's also copied into this browser, so the login page uses it next time too.
+  const accountTheme = user?.theme;
+  useEffect(() => {
+    if (!accountTheme) return;
+    applyTheme(accountTheme);
+    saveTheme(accountTheme);
+  }, [accountTheme]);
+
+  // Settings: change the name and/or theme (PATCH /api/auth/me) and keep the header in sync.
+  async function updateProfile(changes) {
+    const data = await api.patch('/auth/me', changes);
+    setUser(data.user);
+    return data.user;
+  }
+
   async function login(email, password) {
     const data = await api.post('/auth/login', { email, password });
     setUser(data.user);
@@ -50,7 +67,7 @@ export function AuthProvider({ children }) {
     }
   }
 
-  return <AuthContext.Provider value={{ user, status, login, signup, logout }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ user, status, login, signup, logout, updateProfile }}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {
