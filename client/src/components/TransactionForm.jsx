@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ApiError } from '../api/client.js';
+import CategorySelect from './CategorySelect.jsx';
 
 // Same rule as the server (docs/API.md): digits, optionally a dot and 1–2 decimals.
 const AMOUNT_PATTERN = /^\d+(\.\d{1,2})?$/;
@@ -18,6 +19,7 @@ export default function TransactionForm({ initial, submitLabel, savingLabel, onS
   const [error, setError] = useState('');
   // disables Save while a request is in flight, so a double-click can't send it twice
   const [saving, setSaving] = useState(false);
+  const [resets, setResets] = useState(0);
 
   // One handler for every input: the input's name says which field to change.
   function update(event) {
@@ -54,7 +56,10 @@ export default function TransactionForm({ initial, submitLabel, savingLabel, onS
         date: form.date,
         note: form.note.trim(),
       });
-      if (resetAfterSave) setForm(emptyValues());
+      if (resetAfterSave) {
+        setForm(emptyValues());
+        setResets((n) => n + 1); // a fresh menu, which also picks up a category just added
+      }
     } catch (err) {
       // The server's message names the bad field (e.g. "category is required").
       setError(err instanceof ApiError ? err.message : 'Could not save. Please try again.');
@@ -87,17 +92,11 @@ export default function TransactionForm({ initial, submitLabel, savingLabel, onS
         </select>
       </label>
 
-      <label className="field">
-        <span className="field__label">Category</span>
-        <input
-          className="input"
-          name="category"
-          maxLength={50}
-          placeholder="Food"
-          value={form.category}
-          onChange={update}
-        />
-      </label>
+      <CategorySelect
+        key={resets}
+        value={form.category}
+        onChange={(category) => setForm((f) => ({ ...f, category }))}
+      />
 
       <label className="field">
         <span className="field__label">Date</span>
