@@ -9,6 +9,7 @@ import LoginPage from './pages/LoginPage.jsx';
 import SignupPage from './pages/SignupPage.jsx';
 import TransactionsPage from './pages/TransactionsPage.jsx';
 import GoalsPage from './pages/GoalsPage.jsx';
+import SettingsPage from './pages/SettingsPage.jsx';
 
 // URL → page map. Pages inside <ProtectedRoute> need a logged-in user and get the
 // header/footer from <Layout>; login and sign-up don't.
@@ -25,6 +26,7 @@ export default function App() {
             <Route path="/bills" element={<BillsPage />} />
             <Route path="/transactions" element={<TransactionsPage />} />
             <Route path="/goals" element={<GoalsPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
           </Route>
         </Route>
         {/* ProtectedRoute sends these on to /login when nobody is logged in */}

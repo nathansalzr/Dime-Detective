@@ -30,6 +30,22 @@ export async function logout(req, res) {
   res.status(204).end();
 }
 
+export async function updateMe(req, res) {
+  const user = await service.updateProfile(req.session.userId, req.body);
+  if (!user) return res.status(401).json({ error: 'Not logged in' }); // account deleted mid-session
+  res.json({ user });
+}
+
+// After a password change the session gets a new id (like at login), so a session id
+// that leaked before the change is no longer valid. The user stays logged in here.
+export async function changePassword(req, res) {
+  const userId = req.session.userId;
+  await service.changePassword(userId, req.body);
+  await regenerate(req);
+  req.session.userId = userId;
+  res.status(204).end();
+}
+
 export async function me(req, res) {
   const user = await service.findUser(req.session.userId);
   if (!user) {

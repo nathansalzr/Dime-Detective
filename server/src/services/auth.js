@@ -1,5 +1,5 @@
 import bcrypt from 'bcryptjs';
-import User from '../models/User.js';
+import User, { THEMES } from '../models/User.js';
 import { HttpError } from '../middleware/errors.js';
 
 // Each extra round doubles the hashing time. 12 takes a fraction of a second for
@@ -36,24 +36,33 @@ async function passwordMatches(password, hash) {
   }
 }
 
+// Shared by sign-up and Settings, so a name or password can't be changed to something
+// sign-up would have refused.
+function cleanName(value) {
+  const name = text(value);
+  if (name.length === 0 || name.length > 50) throw new HttpError(400, 'name is required (max 50 characters)');
+  return name;
+}
+
+function checkNewPassword(password) {
+  if (typeof password !== 'string' || password.length < 8 || Buffer.byteLength(password) > MAX_PASSWORD_BYTES) {
+    throw new HttpError(400, 'password must be 8 to 72 characters');
+  }
+}
+
 export async function signup(body) {
   const { name, email, password } = body ?? {};
 
-  const cleanName = text(name);
-  if (cleanName.length === 0 || cleanName.length > 50) {
-    throw new HttpError(400, 'name is required (max 50 characters)');
-  }
+  const validName = cleanName(name);
   const address = cleanEmail(email);
   if (!address) {
     throw new HttpError(400, 'email must be a valid email address');
   }
-  if (typeof password !== 'string' || password.length < 8 || Buffer.byteLength(password) > MAX_PASSWORD_BYTES) {
-    throw new HttpError(400, 'password must be 8 to 72 characters');
-  }
+  checkNewPassword(password);
 
   try {
     return await User.create({
-      name: cleanName,
+      name: validName,
       email: address,
       passwordHash: await bcrypt.hash(password, ROUNDS),
     });
@@ -80,4 +89,35 @@ export async function login(body) {
 
 export function findUser(userId) {
   return User.findById(userId);
+}
+
+// US-10 Settings: change the name and/or the theme. Only these two fields are read from
+// the body, so a request can't sneak in an email or passwordHash change.
+export async function updateProfile(userId, body) {
+  const changes = {};
+  if (body?.name !== undefined) changes.name = cleanName(body.name);
+  if (body?.theme !== undefined) {
+    if (!THEMES.includes(body.theme)) throw new HttpError(400, `theme must be one of: ${THEMES.join(', ')}`);
+    changes.theme = body.theme;
+  }
+  if (Object.keys(changes).length === 0) throw new HttpError(400, 'Send a name or a theme to update');
+
+  return User.findByIdAndUpdate(userId, { $set: changes }, { returnDocument: 'after', runValidators: true });
+}
+
+// US-10 Settings: change the password. The current password is checked first, so someone
+// at a logged-in computer that was left unlocked can't lock the owner out. A wrong one is
+// a 400, not a 401: 401 means "your session ended" in this API, and the client sends the
+// user to the login page on a 401 from this route. A typo shouldn't log anyone out.
+export async function changePassword(userId, body) {
+  const { currentPassword, newPassword } = body ?? {};
+  if (typeof currentPassword !== 'string' || currentPassword === '') throw new HttpError(400, 'Enter your current password');
+  checkNewPassword(newPassword);
+
+  const user = await User.findById(userId);
+  if (!user || !(await passwordMatches(currentPassword, user.passwordHash))) {
+    throw new HttpError(400, 'Current password is incorrect');
+  }
+  user.passwordHash = await bcrypt.hash(newPassword, ROUNDS);
+  await user.save();
 }
