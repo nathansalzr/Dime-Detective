@@ -25,7 +25,7 @@ describe('POST /api/auth/signup', () => {
     const res = await signup(dana, agent);
 
     expect(res.status).toBe(201);
-    expect(res.body).toEqual({ user: { id: expect.any(String), name: 'Dana', email: 'dana@example.com' } });
+    expect(res.body).toEqual({ user: { id: expect.any(String), name: 'Dana', email: 'dana@example.com', theme: null } });
     expect(sessionCookie(res)).toMatch(/HttpOnly/i);
 
     const me = await agent.get('/api/auth/me');
@@ -80,7 +80,7 @@ describe('POST /api/auth/login', () => {
     const res = await login({ email: 'DANA@example.com', password: dana.password }, agent);
 
     expect(res.status).toBe(200);
-    expect(res.body.user).toEqual({ id: expect.any(String), name: 'Dana', email: 'dana@example.com' });
+    expect(res.body.user).toEqual({ id: expect.any(String), name: 'Dana', email: 'dana@example.com', theme: null });
     expect((await agent.get('/api/auth/me')).status).toBe(200);
   });
 

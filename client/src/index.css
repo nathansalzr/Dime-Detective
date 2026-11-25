@@ -447,20 +447,22 @@ a {
   cursor: not-allowed;
 }
 
-/* ---------- theme picker ---------- */
-.theme-picker {
-  position: relative;
+/* ---------- theme choices (Settings > Appearance) ---------- */
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: var(--space-2);
+  margin-top: var(--space-3);
 }
 
-.theme-menu {
-  position: absolute;
-  right: 0;
-  top: calc(100% + var(--space-2));
-  z-index: 10;
-  width: 15rem;
-  padding: var(--space-2);
-  display: grid;
-  gap: 2px;
+.theme-grid .theme-option {
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.theme-grid .theme-option[aria-pressed='true'] {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 1px var(--color-primary);
 }
 
 .theme-option {
@@ -792,4 +794,21 @@ a {
   align-items: center;
   gap: var(--space-2);
   margin-top: var(--space-2);
+}
+/* ---------- settings (US-10) ---------- */
+.settings__form {
+  display: grid;
+  gap: var(--space-1);
+  max-width: 28rem;
+}
+
+.settings__actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.settings__saved {
+  color: var(--color-income);
+  font-weight: 600;
+  margin: var(--space-2) 0 0;
 }

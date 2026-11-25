@@ -18,7 +18,7 @@ Always `{ "error": "message" }`. A 500 is always `Internal server error`.
 
 ## Auth
 
-A `user` in any response is always `{ "id", "name", "email" }`. The password hash is never returned.
+A `user` in any response is always `{ "id", "name", "email", "theme" }`. `theme` is the theme saved in Settings (US-10), or `null` if none has been picked yet. The password hash is never returned.
 
 ### POST /api/auth/signup
 
@@ -47,6 +47,29 @@ curl -c jar.txt -X POST localhost:5000/api/auth/signup -H 'Content-Type: applica
   -d '{"name":"Dana","email":"dana@example.com","password":"correct horse"}'
 curl -b jar.txt localhost:5000/api/auth/me
 ```
+
+### PATCH /api/auth/me
+
+Settings (US-10): change the logged-in user's name and/or theme. Send either or both; nothing else in the body is read (an `email` or `passwordHash` sent here is ignored).
+
+| Field | Rules |
+|-------|-------|
+| `name` | same as sign-up: required if sent, max 50 chars, trimmed |
+| `theme` | one of `detective`, `light-modern`, `dark-modern`, `monokai`, `solarized-light`, `dracula` |
+
+Returns `200 { "user": {...} }`. A bad value returns `400` naming the field; a body with neither field returns `400 { "error": "Send a name or a theme to update" }`. Logged out returns `401`.
+
+```sh
+curl -b jar.txt -X PATCH localhost:5000/api/auth/me -H 'Content-Type: application/json' -d '{"theme":"dracula"}'
+```
+
+### POST /api/auth/me/password
+
+Settings (US-10): change the password. Body `{ "currentPassword", "newPassword" }`; `newPassword` follows the sign-up rule (8 to 72 characters).
+
+Returns `204`. The session gets a new id (like at login) and the user stays logged in. A wrong current password returns `400 { "error": "Current password is incorrect" }`: a `400`, not a `401`, because the client treats every `401` as "logged out". Logged out returns `401`.
+
+Known limitation: other browsers already logged in to the account stay logged in after a password change.
 
 ## Transactions
 
