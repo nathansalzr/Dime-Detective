@@ -1,3 +1,4 @@
+import { chooseCategory, stubFetchWithCategories } from '../test/categoryMenu.js';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -28,8 +29,7 @@ function fakeApi({ list = [], created, failGet = false, deleteStatus = 204, patc
     }
     return { ok: true, status: 200, json: async () => ({ transactions: list }) };
   });
-  vi.stubGlobal('fetch', fetchMock);
-  return fetchMock;
+  return stubFetchWithCategories(fetchMock);
 }
 
 const categories = () => screen.getAllByRole('listitem').map((li) => li.querySelector('.tx-item__category').textContent);
@@ -37,7 +37,7 @@ const categories = () => screen.getAllByRole('listitem').map((li) => li.querySel
 async function addTransaction({ amount, category, date }) {
   const user = userEvent.setup();
   await user.type(screen.getByLabelText('Amount ($)'), amount);
-  await user.type(screen.getByLabelText('Category'), category);
+  await chooseCategory(user, category);
   if (date) {
     await user.clear(screen.getByLabelText('Date'));
     await user.type(screen.getByLabelText('Date'), date);
@@ -73,7 +73,7 @@ describe('TransactionsPage (US-1 + US-2)', () => {
 
     await addTransaction({ amount: '12.50', category: 'Food' });
 
-    expect(await screen.findByText('Food')).toBeInTheDocument();
+    expect(await screen.findByText('$12.50', { exact: false })).toBeInTheDocument();
     expect(categories()).toEqual(['Food', 'Coffee', 'Paycheck']);
     const gets = fetchMock.mock.calls.filter(([, o]) => (o?.method ?? 'GET') === 'GET' && o?.method !== 'POST');
     expect(gets).toHaveLength(1); // the list was not re-fetched

@@ -1,3 +1,4 @@
+import { chooseCategory, stubFetchWithCategories } from '../test/categoryMenu.js';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -17,8 +18,7 @@ function fakeApi({ list = [], postResult } = {}) {
     if (options.method === 'DELETE') return { ok: true, status: 204, json: async () => null };
     return { ok: true, status: 200, json: async () => ({ period: '2026-11', budgets: list }) };
   });
-  vi.stubGlobal('fetch', fetchMock);
-  return fetchMock;
+  return stubFetchWithCategories(fetchMock);
 }
 
 afterEach(() => {
@@ -50,7 +50,7 @@ describe('BudgetsPage (US-5)', () => {
     render(<BudgetsPage />);
     await screen.findByText('No budgets for this month yet');
 
-    await user.type(screen.getByLabelText('Category'), 'Food');
+    await chooseCategory(user, 'Food');
     await user.type(screen.getByLabelText('Monthly limit ($)'), '100');
     await user.click(screen.getByRole('button', { name: 'Add budget' }));
 
@@ -66,7 +66,7 @@ describe('BudgetsPage (US-5)', () => {
     render(<BudgetsPage />);
     await screen.findByText('No budgets for this month yet');
 
-    await user.type(screen.getByLabelText('Category'), 'Food');
+    await chooseCategory(user, 'Food');
     await user.type(screen.getByLabelText('Monthly limit ($)'), '12.345');
     await user.click(screen.getByRole('button', { name: 'Add budget' }));
 
@@ -80,7 +80,7 @@ describe('BudgetsPage (US-5)', () => {
     render(<BudgetsPage />);
     await screen.findByText('No budgets for this month yet');
 
-    await user.type(screen.getByLabelText('Category'), 'Food');
+    await chooseCategory(user, 'Food');
     await user.type(screen.getByLabelText('Monthly limit ($)'), '100');
     await user.click(screen.getByRole('button', { name: 'Add budget' }));
 
@@ -91,7 +91,7 @@ describe('BudgetsPage (US-5)', () => {
     const user = userEvent.setup();
     fakeApi({ list: [food] });
     render(<BudgetsPage />);
-    await screen.findByText('Food');
+    await screen.findByText('$40.00 of $100.00'); // the Food budget has loaded
 
     await user.click(screen.getByRole('button', { name: 'Edit limit for Food' }));
     await user.clear(screen.getByLabelText('New limit ($)'));
@@ -106,7 +106,7 @@ describe('BudgetsPage (US-5)', () => {
     const user = userEvent.setup();
     fakeApi({ list: [food] });
     render(<BudgetsPage />);
-    await screen.findByText('Food');
+    await screen.findByText('$40.00 of $100.00'); // the Food budget has loaded
 
     await user.click(screen.getByRole('button', { name: 'Delete Food budget' }));
     await user.click(within(screen.getByRole('group', { name: 'Confirm delete' })).getByRole('button', { name: 'Delete' }));

@@ -1,4 +1,9 @@
 import * as service from '../services/transactions.js';
+import { listCategories } from '../services/categories.js';
+
+export async function categories(req, res) {
+  res.json({ categories: await listCategories(req.session.userId) });
+}
 
 // requireAuth runs first, so req.session.userId is always the logged-in user.
 export async function create(req, res) {

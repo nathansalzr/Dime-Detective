@@ -793,3 +793,9 @@ a {
   gap: var(--space-2);
   margin-top: var(--space-2);
 }
+/* category menu: the "New category" name box sits under the menu, with its button */
+.category-select__new {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}

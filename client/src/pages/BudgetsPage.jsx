@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, ApiError } from '../api/client.js';
 import BudgetItem from '../components/BudgetItem.jsx';
+import CategorySelect from '../components/CategorySelect.jsx';
 
 const AMOUNT_PATTERN = /^\d+(\.\d{1,2})?$/;
 
@@ -19,6 +20,7 @@ export default function BudgetsPage() {
   const [limit, setLimit] = useState('');
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [added, setAdded] = useState(0);
 
   useEffect(() => {
     if (period === '') return undefined; // the month input is cleared mid-edit
@@ -57,6 +59,7 @@ export default function BudgetsPage() {
       setBudgets((list) => [...list, data.budget].sort((a, b) => a.category.localeCompare(b.category)));
       setCategory('');
       setLimit('');
+      setAdded((n) => n + 1); // a fresh category menu for the next budget
     } catch (err) {
       // e.g. 409 "You already have a Food budget for 2026-11"
       setFormError(err instanceof ApiError ? err.message : 'Could not save. Please try again.');
@@ -80,10 +83,7 @@ export default function BudgetsPage() {
       <section className="card" aria-labelledby="add-budget-heading">
         <h2 id="add-budget-heading">Set a budget</h2>
         <form className="tx-form" onSubmit={handleAdd} noValidate>
-          <label className="field">
-            <span className="field__label">Category</span>
-            <input className="input" maxLength={50} placeholder="Food" value={category} onChange={(e) => setCategory(e.target.value)} />
-          </label>
+          <CategorySelect key={added} value={category} onChange={setCategory} />
           <label className="field">
             <span className="field__label">Monthly limit ($)</span>
             <input className="input" inputMode="decimal" placeholder="250.00" value={limit} onChange={(e) => setLimit(e.target.value)} />
@@ -99,7 +99,7 @@ export default function BudgetsPage() {
             </button>
           </div>
         </form>
-        <p className="field__hint">Categories match your transactions by name, ignoring capital letters.</p>
+        <p className="field__hint">Pick one of your categories so the budget counts the right transactions.</p>
       </section>
 
       <section className="card" aria-labelledby="budget-list-heading">

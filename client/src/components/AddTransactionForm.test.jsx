@@ -2,19 +2,19 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import AddTransactionForm from './AddTransactionForm.jsx';
+import { chooseCategory, stubFetchWithCategories } from '../test/categoryMenu.js';
 
 const saved = { id: 'abc', amountCents: 1250, type: 'expense', category: 'Food', date: '2026-10-09', note: 'Lunch' };
 
 function mockFetch(status, body) {
   const fetchMock = vi.fn().mockResolvedValue({ ok: status < 400, status, json: async () => body });
-  vi.stubGlobal('fetch', fetchMock);
-  return fetchMock;
+  return stubFetchWithCategories(fetchMock);
 }
 
 async function fillAndSubmit({ amount = '12.50', category = 'Food', note = '' } = {}) {
   const user = userEvent.setup();
   if (amount) await user.type(screen.getByLabelText('Amount ($)'), amount);
-  if (category) await user.type(screen.getByLabelText('Category'), category);
+  if (category) await chooseCategory(user, category);
   if (note) await user.type(screen.getByLabelText('Note (optional)'), note);
   await user.click(screen.getByRole('button', { name: 'Add transaction' }));
 }
@@ -97,7 +97,7 @@ describe('AddTransactionForm duplicate protection (requestId)', () => {
       .fn()
       .mockRejectedValueOnce(new TypeError('Failed to fetch')) // e.g. the connection dropped mid-request
       .mockResolvedValue({ ok: true, status: 201, json: async () => ({ transaction: saved }) });
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetchWithCategories(fetchMock);
     render(<AddTransactionForm onAdded={vi.fn()} />);
 
     await fillAndSubmit();
@@ -113,11 +113,11 @@ describe('AddTransactionForm duplicate protection (requestId)', () => {
       .fn()
       .mockResolvedValueOnce({ ok: false, status: 400, json: async () => ({ error: 'category is required (max 50 characters)' }) })
       .mockResolvedValue({ ok: true, status: 201, json: async () => ({ transaction: saved }) });
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetchWithCategories(fetchMock);
     render(<AddTransactionForm onAdded={vi.fn()} />);
 
     await fillAndSubmit(); // rejected
-    await userEvent.type(screen.getByLabelText('Category'), 's'); // values changed
+    await chooseCategory(userEvent.setup(), 'Rent'); // values changed
     await userEvent.click(screen.getByRole('button', { name: 'Add transaction' })); // saved
     await fillAndSubmit(); // a brand-new transaction
 
