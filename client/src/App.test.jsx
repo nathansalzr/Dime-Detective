@@ -15,6 +15,10 @@ function fakeServer({ loggedIn = false, transactionsStatus = 200 } = {}) {
     const body = options.body ? JSON.parse(options.body) : {};
     if (String(url).startsWith('/api/budgets')) return json(200, { period: '2026-11', budgets: [] });
     if (String(url).startsWith('/api/bills')) return json(200, { overdue: [], upcoming: [] });
+    if (String(url).startsWith('/api/reports/summary')) {
+      return json(200, { month: '2026-11', incomeCents: 0, expenseCents: 0, savedToGoalsCents: 0, netCents: 0, byCategory: [] });
+    }
+    if (String(url).startsWith('/api/reports/trend')) return json(200, { months: [] });
     switch (url) {
       case '/api/auth/me':
         return user ? json(200, { user }) : json(401, { error: 'Not logged in' });
@@ -193,7 +197,8 @@ describe('when logged in', () => {
   it('shows unbuilt features as coming soon, not as links', async () => {
     renderAt('/dashboard');
     await screen.findByRole('heading', { name: 'Dashboard' });
-    expect(screen.getAllByText(/^Coming in Sprint/)).toHaveLength(2);
+    // Reports & Charts is now the dashboard itself (US-8); only Case Files (US-9) is left
+    expect(screen.getAllByText(/^Coming in Sprint/)).toHaveLength(1);
   });
 
   it('shows the API status in the layout footer', async () => {
