@@ -29,28 +29,49 @@ function shiftMonth(month, by) {
 
 const toMonth = (date) => date.toISOString().slice(0, 7);
 
-// Adds up the user's transactions from `start` up to (not including) `end`, grouped by
-// month, category (ignoring capital letters) and type. The database does the adding.
+// One way to ignore capital letters everywhere in this file. JavaScript's toLowerCase
+// handles every alphabet ("Über" -> "über"); MongoDB's $toLower only handles A to Z,
+// so the database groups by the exact spelling and the folding happens here.
+const fold = (name) => name.toLowerCase();
+
+// Adds up the user's transactions from `start` up to (not including) `end`. The database
+// does the adding per month, exact category spelling and type; then spellings that differ
+// only in capital letters are merged into one row, labeled with the most-used spelling.
 async function totals(userId, start, end) {
-  const [rows, goals] = await Promise.all([
+  const [exact, goals] = await Promise.all([
     Transaction.aggregate([
       { $match: { userId: new mongoose.Types.ObjectId(userId), date: { $gte: start, $lt: end } } },
       {
         $group: {
           _id: {
             month: { $dateToString: { date: '$date', format: '%Y-%m', timezone: 'UTC' } },
-            category: { $toLower: '$category' },
+            category: '$category',
             type: '$type',
           },
-          // Show one spelling per category; $min keeps it the same on every request.
-          label: { $min: '$category' },
           cents: { $sum: '$amountCents' },
+          uses: { $sum: 1 },
         },
       },
     ]),
     Goal.find({ userId }, { name: 1 }),
   ]);
-  return { rows, goalNames: new Set(goals.map((goal) => goal.name.toLowerCase())) };
+
+  const merged = new Map();
+  for (const { _id, cents, uses } of exact) {
+    const key = fold(_id.category);
+    const id = `${_id.month}|${key}|${_id.type}`;
+    const row = merged.get(id) ?? { month: _id.month, key, type: _id.type, cents: 0, label: _id.category, labelUses: 0 };
+    row.cents += cents;
+    // most uses wins; a tie goes to the lowest code point ("Food" before "food"), so the
+    // label is the same on every request
+    if (uses > row.labelUses || (uses === row.labelUses && _id.category < row.label)) {
+      row.label = _id.category;
+      row.labelUses = uses;
+    }
+    merged.set(id, row);
+  }
+
+  return { rows: [...merged.values()], goalNames: new Set(goals.map((goal) => fold(goal.name))) };
 }
 
 const emptyMonth = (month) => ({ month, incomeCents: 0, expenseCents: 0, savedToGoalsCents: 0, netCents: 0 });
@@ -58,12 +79,12 @@ const emptyMonth = (month) => ({ month, incomeCents: 0, expenseCents: 0, savedTo
 // Sorts one aggregated row into a month's totals. Money moved into or out of a savings
 // goal (a transaction whose category is a goal's name, the way US-6 records it) is
 // savedToGoalsCents, not income or spending (D-1). Returns true for a spending row.
-function addRow(month, { _id, cents }, goalNames) {
-  if (goalNames.has(_id.category)) {
-    month.savedToGoalsCents += _id.type === 'expense' ? cents : -cents;
+function addRow(month, { key, type, cents }, goalNames) {
+  if (goalNames.has(key)) {
+    month.savedToGoalsCents += type === 'expense' ? cents : -cents;
     return false;
   }
-  if (_id.type === 'income') {
+  if (type === 'income') {
     month.incomeCents += cents;
     return false;
   }
@@ -98,7 +119,7 @@ export async function getTrend(userId, query) {
 
   const months = Array.from({ length: count }, (_, i) => emptyMonth(toMonth(shiftMonth(end, i + 1 - count))));
   const byMonth = new Map(months.map((m) => [m.month, m]));
-  for (const row of rows) addRow(byMonth.get(row._id.month), row, goalNames);
+  for (const row of rows) addRow(byMonth.get(row.month), row, goalNames);
 
   return { months: months.map(withNet) };
 }

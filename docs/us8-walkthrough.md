@@ -49,7 +49,8 @@ Browser (dashboard)                 Express API                                 
 | `cleanMonth(value, field)` | No value means the current month (same as budgets). Anything that isn't `YYYY-MM` with a real month 01-12 is a `400 { error }` |
 | `cleanMonthCount(value)` | `months` for the trend: a whole number 1-12, default 6 |
 | `shiftMonth(month, by)` | Moves a month forward or back as a UTC date on the 1st, so "6 months ending Mar 2026" correctly starts in Oct 2025 |
-| `totals(userId, start, end)` | **The one aggregation both endpoints use:** transactions from `start` up to (not including) `end`, grouped by month, category and type; the goal-name lookup runs **in parallel** |
+| `totals(userId, start, end)` | **The one aggregation both endpoints use:** transactions from `start` up to (not including) `end`, added up per month, exact spelling and type; the goal-name lookup runs **in parallel**. Then spellings that differ only in capital letters are merged in JavaScript, labeled with the most-used spelling |
+| `fold(name)` | The **one** way capital letters are ignored in reports, for both categories and goal names (JavaScript `toLowerCase`, which handles every alphabet) |
 | `addRow(month, row, goalNames)` | **The one place the money rules live:** a row is goal money, income or spending |
 | `getSummary(userId, query)` | One month: totals plus `byCategory`, largest first |
 | `getTrend(userId, query)` | Builds the full list of months first (all zeros), then fills in the aggregated rows, oldest first |
@@ -63,7 +64,7 @@ Browser (dashboard)                 Express API                                 
 
 | Piece | Job |
 |---|---|
-| `DashboardPage` | Works out **this month in the user's own time zone** and asks for `/reports/summary?month=` and `/reports/trend?months=6&end=` **at the same time** (`Promise.all`). Shows "Loading your month…", then the cards and charts, or an error message |
+| `DashboardPage` | Works out **this month in the user's own time zone**, then loads `/reports/summary?month=` and `/reports/trend?months=6&end=` with two separate `useApiData` calls, so each part shows "Loading…", its data, or its own error (see T38 below) |
 | `Stat` (inside the page) | One card: label + dollar amount. Income is green, spending red, and net is green or red depending on its sign |
 | `CategoryChart` | One horizontal bar per category, largest first. Bar length is relative to the **largest category**; the row also shows the amount and its **share of all spending** ("$250.00 (20%)") |
 | `TrendChart` | One column per month with an income bar and a spending bar on **one shared scale**, a legend, and a text label per month for screen readers |
@@ -80,7 +81,7 @@ Browser (dashboard)                 Express API                                 
 | Failure | Before T38 | After T38 |
 |---|---|---|
 | One report fails | The whole overview disappears behind one message | The other part still shows; only the failed card shows an error |
-| API stopped / offline | "Couldn't load…, then refresh" | "Can't reach the server…" + Try again, no page refresh |
+| API stopped / offline | "Couldn't load…, then refresh" | "Can't reach the server…" + Try again, no page refresh (also when a proxy answers 502/503/504, which is what Vite does in dev when Express is stopped) |
 | Server error (500) | Same generic message | "The server had a problem…" + Try again |
 | Slow server | "Loading…" forever | "Still loading…" after 5 s |
 | Double-click Try again | (no button) | The button is disabled during the retry, so one click = one request |
@@ -90,7 +91,8 @@ Browser (dashboard)                 Express API                                 
 - **Compute, don't store:** totals are derived from transactions every time, like budget `spentCents` and goal `savedCents`. One source of truth means AC4 ("totals match the underlying transactions exactly") holds by design, not by keeping two copies in sync.
 - **One aggregation, grouped by category and type:** MongoDB adds up thousands of transactions in one pass and returns a handful of rows. Pulling every transaction into Node and looping would be slower and use more memory as the ledger grows.
 - **UTC month boundaries:** dates are stored as midnight UTC, so the month is `[Nov 1 00:00 UTC, Dec 1 00:00 UTC)`. Using local time would let a Nov 30 expense slip into December for some users. The boundary tests check exactly this.
-- **Categories ignore capital letters:** "Food" and "food" are one row, matching the budgets rule from Sprint 2 (T19), so the dashboard and the Budgets page agree. `$min` picks one spelling to show so the label doesn't change between requests.
+- **Categories ignore capital letters, folded in one place:** "Food" and "food" are one row, matching the budgets rule from Sprint 2 (T19). Code review found that MongoDB's `$toLower` only lowercases A to Z while JavaScript lowercases every alphabet, so a goal named "Über trip" counted as *saved* on the Goals page but as *spending* on the dashboard. Now the database adds up exact spellings and JavaScript does all the folding, for categories and goal names alike. The label is the most-used spelling, so one stray "FOOD" doesn't replace three "Food"s.
+- **Goals are matched as they exist today (D-1 trade-off):** goals have no history, so deleting a goal makes its past money show as spending again. We kept this (documented in `docs/API.md` and pinned by a test) because fixing it needs dated goal records, which is bigger than this sprint. Net is correct either way.
 - **Goal money is "saved", not "spent" (D-1):** US-6 records a contribution as an expense in a category named after the goal. Counting it as spending would punish saving, which the Sprint 2 review flagged. We split it out, and **net stays every dollar in minus every dollar out**, so the ledger still balances.
 - **Same validation style as budgets:** a malformed month is a `400` with a clear message, never a crash or an empty result that looks like "no spending".
 - **Summary and trend share one aggregation and one rule function:** if the two endpoints each had their own math, the dashboard cards and the chart could disagree about the same month. A test checks that one trend month equals the summary for that month, goal money included.
@@ -166,11 +168,13 @@ Failure paths (T38):
 | Double-click Try again | exactly one extra request |
 | Slow server (fake timers) | "Loading…" then "Still loading…" after 5 s, in both parts |
 
-Full suite: 164 server + 91 client tests pass; lint and build clean.
+Full suite: 168 server + 94 client tests pass; lint and build clean.
 
 **Still to check by hand:** the layout in a real browser across themes and on a phone-width window (tests check content and bar sizes, not looks).
 
-**What these tests don't prove:** time zones are only tested in UTC (a user entering dates in another zone isn't simulated), and goal matching ignores capital letters only for plain A-Z letters (same as budgets).
+Code-review follow-ups (added after the fresh-eyes review): a goal named "Über trip" is matched in any capitals; "Café" x2 + "CAFÉ" x1 is one row labeled "Café"; another user's goal named "Food" never turns this user's Food spending into savings; deleting a goal makes its past money count as spending (pinned on purpose); and 502/503/504 from a proxy show "Can't reach the server".
+
+**What these tests don't prove:** time zones are only tested in UTC (a user entering dates in another zone isn't simulated). The Budgets page (Sprint 2) still folds capital letters A to Z only, so for categories like "Café" vs "CAFÉ" the dashboard groups them but a budget doesn't; that's a separate fix in `services/budgets.js`. A dashboard tab left open past midnight on the 1st keeps showing last month until it's refreshed.
 
 ## What's next
 

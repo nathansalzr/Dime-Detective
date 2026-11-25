@@ -135,6 +135,50 @@ describe('GET /api/reports/summary', () => {
     });
   });
 
+  it('D-1 goal names with non-English capitals match the same way the Goals page does', async () => {
+    await Goal.create({ userId: user.id, name: 'Über trip', targetCents: 50000, deadline: new Date('2027-01-01') });
+    await add('expense', 'Über trip', 30000, '2026-11-03');
+    await add('expense', 'ÜBER TRIP', 1000, '2026-11-04');
+
+    const res = await agent.get('/api/reports/summary?month=2026-11');
+
+    expect(res.body).toMatchObject({ expenseCents: 0, savedToGoalsCents: 31000, byCategory: [] });
+  });
+
+  it('groups categories ignoring non-English capitals and shows the most-used spelling', async () => {
+    await add('expense', 'Café', 100, '2026-11-01');
+    await add('expense', 'Café', 100, '2026-11-02');
+    await add('expense', 'CAFÉ', 100, '2026-11-03');
+
+    const res = await agent.get('/api/reports/summary?month=2026-11');
+
+    expect(res.body.byCategory).toEqual([{ category: 'Café', expenseCents: 300 }]);
+  });
+
+  it("D-1 another user's goal never turns this user's spending into savings", async () => {
+    const other = await signedInAgent(app);
+    await Goal.create({ userId: other.user.id, name: 'Food', targetCents: 50000, deadline: new Date('2027-01-01') });
+    await add('expense', 'Food', 1250, '2026-11-02');
+
+    const res = await agent.get('/api/reports/summary?month=2026-11');
+
+    expect(res.body).toMatchObject({ expenseCents: 1250, savedToGoalsCents: 0 });
+  });
+
+  it('D-1 uses the goals that exist now: after a goal is deleted, its past money counts as spending', async () => {
+    // Pinned on purpose (documented in docs/API.md, Reports): goals have no history,
+    // so the report can only use today's goal list. Net is the same either way.
+    const goal = await Goal.create({ userId: user.id, name: 'Trip', targetCents: 50000, deadline: new Date('2027-01-01') });
+    await add('expense', 'Trip', 30000, '2026-10-03');
+    const before = await agent.get('/api/reports/summary?month=2026-10');
+
+    await Goal.deleteOne({ _id: goal._id });
+    const after = await agent.get('/api/reports/summary?month=2026-10');
+
+    expect(before.body).toMatchObject({ expenseCents: 0, savedToGoalsCents: 30000, netCents: -30000 });
+    expect(after.body).toMatchObject({ expenseCents: 30000, savedToGoalsCents: 0, netCents: -30000 });
+  });
+
   it('returns 401 when logged out', async () => {
     const res = await request(app).get('/api/reports/summary?month=2026-11');
 

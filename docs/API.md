@@ -257,8 +257,9 @@ Optional `?month=YYYY-MM` (default: the current month, in UTC). Returns `200`:
 ```
 
 - A transaction counts in a month from the 1st through the last day, dates in UTC (Nov 30 is in November, Dec 1 is not).
-- `byCategory` is spending only, largest first. Categories are grouped ignoring capital letters, the same rule as budgets ("Food" and "food" are one category).
-- **Goal money (D-1):** a transaction whose category matches one of the user's savings goal names (see Savings goals) is not income or spending. Expenses in that category add to `savedToGoalsCents`; income in it (taking money back out) subtracts. Those categories are left out of `byCategory`.
+- `byCategory` is spending only, largest first. Categories are grouped ignoring capital letters in any alphabet ("Food" and "food", "Café" and "CAFÉ" are one category), and each row shows the spelling used most often.
+- **Goal money (D-1):** a transaction whose category matches one of the user's savings goal names (see Savings goals; capital letters ignored the same way the Goals page does) is not income or spending. Expenses in that category add to `savedToGoalsCents`; income in it (taking money back out) subtracts. Those categories are left out of `byCategory`.
+- **Goals are matched as they are today, for every month.** Goals have no history, so deleting a goal makes its past money count as spending again in every month (and a new goal named like an old category turns that category's past spending into savings). `netCents` is the same either way.
 - `netCents` = `incomeCents - expenseCents - savedToGoalsCents`, which is every dollar in minus every dollar out that month. It can be negative.
 - An empty month returns all zeros and `"byCategory": []`. A malformed month (`2026-13`, `2026-1`, `abc`, empty) returns `400 { "error": "month must be YYYY-MM" }`. Logged out returns `401`.
 

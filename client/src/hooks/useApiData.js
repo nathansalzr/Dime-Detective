@@ -4,12 +4,17 @@ import { api, ApiError } from '../api/client.js';
 // After this long without an answer, tell the user it's still working (T38).
 export const SLOW_MS = 5000;
 
-// A message the user can act on. A request that never reached the server (offline,
-// API stopped) is a TypeError from fetch, not an ApiError. A 5xx means our server
-// failed; its details are never shown (the API hides them too). 401 never gets here
-// as a message: api/client.js sends the user back to the login page.
+// A message the user can act on. "Can't reach" covers a request that never got an
+// answer (offline: a TypeError from fetch) and a proxy saying the API behind it is down
+// (502/503/504: Vite's dev proxy answers 502 when Express is stopped, and hosts do the
+// same). Any other 5xx means our server failed; its details are never shown (the API
+// hides them too). 401 never gets here: api/client.js sends the user back to login.
+const UNREACHABLE = [502, 503, 504];
+
 export function describeError(err) {
-  if (!(err instanceof ApiError)) return "Can't reach the server. Check your connection (or that the API is running) and try again.";
+  if (!(err instanceof ApiError) || UNREACHABLE.includes(err.status)) {
+    return "Can't reach the server. Check your connection (or that the API is running) and try again.";
+  }
   if (err.status >= 500) return 'The server had a problem loading this. Try again in a moment.';
   return err.message;
 }

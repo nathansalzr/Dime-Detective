@@ -151,6 +151,15 @@ describe('DashboardPage failure paths (T38)', () => {
     expect(alerts[0]).toHaveTextContent("Can't reach the server");
   });
 
+  it.each([502, 503, 504])('API stopped behind a proxy (%i): also says the server cannot be reached', async (status) => {
+    // In dev, Vite answers 502 itself when Express is down; hosts do the same with 502-504.
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status, json: async () => null })));
+    renderPage();
+
+    const alerts = await screen.findAllByRole('alert');
+    expect(alerts[0]).toHaveTextContent("Can't reach the server");
+  });
+
   it('Try again reloads only that part and shows the data, without a page refresh', async () => {
     const user = userEvent.setup();
     let up = false;
