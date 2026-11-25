@@ -199,10 +199,10 @@ Each story is its own branch and PR.
 
 **Learn:** MongoDB aggregation pipelines, charting, shaping data for the UI.
 
-- [ ] `GET /api/reports/summary?month=`: income, expenses, net, and totals by category (one `$group` aggregation)
-- [ ] `GET /api/reports/trend?months=6`: monthly income vs. expense
-- [ ] Dashboard: summary cards, a category chart, a 6-month bar chart
-- [ ] Tests with seeded transactions and exact expected totals
+- [x] `GET /api/reports/summary?month=`: income, expenses, net, and totals by category (one `$group` aggregation; US-8 T34, Nathan, Sprint 3)
+- [x] `GET /api/reports/trend?months=6`: monthly income vs. expense (US-8 T35, empty months filled with 0)
+- [x] Dashboard: summary cards, a category chart, a 6-month bar chart (US-8 T37; plain CSS bars, no chart library)
+- [x] Tests with seeded transactions and exact expected totals (summary and trend: `server/tests/reports.test.js`, TE-01)
 
 **Done when:** the dashboard numbers match a hand-calculated test fixture.
 
@@ -213,11 +213,13 @@ Each story is its own branch and PR.
 **Learn:** a rules engine, turning data into advice. This is the feature that makes the product ours.
 
 Build **"Case Files"**: clues about your money.
-- [ ] `services/insights/` with each rule as `{ id, title, severity, check(data) → clue | null }`
-- [ ] Starter rules: overspending vs. income, exceeded budgets, overdue bills, a goal nearly done, a stalled goal
-- [ ] Detective rules: biggest spending jump vs. last month, "subscription creep" (small recurring charges), an unusual one-off expense
-- [ ] `GET /api/insights` + a Case Files panel on the dashboard
-- [ ] One unit test per rule
+- [x] `services/insights/` with each rule as `{ id, title, severity, check(data) → clue | null }` (US-9, Sprint 3)
+- [x] Starter rules: overspending vs. income, exceeded budgets, overdue bills
+- [ ] More starter rules: a goal nearly done, a stalled goal
+- [x] Detective rule: biggest spending jump vs. last month
+- [ ] More detective rules: "subscription creep" (small recurring charges), an unusual one-off expense
+- [x] `GET /api/insights` + a Case Files panel on the dashboard
+- [x] One unit test per rule (`server/tests/insights.rules.test.js`)
 
 **Done when:** every rule is unit-tested and the dashboard shows relevant clues for a seeded demo account.
 

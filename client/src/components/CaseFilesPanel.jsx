@@ -1,0 +1,36 @@
+import { useApiData } from '../hooks/useApiData.js';
+import LoadNotice from './LoadNotice.jsx';
+
+const SEVERITY_LABEL = { high: 'High', medium: 'Medium', low: 'Low' };
+
+// US-9 AC3: the Case Files panel on the dashboard. Each clue comes from one rule on the
+// server (GET /api/insights) and carries its own reason (AC2), so the panel only shows
+// them. Severity is written as a word, not just a color. Loads, fails and retries on
+// its own like the other dashboard parts (T38).
+export default function CaseFilesPanel({ month }) {
+  const state = useApiData(`/insights?month=${month}`);
+  const clues = state.data?.clues;
+
+  return (
+    <section className="card case-files" aria-labelledby="case-files-heading">
+      <h2 id="case-files-heading">
+        <span aria-hidden="true">🔍</span> Case Files
+      </h2>
+      {!clues && <LoadNotice {...state} />}
+      {clues?.length === 0 && <p className="tx-empty">No open cases. Nothing unusual this month.</p>}
+      {clues?.length > 0 && (
+        <ul className="case-list" aria-label="Open cases">
+          {clues.map((clue) => (
+            <li key={clue.id} className={`case case--${clue.severity}`}>
+              <div className="case__head">
+                <span className="case__title">{clue.title}</span>
+                <span className={`badge case__severity case__severity--${clue.severity}`}>{SEVERITY_LABEL[clue.severity]}</span>
+              </div>
+              <p className="case__reason">{clue.reason}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}

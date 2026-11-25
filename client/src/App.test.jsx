@@ -15,6 +15,11 @@ function fakeServer({ loggedIn = false, transactionsStatus = 200 } = {}) {
     const body = options.body ? JSON.parse(options.body) : {};
     if (String(url).startsWith('/api/budgets')) return json(200, { period: '2026-11', budgets: [] });
     if (String(url).startsWith('/api/bills')) return json(200, { overdue: [], upcoming: [] });
+    if (String(url).startsWith('/api/reports/summary')) {
+      return json(200, { month: '2026-11', incomeCents: 0, expenseCents: 0, savedToGoalsCents: 0, netCents: 0, byCategory: [] });
+    }
+    if (String(url).startsWith('/api/reports/trend')) return json(200, { months: [] });
+    if (String(url).startsWith('/api/insights')) return json(200, { month: '2026-11', clues: [] });
     switch (url) {
       case '/api/auth/me':
         return user ? json(200, { user }) : json(401, { error: 'Not logged in' });
@@ -190,10 +195,12 @@ describe('when logged in', () => {
     expect(await screen.findByRole('heading', { name: 'Bills', level: 1 })).toBeInTheDocument();
   });
 
-  it('shows unbuilt features as coming soon, not as links', async () => {
+  it('shows every feature as built: no "coming soon" tiles left, Case Files is on the dashboard', async () => {
     renderAt('/dashboard');
     await screen.findByRole('heading', { name: 'Dashboard' });
-    expect(screen.getAllByText(/^Coming in Sprint/)).toHaveLength(2);
+    // Reports & Charts is the dashboard itself (US-8) and Case Files is its panel (US-9)
+    expect(screen.queryAllByText(/^Coming in Sprint/)).toHaveLength(0);
+    expect(screen.getByRole('heading', { name: /Case Files/ })).toBeInTheDocument();
   });
 
   it('shows the API status in the layout footer', async () => {
