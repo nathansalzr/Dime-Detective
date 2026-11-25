@@ -199,10 +199,10 @@ Each story is its own branch and PR.
 
 **Learn:** MongoDB aggregation pipelines, charting, shaping data for the UI.
 
-- [ ] `GET /api/reports/summary?month=`: income, expenses, net, and totals by category (one `$group` aggregation)
+- [x] `GET /api/reports/summary?month=`: income, expenses, net, and totals by category (one `$group` aggregation; US-8 T34, Nathan, Sprint 3)
 - [ ] `GET /api/reports/trend?months=6`: monthly income vs. expense
 - [ ] Dashboard: summary cards, a category chart, a 6-month bar chart
-- [ ] Tests with seeded transactions and exact expected totals
+- [x] Tests with seeded transactions and exact expected totals (summary: `server/tests/reports.test.js`, TE-01; trend still to do)
 
 **Done when:** the dashboard numbers match a hand-calculated test fixture.
 

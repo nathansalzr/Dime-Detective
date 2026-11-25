@@ -243,6 +243,29 @@ curl -b jar.txt -X POST localhost:5000/api/goals -H 'Content-Type: application/j
 
 Deletes the goal and nothing else. Transactions are never deleted or changed: they keep their category and stay in the ledger. Creating a goal with the same name later picks them up again. Returns `204`. Another user's goal, a deleted one (including a second delete), or a malformed id all return `404 { "error": "Goal not found" }`.
 
+## Reports
+
+All report routes require login and only ever read the logged-in user's transactions. Nothing is stored: every number is computed from the ledger on each request.
+
+## GET /api/reports/summary
+
+Optional `?month=YYYY-MM` (default: the current month, in UTC). Returns `200`:
+
+```json
+{ "month": "2026-11", "incomeCents": 100000, "expenseCents": 5250, "savedToGoalsCents": 25000, "netCents": 69750,
+  "byCategory": [{ "category": "Gas", "expenseCents": 4000 }, { "category": "Food", "expenseCents": 1250 }] }
+```
+
+- A transaction counts in a month from the 1st through the last day, dates in UTC (Nov 30 is in November, Dec 1 is not).
+- `byCategory` is spending only, largest first. Categories are grouped ignoring capital letters, the same rule as budgets ("Food" and "food" are one category).
+- **Goal money (D-1):** a transaction whose category matches one of the user's savings goal names (see Savings goals) is not income or spending. Expenses in that category add to `savedToGoalsCents`; income in it (taking money back out) subtracts. Those categories are left out of `byCategory`.
+- `netCents` = `incomeCents - expenseCents - savedToGoalsCents`, which is every dollar in minus every dollar out that month. It can be negative.
+- An empty month returns all zeros and `"byCategory": []`. A malformed month (`2026-13`, `2026-1`, `abc`, empty) returns `400 { "error": "month must be YYYY-MM" }`. Logged out returns `401`.
+
+```sh
+curl -b jar.txt 'localhost:5000/api/reports/summary?month=2026-11'
+```
+
 ## Frontend notes
 
 Format cents as dollars:
