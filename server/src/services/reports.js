@@ -6,7 +6,7 @@ import { HttpError } from '../middleware/errors.js';
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 const currentMonth = () => new Date().toISOString().slice(0, 7);
 
-function cleanMonth(value, field) {
+export function cleanMonth(value, field) {
   if (value === undefined) return currentMonth();
   if (typeof value !== 'string' || !MONTH.test(value)) throw new HttpError(400, `${field} must be YYYY-MM`);
   return value;
@@ -21,13 +21,13 @@ function cleanMonthCount(value) {
 }
 
 // Moves a YYYY-MM month by a number of months, as a UTC date on the 1st.
-function shiftMonth(month, by) {
+export function shiftMonth(month, by) {
   const date = new Date(`${month}-01T00:00:00Z`);
   date.setUTCMonth(date.getUTCMonth() + by);
   return date;
 }
 
-const toMonth = (date) => date.toISOString().slice(0, 7);
+export const toMonth = (date) => date.toISOString().slice(0, 7);
 
 // One way to ignore capital letters everywhere in this file. JavaScript's toLowerCase
 // handles every alphabet ("Über" -> "über"); MongoDB's $toLower only handles A to Z,

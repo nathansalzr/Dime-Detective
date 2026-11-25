@@ -957,3 +957,55 @@ a {
 .load-notice .error-text {
   margin: 0;
 }
+
+/* ---------- Case Files (US-9) ----------
+ * Each clue is a row with a colored left edge by severity. The severity is also written
+ * as a word in the badge, so it never depends on color alone. */
+.case-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.case {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-left-width: 4px;
+  border-radius: var(--radius);
+  background: var(--color-surface-muted);
+}
+
+.case--high {
+  border-left-color: var(--color-expense);
+}
+
+.case--medium,
+.case--low {
+  border-left-color: var(--color-primary);
+}
+
+.case__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.case__title {
+  font-weight: 600;
+}
+
+.case__severity {
+  margin-top: 0;
+}
+
+.case__severity--high {
+  color: var(--color-expense);
+}
+
+.case__reason {
+  margin: var(--space-1) 0 0;
+  color: var(--color-muted);
+}

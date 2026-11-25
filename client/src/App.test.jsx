@@ -19,6 +19,7 @@ function fakeServer({ loggedIn = false, transactionsStatus = 200 } = {}) {
       return json(200, { month: '2026-11', incomeCents: 0, expenseCents: 0, savedToGoalsCents: 0, netCents: 0, byCategory: [] });
     }
     if (String(url).startsWith('/api/reports/trend')) return json(200, { months: [] });
+    if (String(url).startsWith('/api/insights')) return json(200, { month: '2026-11', clues: [] });
     switch (url) {
       case '/api/auth/me':
         return user ? json(200, { user }) : json(401, { error: 'Not logged in' });
@@ -194,11 +195,12 @@ describe('when logged in', () => {
     expect(await screen.findByRole('heading', { name: 'Bills', level: 1 })).toBeInTheDocument();
   });
 
-  it('shows unbuilt features as coming soon, not as links', async () => {
+  it('shows every feature as built: no "coming soon" tiles left, Case Files is on the dashboard', async () => {
     renderAt('/dashboard');
     await screen.findByRole('heading', { name: 'Dashboard' });
-    // Reports & Charts is now the dashboard itself (US-8); only Case Files (US-9) is left
-    expect(screen.getAllByText(/^Coming in Sprint/)).toHaveLength(1);
+    // Reports & Charts is the dashboard itself (US-8) and Case Files is its panel (US-9)
+    expect(screen.queryAllByText(/^Coming in Sprint/)).toHaveLength(0);
+    expect(screen.getByRole('heading', { name: /Case Files/ })).toBeInTheDocument();
   });
 
   it('shows the API status in the layout footer', async () => {

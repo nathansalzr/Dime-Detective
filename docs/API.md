@@ -286,6 +286,32 @@ Optional `?months=` (whole number 1 to 12, default `6`) and `?end=YYYY-MM` (defa
 curl -b jar.txt 'localhost:5000/api/reports/trend?months=6&end=2026-11'
 ```
 
+## Case Files (insights)
+
+## GET /api/insights
+
+US-9. Optional `?month=YYYY-MM` (default: the current month, UTC). Runs every Case Files rule on the logged-in user's data and returns the clues that apply, most serious first:
+
+```json
+{ "month": "2026-11", "clues": [
+  { "id": "over-budget", "title": "Over budget", "severity": "high", "reason": "Food is $100.00 over its $200.00 limit." },
+  { "id": "spending-jump", "title": "Biggest spending jump", "severity": "medium", "reason": "Food spending jumped from $100.00 last month to $300.00 (+200%)." }
+] }
+```
+
+| Rule `id` | Severity | Flags when |
+|---|---|---|
+| `over-budget` | high | a budget for that month is over its limit (exactly at the limit is not over) |
+| `overdue-bills` | high | a bill's due date has passed without being paid (as of today, whatever `month` is asked for) |
+| `spending-over-income` | medium | that month's spending is more than its income (money saved to goals is not spending) |
+| `spending-jump` | medium | the category whose spending went up the most vs. the month before, if it went up by at least $50 **and** at least 50% (or from $0) |
+
+The numbers come from the same code as the dashboard (`/api/reports/summary`), budgets and bills, so a clue always matches those pages. Nothing is stored. `clues` is `[]` when nothing applies. A malformed month returns `400 { "error": "month must be YYYY-MM" }`; logged out returns `401`.
+
+```sh
+curl -b jar.txt 'localhost:5000/api/insights?month=2026-11'
+```
+
 ## Frontend notes
 
 Format cents as dollars:
