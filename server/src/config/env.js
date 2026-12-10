@@ -14,7 +14,7 @@ export function loadEnv(source = process.env) {
 
   return Object.freeze({
     nodeEnv: source.NODE_ENV ?? 'development',
-    port: Number(source.PORT ?? 5000),
+    port: Number(source.PORT ?? 4000),
     mongodbUri: source.MONGODB_URI,
     sessionSecret: source.SESSION_SECRET,
     clientOrigin: source.CLIENT_ORIGIN ?? 'http://localhost:5173',

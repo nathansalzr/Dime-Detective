@@ -6,9 +6,9 @@ export default defineConfig({
   server: {
     port: 5173,
     // In dev, the browser talks only to Vite (:5173). Vite forwards /api/*
-    // to Express (:5000), so the client never hard-codes the API's address.
+    // to Express (:4000), so the client never hard-codes the API's address.
     proxy: {
-      '/api': 'http://localhost:5000',
+      '/api': 'http://localhost:4000',
     },
   },
   test: {

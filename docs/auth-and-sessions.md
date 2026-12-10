@@ -9,7 +9,7 @@
 
 ## How a logged-in request flows
 ```
-Browser ──cookie: dd.sid=<random id>──▶ Vite proxy (:5173) ──▶ Express (:5000)
+Browser ──cookie: dd.sid=<random id>──▶ Vite proxy (:5173) ──▶ Express (:4000)
    │
    ├─ session middleware: looks up the id in MongoDB's "sessions" collection → req.session.userId
    ├─ requireAuth: no userId? → 401 { error: "Not logged in" }

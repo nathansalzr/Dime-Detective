@@ -59,7 +59,7 @@ Create `server/.env` (gitignored) with:
 
 ```
 NODE_ENV=development
-PORT=5000
+PORT=4000
 MONGODB_URI=mongodb+srv://<user>:<password>@<cluster>.mongodb.net/dime-detective
 SESSION_SECRET=<long random string>
 CLIENT_ORIGIN=http://localhost:5173
@@ -77,7 +77,7 @@ Commit a copy with placeholder values as `server/.env.example` so teammates know
 
 | Command | What it does |
 |---|---|
-| `npm run dev` | API on :5000 + web on :5173 (Vite proxies `/api` to the API) |
+| `npm run dev` | API on :4000 + web on :5173 (Vite proxies `/api` to the API) |
 | `npm test` | all server + client tests |
 | `npm run lint` | oxlint on both workspaces |
 | `npm run build` | production build of the client |

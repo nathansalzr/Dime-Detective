@@ -9,7 +9,7 @@ describe('loadEnv', () => {
   it('fills in defaults for optional variables', () => {
     const env = loadEnv({ MONGODB_URI: 'mongodb://x', SESSION_SECRET: 's' });
 
-    expect(env.port).toBe(5000);
+    expect(env.port).toBe(4000);
     expect(env.nodeEnv).toBe('development');
   });
 });

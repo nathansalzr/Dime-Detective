@@ -10,7 +10,7 @@
 - **Justin Pongos, Emre Yolcuoglu, Albert Vo:** quality checks and the sprint report
 
 ## How a request flows
-- The browser only talks to the React app (Vite, port 5173). Anything under `/api` is forwarded to the Express API (port 5000), so the frontend never hard-codes the server's address.
+- The browser only talks to the React app (Vite, port 5173). Anything under `/api` is forwarded to the Express API (port 4000), so the frontend never hard-codes the server's address.
 - Express passes the request through **routes → controllers → services → models**:
   - routes decide which URL goes where
   - controllers read the request and send the response

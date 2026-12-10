@@ -52,7 +52,7 @@ Target weeks are a starting guess. We'll line them up with the CECS 443 syllabus
 **Learn:** monorepo layout, npm workspaces, why `app.js` is separate from `server.js`, env config.
 
 - [x] `server/` (Express API) and `client/` (React + Vite) as npm workspaces
-- [x] `npm run dev` starts both; Vite proxies `/api/*` to `localhost:5000`
+- [x] `npm run dev` starts both; Vite proxies `/api/*` to `localhost:4000`
 - [x] `GET /api/health` + central 404/error middleware
 - [x] `loadEnv()` fails loudly when env vars are missing
 - [x] Vitest + Supertest (server) and Vitest + Testing Library (client)

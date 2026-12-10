@@ -1,6 +1,6 @@
 # Dime Detective API
 
-- All routes live under `/api`. In dev, Vite proxies `/api` to Express on `:5000`.
+- All routes live under `/api`. In dev, Vite proxies `/api` to Express on `:4000`.
 - Call them through `api` in [`client/src/api/client.js`](../client/src/api/client.js). It throws `ApiError` with `.status` and `.message` on any non-2xx.
 - Auth uses a session cookie (`dd.sid`, `httpOnly`). The browser sends it automatically; the client never reads or stores it.
 - Every route except `/api/health` and `/api/auth/*` requires a logged-in user. The user always comes from the session, never from the request body or query.
@@ -43,9 +43,9 @@ Ends the session and clears the cookie. Returns `204` with no body, even if you 
 Returns `200 { "user": {...} }` for the logged-in user, or `401` if not logged in. The client calls this on page load to restore a session after a refresh.
 
 ```sh
-curl -c jar.txt -X POST localhost:5000/api/auth/signup -H 'Content-Type: application/json' \
+curl -c jar.txt -X POST localhost:4000/api/auth/signup -H 'Content-Type: application/json' \
   -d '{"name":"Dana","email":"dana@example.com","password":"correct horse"}'
-curl -b jar.txt localhost:5000/api/auth/me
+curl -b jar.txt localhost:4000/api/auth/me
 ```
 
 ### PATCH /api/auth/me
@@ -60,7 +60,7 @@ Settings (US-10): change the logged-in user's name and/or theme. Send either or 
 Returns `200 { "user": {...} }`. A bad value returns `400` naming the field; a body with neither field returns `400 { "error": "Send a name or a theme to update" }`. Logged out returns `401`.
 
 ```sh
-curl -b jar.txt -X PATCH localhost:5000/api/auth/me -H 'Content-Type: application/json' -d '{"theme":"dracula"}'
+curl -b jar.txt -X PATCH localhost:4000/api/auth/me -H 'Content-Type: application/json' -d '{"theme":"dracula"}'
 ```
 
 ### POST /api/auth/me/password
@@ -95,7 +95,7 @@ Invalid input returns `400` with a message naming the field. Success returns `20
 **Duplicate protection:** send the same `requestId` again (a retry after a slow response, a double-click) and nothing new is saved. The response is `200` with the transaction saved the first time. Each user's `requestId`s are separate. Make a new `requestId` for each new transaction.
 
 ```sh
-curl -b jar.txt -X POST localhost:5000/api/transactions -H 'Content-Type: application/json' \
+curl -b jar.txt -X POST localhost:4000/api/transactions -H 'Content-Type: application/json' \
   -d '{"amount":"12.50","type":"expense","category":"Food","date":"2026-10-09","note":"Lunch","requestId":"3f6c2a1e-8d4b-4c2f-9a7e-1b2c3d4e5f60"}'
 ```
 
@@ -104,7 +104,7 @@ curl -b jar.txt -X POST localhost:5000/api/transactions -H 'Content-Type: applic
 Returns `200 { "transactions": [...] }`, newest first. Empty is `[]`.
 
 ```sh
-curl -b jar.txt localhost:5000/api/transactions
+curl -b jar.txt localhost:4000/api/transactions
 ```
 
 ## GET /api/transactions/categories
@@ -118,7 +118,7 @@ The choices for the category menu on the transaction and budget forms. Returns `
 Nothing here is stored; the list is built from the user's data on each request. Logged out returns `401`.
 
 ```sh
-curl -b jar.txt localhost:5000/api/transactions/categories
+curl -b jar.txt localhost:4000/api/transactions/categories
 ```
 
 ## PATCH /api/transactions/:id
@@ -128,7 +128,7 @@ Send only the fields to change (`amount`, `type`, `category`, `date`, `note`), w
 Another user's transaction, a deleted one, or a malformed id all return `404 { "error": "Transaction not found" }`. The API never reveals whether someone else's id exists.
 
 ```sh
-curl -b jar.txt -X PATCH localhost:5000/api/transactions/abc123 -H 'Content-Type: application/json' -d '{"amount":"15.75"}'
+curl -b jar.txt -X PATCH localhost:4000/api/transactions/abc123 -H 'Content-Type: application/json' -d '{"amount":"15.75"}'
 ```
 
 ## DELETE /api/transactions/:id
@@ -136,7 +136,7 @@ curl -b jar.txt -X PATCH localhost:5000/api/transactions/abc123 -H 'Content-Type
 Deletes the transaction. Returns `204` with no body, or `404` as above (including a second delete of the same id).
 
 ```sh
-curl -b jar.txt -X DELETE localhost:5000/api/transactions/abc123
+curl -b jar.txt -X DELETE localhost:4000/api/transactions/abc123
 ```
 
 ## Budgets
@@ -158,7 +158,7 @@ A budget in any response is:
 Optional `?period=YYYY-MM` (default: the current month). Returns `200 { "period": "2026-11", "budgets": [...] }` sorted by category. A malformed period returns `400`.
 
 ```sh
-curl -b jar.txt 'localhost:5000/api/budgets?period=2026-11'
+curl -b jar.txt 'localhost:4000/api/budgets?period=2026-11'
 ```
 
 ## POST /api/budgets
@@ -172,7 +172,7 @@ curl -b jar.txt 'localhost:5000/api/budgets?period=2026-11'
 Returns `201 { "budget": {...} }`. Invalid input returns `400` naming the field. A second budget for the same category and month (ignoring capital letters) returns `409 { "error": "You already have a Food budget for 2026-11" }`.
 
 ```sh
-curl -b jar.txt -X POST localhost:5000/api/budgets -H 'Content-Type: application/json' -d '{"category":"Food","limit":"250.00","period":"2026-11"}'
+curl -b jar.txt -X POST localhost:4000/api/budgets -H 'Content-Type: application/json' -d '{"category":"Food","limit":"250.00","period":"2026-11"}'
 ```
 
 ## PATCH /api/budgets/:id
@@ -202,7 +202,7 @@ A bill in any response is:
 Returns `200 { "overdue": [...], "upcoming": [...] }`, each sorted soonest due first.
 
 ```sh
-curl -b jar.txt localhost:5000/api/bills
+curl -b jar.txt localhost:4000/api/bills
 ```
 
 ## POST /api/bills
@@ -217,7 +217,7 @@ curl -b jar.txt localhost:5000/api/bills
 Returns `201 { "bill": {...} }`. Invalid input returns `400` naming the field.
 
 ```sh
-curl -b jar.txt -X POST localhost:5000/api/bills -H 'Content-Type: application/json' -d '{"name":"Rent","amount":"1200","dueDate":"2026-12-01","frequency":"monthly"}'
+curl -b jar.txt -X POST localhost:4000/api/bills -H 'Content-Type: application/json' -d '{"name":"Rent","amount":"1200","dueDate":"2026-12-01","frequency":"monthly"}'
 ```
 
 ## PATCH /api/bills/:id
@@ -237,7 +237,7 @@ Writes an `expense` transaction for today (category `Bills`, note = bill name, a
 If a transaction with that `requestId` already exists, nothing is written or moved and it returns `200` with the existing transaction and the bill as it is. That's how a double-click on "Mark paid" only charges once. A new `requestId` pays the next cycle.
 
 ```sh
-curl -b jar.txt -X POST localhost:5000/api/bills/abc123/pay -H 'Content-Type: application/json' -d '{"requestId":"4d1f2a3b-0000-4000-8000-000000000001"}'
+curl -b jar.txt -X POST localhost:4000/api/bills/abc123/pay -H 'Content-Type: application/json' -d '{"requestId":"4d1f2a3b-0000-4000-8000-000000000001"}'
 ```
 
 ## Savings goals
@@ -259,7 +259,7 @@ Things to know: a typo in a transaction's category creates a separate category t
 Returns `200 { "goals": [...] }`, soonest deadline first.
 
 ```sh
-curl -b jar.txt localhost:5000/api/goals
+curl -b jar.txt localhost:4000/api/goals
 ```
 
 ## POST /api/goals
@@ -273,7 +273,7 @@ curl -b jar.txt localhost:5000/api/goals
 Returns `201 { "goal": {...} }`. Invalid input returns `400` naming the field. A second goal with the same name (ignoring capital letters) returns `409 { "error": "You already have a Emergency fund goal" }`.
 
 ```sh
-curl -b jar.txt -X POST localhost:5000/api/goals -H 'Content-Type: application/json' -d '{"name":"Emergency fund","targetAmount":"1000","deadline":"2027-06-01"}'
+curl -b jar.txt -X POST localhost:4000/api/goals -H 'Content-Type: application/json' -d '{"name":"Emergency fund","targetAmount":"1000","deadline":"2027-06-01"}'
 ```
 
 ## DELETE /api/goals/:id
@@ -301,7 +301,7 @@ Optional `?month=YYYY-MM` (default: the current month, in UTC). Returns `200`:
 - An empty month returns all zeros and `"byCategory": []`. A malformed month (`2026-13`, `2026-1`, `abc`, empty) returns `400 { "error": "month must be YYYY-MM" }`. Logged out returns `401`.
 
 ```sh
-curl -b jar.txt 'localhost:5000/api/reports/summary?month=2026-11'
+curl -b jar.txt 'localhost:4000/api/reports/summary?month=2026-11'
 ```
 
 ## GET /api/reports/trend
@@ -320,7 +320,7 @@ Optional `?months=` (whole number 1 to 12, default `6`) and `?end=YYYY-MM` (defa
 - A bad `months` (`0`, `13`, `2.5`, `abc`) returns `400 { "error": "months must be a whole number from 1 to 12" }`; a bad `end` returns `400 { "error": "end must be YYYY-MM" }`. Logged out returns `401`.
 
 ```sh
-curl -b jar.txt 'localhost:5000/api/reports/trend?months=6&end=2026-11'
+curl -b jar.txt 'localhost:4000/api/reports/trend?months=6&end=2026-11'
 ```
 
 ## Case Files (insights)
@@ -346,7 +346,7 @@ US-9. Optional `?month=YYYY-MM` (default: the current month, UTC). Runs every Ca
 The numbers come from the same code as the dashboard (`/api/reports/summary`), budgets and bills, so a clue always matches those pages. Nothing is stored. `clues` is `[]` when nothing applies. A malformed month returns `400 { "error": "month must be YYYY-MM" }`; logged out returns `401`.
 
 ```sh
-curl -b jar.txt 'localhost:5000/api/insights?month=2026-11'
+curl -b jar.txt 'localhost:4000/api/insights?month=2026-11'
 ```
 
 ## Frontend notes
