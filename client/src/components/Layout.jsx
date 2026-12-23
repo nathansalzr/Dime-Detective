@@ -2,19 +2,23 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router';
 import { api } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
+import { pointerTilt } from '../lib/pointerTilt.js';
+import Coin from './Coin.jsx';
 import MainMenu from './MainMenu.jsx';
+import NavIcon from './NavIcon.jsx';
 
 const LINKS = [
-  { to: '/dashboard', label: 'Dashboard' },
-  { to: '/transactions', label: 'Transactions' },
-  { to: '/budgets', label: 'Budgets' },
-  { to: '/goals', label: 'Savings Goals' },
-  { to: '/bills', label: 'Bills' },
-  { to: '/settings', label: 'Settings' },
+  { to: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
+  { to: '/transactions', label: 'Transactions', icon: 'transactions' },
+  { to: '/budgets', label: 'Budgets', icon: 'budgets' },
+  { to: '/goals', label: 'Savings Goals', icon: 'goals' },
+  { to: '/bills', label: 'Bills', icon: 'bills' },
+  { to: '/settings', label: 'Settings', icon: 'settings' },
 ];
 
 // Shared frame for every signed-in page: header, the current page (<Outlet />), footer.
-// Wide screens show the links in the header; the menu has them on every screen.
+// The header is for moving between pages: one tab each, on anything wider than a phone. The
+// menu is for everything, on every screen: all pages, the Motion setting and the account.
 export default function Layout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -49,6 +53,8 @@ export default function Layout() {
     shownPath.current = pathname;
     if (navigationType === 'POP') return;
     document.documentElement.scrollTop = 0;
+    // a page still swinging back from the menu now turns around the top part
+    document.documentElement.style.setProperty('--view-y', `${Math.round(window.innerHeight / 2)}px`);
     mainRef.current.focus({ preventScroll: true });
   }, [pathname, navigationType]);
 
@@ -56,22 +62,28 @@ export default function Layout() {
     <div className="stage">
       <div className="app">
         <header className="app-header">
-          <div className="app-header__inner">
-            <Link to="/dashboard" className="brand">
-              <span aria-hidden="true">🔍</span> Dime Detective
-            </Link>
-            <nav className="app-nav" aria-label="Main">
-              {LINKS.map(({ to, label }) => (
-                <NavLink key={to} to={to}>
-                  {label}
+          <Link to="/dashboard" className="brand" {...pointerTilt}>
+            <Coin />
+            <span className="brand__name">Dime Detective</span>
+          </Link>
+          <nav className="app-nav" aria-label="Main">
+            {LINKS.map(({ to, label, icon }, i) => {
+              const iconOnly = to === '/settings';
+              return (
+                <NavLink
+                  key={to}
+                  to={to}
+                  className={({ isActive }) => `tab${iconOnly ? ' tab--icon' : ''}${isActive ? ' active' : ''}`}
+                  aria-label={iconOnly ? label : undefined}
+                  title={iconOnly ? label : undefined}
+                  style={{ '--i': i }}
+                >
+                  <NavIcon name={icon} />
+                  {!iconOnly && <span>{label}</span>}
                 </NavLink>
-              ))}
-            </nav>
-            <span className="app-header__user">Hi, {user.name}</span>
-            <button type="button" className="btn btn--ghost app-header__logout" onClick={handleLogout}>
-              Log out
-            </button>
-          </div>
+              );
+            })}
+          </nav>
           <button type="button" className="menu-button" aria-haspopup="dialog" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}>
             <span className="menu-button__bars" aria-hidden="true" />
             Menu

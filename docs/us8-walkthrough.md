@@ -1,8 +1,10 @@
 # US-8 walkthrough: dashboard with totals and charts
 
-What we're building for US-8 (Sprint 3, Nathan), which files belong to which task, what each piece does, and why.
-US-8 is the **core of the Sprint 3 release target**: every earlier feature (transactions, budgets, goals, bills) feeds one screen that answers "where does my month stand?"
-Status: **all US-8 tasks built: T34 summary API, T35 trend API, T36 tests, T37 dashboard UI, T38 failure states.** Waiting on review (and D-1 sign-off) before merge.
+What we built for US-8 (Sprint 3), which files belong to which task, what each piece does, and why.
+US-8 was the **core of the Sprint 3 release**: every earlier feature (transactions, budgets, goals, bills) feeds one screen that answers "where does my month stand?"
+Status: **merged in Sprint 3.**
+
+> **Changed since then:** the four cards became one strip of totals, the Case Files panel sits between the totals and the charts, and the charts are now drawn in 3D over the CSS bars described here. The bars are still in the code: they set the layout and are what shows when 3D can't run. See [Look, menu and motion](depth-and-motion-walkthrough.md). The API, the money rules and the failure handling below are unchanged.
 
 ## What it does
 
@@ -11,7 +13,7 @@ Status: **all US-8 tasks built: T34 summary API, T35 trend API, T36 tests, T37 d
 - Money moved into a savings goal is reported as **"saved to goals"**, not as spending (D-1), so saving doesn't make the month look worse.
 - `GET /api/reports/trend?months=6&end=YYYY-MM` returns the **last 6 months of income, spending, saved and net**, oldest first, with empty months filled with 0 so the chart always has 6 bars.
 - Both endpoints share one set of rules, so **any month in the trend equals that month's summary**.
-- The **Dashboard page** now opens with four cards (income, spending, saved to goals, net), a **spending-by-category** bar chart and a **6-month income vs. spending** chart, above the feature tiles.
+- The **Dashboard page** opens with four totals (income, spending, saved to goals, net), a **spending-by-category** bar chart and a **6-month income vs. spending** chart, above the feature tiles.
 - **When something goes wrong (T38),** each part of the dashboard loads on its own: a failed trend still leaves the cards and category chart on screen. The message says whether the server can't be reached or had a problem, a **Try again** button reloads just that part, and a slow server gets "Still loading…" after 5 seconds.
 
 ```
@@ -37,7 +39,7 @@ Browser (dashboard)                 Express API                                 
 | **T36** Tests (TE-01) | `server/tests/reports.test.js` | One test per input category: normal month, empty month, month edges, leap-year February, invalid month, another user's data, goal money, logged out; plus the trend cases below |
 | **T37** Dashboard UI | `client/src/pages/DashboardPage.jsx`, `client/src/components/CategoryChart.jsx`, `client/src/components/TrendChart.jsx`, `client/src/lib/format.js` (`formatMonth`), `client/src/index.css` (dashboard overview section), `client/src/pages/DashboardPage.test.jsx`, `client/src/App.test.jsx` | Loads both reports in parallel; summary cards; two CSS bar charts; loading, empty and error states |
 | **T38** Failure paths | `client/src/hooks/useApiData.js`, `client/src/components/LoadNotice.jsx`, `client/src/pages/DashboardPage.jsx`, `client/src/index.css` (`.load-notice`), `client/src/pages/DashboardPage.test.jsx` | Per-part loading, error messages by cause, Try again, "Still loading…" |
-| **T44 / D-1** Goal money rule | `server/src/services/reports.js`, `docs/API.md` | Goal-category transactions go to `savedToGoalsCents` (proposed; Albert confirms in review) |
+| **T44 / D-1** Goal money rule | `server/src/services/reports.js`, `docs/API.md` | Goal-category transactions go to `savedToGoalsCents` |
 | Docs | `docs/API.md` (Reports section), `docs/ROADMAP.md` (Phase 8 ticks), this file | The API contract the dashboard UI builds against |
 
 ## What each piece does
@@ -101,25 +103,25 @@ Browser (dashboard)                 Express API                                 
 - **`end` is a parameter, not just "today":** tests pin exact months (including a year boundary) without faking the clock, and the UI can later show older windows.
 - **`months` is capped at 12:** a dashboard needs 6; the cap keeps one request from asking the database to scan years of history.
 - **The browser picks the month, not the server:** the server's default month is UTC, which is already December on the evening of Nov 30 in California. The dashboard sends the user's local month (the same way the Budgets page does), so it never jumps to an empty next month early.
-- **Plain CSS bars instead of a chart library:** no new package to install, audit or keep updated, and nothing extra in the bundle. The bars use only the theme tokens (`--color-income`, `--color-expense`, `--color-chip`), so they follow every theme in the picker, and they're simple `<li>` elements a test can check exactly.
-- **Numbers are always text too:** every bar has its amount next to it (category chart) or in a label a screen reader reads (trend chart). Color is never the only way to tell income from spending; the cards also say the word.
+- **Plain CSS bars instead of a chart library (Sprint 3; 3D was added on top in December 2026):** no new package to install, audit or keep updated, and nothing extra in the bundle. The bars use only the theme tokens (`--color-income`, `--color-expense`, `--color-chip`), so they follow every theme in the picker, and they're simple `<li>` elements a test can check exactly.
+- **Numbers are always text too:** every bar has its amount next to it (category chart) or under each month (trend chart, in a table where they don't fit). Color is never the only way to tell income from spending; the cards also say the word.
 - **Two scales on purpose:** category bars compare against the largest category, so small categories are still visible; trend bars share one scale across all six months, so a tall bar always means more money than a short one.
 - **Each report loads and fails on its own (T38):** our first version loaded both with `Promise.all`, so one failed request hid everything. Splitting them means a trend outage still leaves this month's numbers visible, which is the part users check most. This is "fail safely" from Sprint 2 applied to the UI: degrade one piece, keep the rest working.
 - **Errors say what happened, not how:** the user learns whether to check their connection or just wait, but never sees stack traces or database errors (the API already replaces 500 details with "Internal server error").
 - **Retry keeps the error on screen and disables the button:** the button doesn't jump around while it works, and a second click can't fire a duplicate request (the same double-submit idea as the `requestId` on transactions).
 - **Slow isn't the same as broken:** after 5 seconds we say "Still loading…" instead of showing an error, because the request may still succeed (a sleeping free-tier database, for example).
-- **The "Reports & Charts" tile was removed:** the dashboard *is* that feature now. Case Files now says "Coming in Sprint 3" (US-9).
+- **The "Reports & Charts" tile was removed:** the dashboard *is* that feature now. Case Files (US-9) later replaced its own tile with a panel.
 
 ## Security: where this lands on the CIA triad
 
 - **Confidentiality:** this is the most sensitive endpoint so far. One call returns a person's whole month: income, spending habits, savings. So the user comes **only** from the server-side session (`req.session.userId`), and the aggregation's `$match` always filters by that user. Test TE-01e seeds another user's $500 expense and proves it never shows up; the logged-out test proves a `401`. TE-05 repeats this check on the release candidate.
 - **Integrity:** the endpoint is read-only and computes from stored transactions; it accepts no amounts from the browser.
 - **Availability / input handling:** bad `month`, `end` or `months` values (including arrays from `?month=a&month=b`) are rejected before any query runs, and the 12-month cap limits how much one request can make the database scan.
-- **Known limitation (project-wide):** login has no rate limit (team decision in Sprint 2), so a guessed password would expose this data too. Recorded in the Sprint 3 risk log.
+- **Known limitation (project-wide):** login has no rate limit (team decision in Sprint 2), so a guessed password would expose this data too.
 
 ## Tests
 
-`server/tests/reports.test.js` (TE-01 on the Test Evidence sheet). Each test is Arrange (seed transactions), Act (call the API), Assert (exact cents).
+`server/tests/reports.test.js` (TE-01). Each test is Arrange (seed transactions), Act (call the API), Assert (exact cents).
 
 | Partition | Case | Expected |
 |---|---|---|
@@ -168,16 +170,6 @@ Failure paths (T38):
 | Double-click Try again | exactly one extra request |
 | Slow server (fake timers) | "Loading…" then "Still loading…" after 5 s, in both parts |
 
-Full suite: 168 server + 94 client tests pass; lint and build clean.
-
-**Still to check by hand:** the layout in a real browser across themes and on a phone-width window (tests check content and bar sizes, not looks).
-
 Code-review follow-ups: a goal named "Über trip" is matched in any capitals; "Café" x2 + "CAFÉ" x1 is one row labeled "Café"; another user's goal named "Food" never turns this user's Food spending into savings; deleting a goal makes its past money count as spending (pinned on purpose); and 502/503/504 from a proxy show "Can't reach the server".
 
-**What these tests don't prove:** time zones are only tested in UTC (a user entering dates in another zone isn't simulated). The Budgets page (Sprint 2) still folds capital letters A to Z only, so for categories like "Café" vs "CAFÉ" the dashboard groups them but a budget doesn't; that's a separate fix in `services/budgets.js`. A dashboard tab left open past midnight on the 1st keeps showing last month until it's refreshed.
-
-## What's next
-
-- Open the PR for `feat/us8-dashboard`; Albert reviews it (T46) and confirms the D-1 goal-money rule (T44).
-- Record TE-01 results on the Test Evidence sheet (`npm test` output); TE-02 uses the dashboard plus a stopped API to show the T38 error path.
-- US-9 Case Files (Roman) adds its panel to this page.
+**What these tests don't prove:** time zones are only tested in UTC (a user entering dates in another zone isn't simulated). The Budgets page (Sprint 2) still folds capital letters A to Z only, so an expense in "CAFÉ" is counted on the dashboard but by no budget; that's a separate fix in `services/budgets.js`. A dashboard tab left open past midnight on the 1st keeps showing last month until it's refreshed.

@@ -1,40 +1,61 @@
 # Dime Detective Roadmap
 
-This is our plan for building Dime Detective one layer at a time. Each phase says what we're building, what to learn along the way, and how we know it's done. If you're picking up a story, find its phase here first, then check the Sprint backlog for who owns it.
+How Dime Detective was built, one layer at a time, and what is still open. Each phase says what it covers, what it teaches, and how we know it's done.
 
-- **Window:** Sep 23 to Dec 11, 2026 (the CECS 443 final).
-- **Stack:** Node 24, Express 5, MongoDB Atlas + Mongoose, React 19 + Vite, Vitest + Supertest, GitHub Actions.
-- **Rule for every phase:** work on a branch, open a PR, and merge only when CI is green. That habit is the CECS 443 content: project management and testing.
-- **Who builds what:** from Sprint 2 on, each person owns whole user stories, front end and back end. One branch per story (`feat/us3-auth`, `feat/us5-budgets`, ...).
+- **Course project:** Sep 23 to Dec 11, 2026, for CECS 443 (Software Project Management and Testing), in three sprints. Work after that is listed under "After the sprints".
+- **Stack:** Node 24, Express 5, MongoDB + Mongoose, React 19 + Vite, Vitest + Supertest, GitHub Actions.
+- **Rule for every phase:** work on a branch, open a PR, and merge only when CI is green.
+- **Who built what:** from Sprint 2 on, each person owned whole user stories, front end and back end, with one branch per story.
 
-| # | Phase | Target week | Status |
+## What is still open
+
+- **Hosting:** serve the built client from Express, trust the host's HTTPS proxy so login cookies are set, and choose where it runs (Phase 10)
+- **Hardening:** a limit on login attempts, security headers, a content security policy (Phases 3 and 10)
+- **Accounts:** password reset, email verification, logging out other browsers after a password change
+- **Transactions:** filters and pages (Phase 4)
+- **Case Files:** clues for a goal that is nearly done or has stalled (Phase 9)
+- **Budgets:** ignore capitals in every alphabet, as the dashboard already does
+- **Bills:** use the user's own date instead of UTC
+- **Tooling:** a request logger (Phase 1) and a test coverage report (Phase 10)
+
+## Phases
+
+| # | Phase | Planned for | Status |
 |---|---|---|---|
 | 0 | Project foundation | Sep 23 | Done |
-| 1 | Backend fundamentals + database | Sep 28 | Mostly done (request logger not built) |
-| 2 | Data model design | Oct 5 | In progress: Transaction and User models done; Budget and Goal in Sprint 2 |
-| 3 | Authentication | Oct 12 to Oct 19 | Built in Sprint 2 (US-3), in review |
-| 4 | Transactions API (the ledger) | Oct 19 | Create, list, edit, delete built (US-1, US-2, US-4); filters and paging not started |
-| 5 | Frontend foundation | Oct 26 | Built: routing, layout, login/sign-up, protected pages, transactions page |
-| 6 | Feature slices: budgets, goals, bills | Nov 2 to Nov 16 | Budgets (US-5) and goals (US-6) in Sprint 2; bills (US-7) in Sprint 3 |
-| 7 | Recurring engine + scheduled jobs | Nov 16 | Not started |
-| 8 | Reports + dashboard | Nov 23 | Not started |
-| 9 | Detective insights | Nov 30 | Not started |
-| 10 | Deploy + hardening | Dec 7 | Not started |
-
-Target weeks are a starting guess. We'll line them up with the CECS 443 syllabus milestones as we get them.
+| 1 | Backend fundamentals + database | Sep 28 | Done, except the request logger |
+| 2 | Data model design | Oct 5 | Done |
+| 3 | Authentication | Oct 12 to Oct 19 | Done, except a limit on login attempts |
+| 4 | Transactions API (the ledger) | Oct 19 | Done, except filters and paging |
+| 5 | Frontend foundation | Oct 26 | Done |
+| 6 | Feature slices: budgets, goals, bills | Nov 2 to Nov 16 | Done |
+| 7 | Recurring dates | Nov 16 | Done for bills, without scheduled jobs |
+| 8 | Reports + dashboard | Nov 23 | Done |
+| 9 | Detective insights | Nov 30 | Done, except clues about goals |
+| 10 | Deploy + hardening | Dec 7 | Demo and README done; hosting and hardening open |
 
 ## Progress by sprint
 
 **Sprint 1 (Oct 7 to 13, tag `v0.1-sprint1`): done.** A user can add a transaction and immediately see it in their list (US-1, US-2).
 - Backend: `HttpError` + JSON error handling, `Transaction` model (integer cents, `income`/`expense`), `POST` and `GET /api/transactions`, in-memory MongoDB for tests, `docs/API.md`, `docs/data-model.md`.
-- Frontend: routing and app shell, dashboard with a tile per feature, placeholder login, theme picker, add-transaction form, transaction list.
+- Frontend: routing and app shell, dashboard with a tile per feature, a placeholder login (replaced in Sprint 2), theme picker, add-transaction form, transaction list.
 - How and why: [`docs/sprint-1-walkthrough.md`](sprint-1-walkthrough.md).
 
-**Sprint 2 (Oct 28 to Nov 3, tag `v0.2-sprint2`): in progress.** A user can create an account and log in, fix or remove their own transactions, and start planning with a monthly category budget and a savings goal.
-- US-3 sign up, log in, log out and US-4 edit or delete a transaction (Nathan): built, in review. How and why: [`docs/auth-and-sessions.md`](auth-and-sessions.md).
-- US-5 monthly budgets (Roman): built, in review. API in `docs/API.md`, model in `docs/data-model.md`.
-- US-6 savings goals (Albert): built, in review. API in `docs/API.md`, model in `docs/data-model.md`.
-- US-7 recurring bills (Emre): built early, in review. API in `docs/API.md`, model in `docs/data-model.md`.
+**Sprint 2 (Oct 28 to Nov 3, tag `v0.2-sprint2`): done.** A user can create an account and log in, fix or remove their own transactions, and plan with a monthly category budget and a savings goal.
+- US-3 sign up, log in, log out, and US-4 edit or delete a transaction. How and why: [accounts and sessions](auth-and-sessions.md).
+- US-5 monthly budgets, US-6 savings goals.
+
+**Sprint 3 (November 2026, tag `v0.3-sprint3`): done.** One screen answers "where does my month stand?" and points out what needs a closer look.
+- US-7 recurring bills.
+- US-8 [dashboard with totals and charts](us8-walkthrough.md).
+- US-9 [Case Files, the four rules](us9-walkthrough.md).
+- US-10 [Settings, with the theme saved to the account](us10-walkthrough.md).
+- [Category menu](category-select-walkthrough.md), so one category keeps one spelling.
+
+**After the sprints (December 2026)**
+- [Case Files findings and forecast](case-files-studio-walkthrough.md), which compare a month with the user's own history.
+- [Dark 3D look, menu, top bar, 3D charts and the Motion setting](depth-and-motion-walkthrough.md).
+- A demo on made-up data (`server/scripts/demo.js`), checked in CI.
 
 ## How to work on a story
 1. Pull the latest `main` and create your branch: `feat/<story-id>-<short-desc>`.
@@ -57,10 +78,10 @@ Target weeks are a starting guess. We'll line them up with the CECS 443 syllabus
 - [x] `loadEnv()` fails loudly when env vars are missing
 - [x] Vitest + Supertest (server) and Vitest + Testing Library (client)
 - [x] oxlint, `.editorconfig`, `.gitattributes`, `.nvmrc`, a `.gitignore` that blocks `.env`
-- [x] GitHub Actions CI: lint, test, build on every push and PR
+- [x] GitHub Actions CI: lint, test, build on every push to `main` and every PR
 
 **Getting started on your machine:**
-- [ ] Create your own `server/.env` from `server/.env.example`. Get the real values from Nathan privately, never in the group chat or the repo.
+- [ ] Create your own `server/.env` from `server/.env.example`. Never commit it.
 - [ ] Run `npm install`, then `npm run dev`, and check that the footer says "API status: ok".
 - [ ] Read through `server/src` and `client/src` once so you know where each layer lives.
 
@@ -92,12 +113,12 @@ Design before coding: keep the models in `docs/data-model.md` up to date. The Me
 
 | Model | Key fields | Design notes |
 |---|---|---|
-| `User` | name, email (unique, lowercase), passwordHash | Built (US-3). No arrays of references to other collections; query them by `userId` instead |
+| `User` | name, email (unique, lowercase), passwordHash, theme | Built (US-3). No arrays of references to other collections; query them by `userId` instead |
 | `Transaction` | userId, date, **amountCents** (int), **type** (`income`/`expense`), category, note, requestId | Built (US-1, US-4). Integer cents, always positive, with a `type` instead of mixed signs |
-| `Budget` | userId, category, limitCents, period (`YYYY-MM`) | US-5. Don't store a running `amountSpent` (it drifts out of sync); compute spent from transactions |
-| `Goal` | userId, name, targetCents, deadline | US-6. Use a real deadline date, not a duration + unit. Don't store a saved amount: compute it from transactions whose category matches the goal name, like Budget |
-| `Bill` | userId, name, amountCents, dueDate, frequency, lastPaidDate | US-7. No stored status: paying moves `dueDate` forward. Date math lives in `services/recurrence.js` |
-| `recurrence` (sub-schema) | frequency (`weekly`/`biweekly`/`monthly`), startDate, nextDate | One definition shared by every recurring model |
+| `Budget` | userId, category, limitCents, period (`YYYY-MM`) | Built (US-5). Don't store a running `amountSpent` (it drifts out of sync); compute spent from transactions |
+| `Goal` | userId, name, targetCents, deadline | Built (US-6). Use a real deadline date, not a duration + unit. Don't store a saved amount: compute it from transactions whose category matches the goal name, like Budget |
+| `Bill` | userId, name, amountCents, dueDate, dueDay, frequency, lastPaidDate | Built (US-7). No stored status: paying moves `dueDate` forward. Date math lives in `services/recurrence.js` |
+| `InsightFeedback` | userId, findingId, verdict | Built (Case Files findings). Expires after 180 days |
 
 - [x] Transaction and User models in `server/src/models/`
 - [x] Indexes: `{ userId, date, createdAt }` on Transaction, unique `email` on User, unique `{ userId, requestId }` on Transaction
@@ -121,7 +142,7 @@ Design before coding: keep the models in `docs/data-model.md` up to date. The Me
 - [x] `requireAuth` middleware that reads only `req.session.userId`. Never trust a `userId` from the body or query: that's an IDOR hole, where anyone could read anyone's data
 - [x] Cookie: `httpOnly`, `sameSite: 'lax'`, `secure` in production
 - [x] Tests: sign up, log in, `/me`, log out, wrong password, duplicate email, protected route without a cookie returns 401
-- [ ] Login rate limiting: removed in Sprint 2 because it got in the way of testing. Planned for later as a limiter that's switched off only in tests
+- [ ] Login rate limiting: removed in Sprint 2 because it got in the way of testing. It can come back as a limiter that's switched off only in tests
 - [ ] Stretch: email verification and password reset; Google sign-in
 
 **Done when:** every new route can be locked with one `requireAuth`, and the auth tests pass.
@@ -166,13 +187,13 @@ Every feature (budgets, goals, bills, recurring items) eventually reads or write
 
 Each story is its own branch and PR.
 
-1. **Budgets (US-5, Roman, Sprint 2)**
+1. **Budgets (US-5, Sprint 2)**
    - [x] CRUD API; `spent` computed with an aggregation over that month's expense transactions
    - [x] UI: progress bars, over-limit warning; enable the dashboard tile
-2. **Savings goals (US-6, Albert, Sprint 2)**
+2. **Savings goals (US-6, Sprint 2)**
    - [x] Create, list, and delete API; `saved` computed from transactions in the goal's category (expenses add, income takes out)
    - [x] UI: progress bars, days left; enable the dashboard tile
-3. **Bills (US-7, Emre, Sprint 3)**
+3. **Bills (US-7, Sprint 3)**
    - [x] CRUD + `POST /bills/:id/pay` (writes a transaction, moves the due date one cycle; double-click safe via `requestId`)
    - [x] Upcoming and overdue list
    - [x] `services/recurrence.js` with `nextDueDate` and month-end / leap-year tests (T29)
@@ -182,16 +203,15 @@ Each story is its own branch and PR.
 
 ---
 
-## Phase 7: Recurring engine + scheduled jobs
+## Phase 7: Recurring dates
 
-**Learn:** date math, pure functions, cron, idempotency (running a job twice must not double-charge).
+**Learn:** date math, pure functions, idempotency (doing something twice must not charge twice).
 
-- [ ] `services/recurrence.js` with `nextOccurrence(date, frequency)`, a pure function with thorough unit tests (month-end, leap years, Jan 31 to Feb 28)
-- [ ] One `jobs/recurring.js` that creates due bills and income
-- [ ] Idempotency: track `nextDate` so a re-run does nothing, and test it
-- [ ] Start cron only in `server.js`, never in `app.js`, so tests stay clean
+- [x] `services/recurrence.js` with `nextDueDate(date, frequency, dueDay)`, a pure function tested on month ends, leap years and Jan 31 to Feb 28
+- [x] Paying a bill writes the expense and moves its due date one cycle. A `requestId` makes a double-click safe
+- [x] The forecast uses the same function to find the due dates left in a month
 
-**Done when:** one engine drives all recurring items (salary, expenses, bills) and the edge cases are tested.
+**Changed from the plan:** we first planned a scheduled job that would create due bills and income by itself. It was not built. The user confirms each payment, so the list only holds money that really moved. Recurring income isn't supported.
 
 ---
 
@@ -199,9 +219,9 @@ Each story is its own branch and PR.
 
 **Learn:** MongoDB aggregation pipelines, charting, shaping data for the UI.
 
-- [x] `GET /api/reports/summary?month=`: income, expenses, net, and totals by category (one `$group` aggregation; US-8 T34, Nathan, Sprint 3)
-- [x] `GET /api/reports/trend?months=6`: monthly income vs. expense (US-8 T35, empty months filled with 0)
-- [x] Dashboard: summary cards, a category chart, a 6-month bar chart (US-8 T37; plain CSS bars, no chart library)
+- [x] `GET /api/reports/summary?month=`: income, expenses, net, and totals by category (one `$group` aggregation; US-8)
+- [x] `GET /api/reports/trend?months=6`: monthly income vs. expense (US-8, empty months filled with 0)
+- [x] Dashboard: summary cards, a category chart, a 6-month bar chart (US-8). First as plain CSS bars; since December 2026 in 3D with `three`, with the CSS bars as the fallback
 - [x] Tests with seeded transactions and exact expected totals (summary and trend: `server/tests/reports.test.js`, TE-01)
 
 **Done when:** the dashboard numbers match a hand-calculated test fixture.
@@ -217,7 +237,7 @@ Build **"Case Files"**: clues about your money.
 - [x] Starter rules: overspending vs. income, exceeded budgets, overdue bills
 - [ ] More starter rules: a goal nearly done, a stalled goal
 - [x] Detective rule: biggest spending jump vs. last month
-- [x] More detective rules: "subscription creep" (small recurring charges), an unusual one-off expense, built as findings from the user's own history ([plan](case-files-studio-plan.md))
+- [x] More detective rules: a recurring charge that went up or isn't on the Bills page, an unusual one-off expense, built as findings from the user's own history ([plan](case-files-studio-plan.md))
 - [x] `GET /api/insights` + a Case Files panel on the dashboard
 - [x] One unit test per rule (`server/tests/insights.rules.test.js`)
 
@@ -230,17 +250,20 @@ Build **"Case Files"**: clues about your money.
 **Learn:** production builds, separate environments, hosting, security basics.
 
 - [ ] Express serves `client/dist` in production (one origin, so session cookies just work)
-- [ ] Deploy to Render or Railway
+- [ ] `trust proxy`, so the `secure` login cookie is set behind the host's HTTPS proxy
+- [ ] Deploy to a host such as Render or Railway
 - [ ] Production env vars set in the host's dashboard, never in git
-- [ ] `helmet`, CORS locked to our domain, `secure` cookies, login rate limiting
-- [ ] Seed script for a demo account (for the class presentation)
+- [x] `secure` cookies in production
+- [ ] `helmet`, login rate limiting
+- [x] Demo accounts on made-up data (`node server/scripts/demo.js`)
 - [ ] Test coverage report (`vitest --coverage`) for the final deliverable
-- [ ] README: live URL, screenshots, how to run, architecture diagram
+- [x] README: screenshots, how to run, architecture diagram
+- [ ] Live URL in the README
 
 **Done when:** the live URL works with the demo account and CI is green on `main`.
 
 ---
 
-## Stretch ideas (if we're ahead)
+## Ideas for later
 
 Debt payoff planner (snowball vs. avalanche), CSV import from a bank export, email or in-app notifications, Google sign-in, global search.

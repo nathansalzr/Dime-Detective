@@ -1,12 +1,12 @@
-# Case Files Studio: plan and architecture
+# Case Files Studio: design
 
-Status: built. This plan was updated where the build or the code review changed a rule.
+Status: built. This is the reference for the rules, formulas and test cases, updated where the build or the code review changed one. For a shorter read, see the [walkthrough](case-files-studio-walkthrough.md).
 
 Case Files Studio adds three things to the dashboard:
 
 1. **Findings**: Case Files that compare this month with the user's own history, explain themselves with evidence, and adapt to "Useful" and "Dismiss".
-2. **3D charts**: a 3D view of the two dashboard charts, on from the start where the device can handle it.
-3. **Visual polish** within the current layout and themes.
+2. **3D charts**: the two dashboard charts drawn in 3D wherever the device can handle it, with nothing to set.
+3. **A new look**, described in [Look, menu and motion](depth-and-motion-walkthrough.md).
 
 ## 1. Main decisions
 
@@ -17,7 +17,7 @@ Case Files Studio adds three things to the dashboard:
 | 3 | Code computes every figure. The wording comes from fixed templates in the repo, and code fills in their `{placeholders}`. | The templates are reviewed and tested like any other code, and the evidence is always shown beside them. |
 | 4 | "Learning" means medians over recent history plus stored feedback. There is no trained model. | Explainable, testable, and enough for a few hundred transactions. |
 | 5 | One small new collection, `InsightFeedback`. It stores no names, notes or amounts as plain text and expires after 180 days. | Least data that makes feedback work. |
-| 6 | 3D starts on for capable devices. Each chart has its own switch, and the flat chart shows first and is the fallback. | It is what the user asked for, and nobody waits for it or gets stuck without a chart. |
+| 6 | The charts are 3D at one fixed angle, with no controls. The flat chart is the fallback, without a message. | Nobody needs to adjust a graph to read it, and nobody gets stuck without a chart. |
 | 7 | Use `three` alone for 3D: one new client package, imported by one file. | Best fit of the open-source options in section 6.1. |
 | 8 | The forecast says nothing when the data is unclear. | A wrong but confident number is worse than none. |
 
@@ -332,7 +332,7 @@ Every finding carries `evidence` (label and value rows, in this order) and `meth
 
 ### 5.4 An AI version
 
-The user has not chosen an AI service, and nothing here uses one. Adding one would need:
+No AI service is connected. Adding one would need:
 
 - a decision on provider, consent, cost and what data may leave the app
 - a stronger check than `checkText`, plus a time limit and a fallback to the templates
@@ -341,9 +341,11 @@ The cheapest way to get more variety needs none of that at run time: draft extra
 
 ## 6. 3D charts
 
+> Changed on 2026-12-22: the "3D view", turn and "Front view" buttons, dragging and the saved choice per chart are gone. The angle is fixed, and flat is only a fallback.
+
 ### 6.1 Library: `three`
 
-The user asked for the best open-source option. Sizes are gzipped, bundled with only what these charts need unless noted, and exclude React. They were measured with bundlejs on 2026-12-22.
+We compared the open-source options. Sizes are gzipped, bundled with only what these charts need unless noted, and exclude React. They were measured with bundlejs on 2026-12-22.
 
 | Option | Licence | Size | Fit |
 |---|---|---|---|
@@ -352,104 +354,93 @@ The user asked for the best open-source option. Sizes are gzipped, bundled with 
 | `echarts` 6.1.0 + `echarts-gl` 2.1.0 | Apache-2.0, MIT | 387 kB (whole packages) | Ready-made 3D bars, but two packages, the largest download, and less control over theme colours and layout. |
 | `ogl` 1.0.11 | Unlicense | 14 kB | Small, but we would write our own shaders. Last changed in January 2025. |
 
-**Choice: `three` alone**, added to the client's `dependencies`. The lead installs it. Only `barScene.js` imports it, using named imports (`import { Scene } from 'three'`), so unused parts stay out of the download. A test build during review gave a separate 134 kB chunk and a 93 kB main file without `three`.
+**Choice: `three` alone**, added to the client's `dependencies`. Only `barScene.js` imports it, using named imports (`import { Scene } from 'three'`), so unused parts stay out of the download. A test build during review gave a separate 134 kB chunk and a 93 kB main file without `three`.
 
 Budget: the lazy 3D chunk stays under 180 kB gzipped, and the main bundle must not contain `three`.
 
 ### 6.2 Honest comparison
 
-- Orthographic camera, no perspective. All front faces lie on one plane, so no bar can hide another's front, and **front faces keep true length ratios** at every allowed angle.
+- Orthographic camera, no perspective. All front faces lie flat towards you on one plane, exactly where the flat bars are, so **front faces keep true length ratios**. A bar's depth can cover the scale lines and part of the space beside it, never another bar's front.
+- Depth is drawn as on a drafting table: straight back is "up and to the right". Every bar stays level, so equal months end at the same height.
 - Front faces are unlit, in the exact token colour. Tops and sides are the same colour mixed with 35% black (side) and 25% white (top), so they read as edges and not as extra length.
-- Bar depth is at most 6% of the longest bar. Three faint scale lines at a third, two thirds and the full length sit on the front plane, in the border colour.
+- The depth reaches 45% of a bar's thickness, at most 10 px, and is the same for every bar. Three faint scale lines at a third, two thirds and the full length sit on the front plane, in the border colour.
 - One linear scale from 0 to the largest value, the same as the flat chart. No minimum bar size, and a zero has no bar.
-- Default view: `CategoryChart` is turned 15° and tilted 12°, `TrendChart` is turned 15° and never tilted. Turn goes to ±20° in steps of 5°. "Front view" sets both to 0, which matches the flat chart, and turning again restores the chart's own tilt.
-- **Level stays level.** Turn and tilt together slant a row of bars, which would make steady income look like it is falling. So columns are never tilted, and equal months end at the same height at every angle.
-- **What remains:** the visible top or end still adds a little to the outline. At the default view, a bar at 2% of the longest has an outline of 3% to 4%. Above 10% the difference is 1 to 2 points. The exact amounts stay beside every bar.
+- **What remains:** the visible top and end add the same few pixels to every outline, which shows most on the smallest bars. The exact amounts stay beside or under every bar.
 
-### 6.3 Layout: agreed between artist and UX
+### 6.3 Layout
 
-The 3D canvas is an overlay on the flat chart. It takes no layout space, so switching modes never moves the page, and the HTML labels and amounts serve both modes. There are no labels inside the canvas.
+The 3D canvas is an overlay on the flat chart. It takes no layout space, so nothing moves when it appears, and the HTML labels and amounts serve both modes. There are no labels inside the canvas.
 
 ```
 .chart-frame
   .chart-frame__stage        position: relative
     (flat chart list)        always there; in 3D only its bars get visibility: hidden
     .chart-frame__canvas     position: absolute, aria-hidden, over the bar area
-  .chart-frame__controls     one row, min-height 2.5rem, always there in both modes
-  .chart-frame__note         fallback message, only after the user asked for 3D
 ```
 
 | | `CategoryChart` (rows) | `TrendChart` (columns) |
 |---|---|---|
 | Bar area | the `.hbar__track` column, from the first row to the last | the `.vbar-group__bars` areas, from the first month to the last |
 | Bar position | centred on its row | centred on its flat bar |
-| Bar thickness | 60% of the row's height, at most 18 px | the flat bar's width |
-| Names and amounts | already beside each bar | month names below, amounts in a table |
-| Height set by | the rows, at least 1.75rem each | `.vbar-group__bars`, now 9rem; any value from 8rem to 14rem is fine |
+| Bar thickness | 60% of the row's height, at most 22 px | the flat bar's width |
+| Names and amounts | beside each bar | month names below, with both amounts under them; in a table where they don't fit |
+| Height set by | the rows, at least 2.75rem each; they share the panel | whatever is left in the panel, at least 15rem (11rem on a phone) |
 
-- `Chart3D` measures the flat bars, so UX can change sizes in `index.css` without telling the artist. It measures again when the stage is resized.
-- The camera is scaled so front faces land on the flat bars' positions at any angle. The longest bar is shortened just enough for its depth to fit inside the bar area. All bars share that scale.
-- For rows, turning and tilting together slants the row slightly, by at most 9% of the bar area's length, and the canvas may extend 16 px above and below.
-- UX keeps 16 px free above and below the stage, puts no `overflow: hidden` or `transform` on elements between the stage and the card, and keeps the `hbar`, `vbar` and `chart-frame` class names.
+- `Chart3D` measures the flat bars, so sizes can change in `index.css` alone. It measures again when the stage is resized.
+- The longest bar is shortened just enough for its depth to fit inside the bar area. All bars share that scale.
+- The two panels are equally tall, and each chart fills its own.
+- Put no `overflow: hidden` or `transform` on elements between the stage and the card, and keep the `hbar`, `vbar` and `chart-frame` class names.
 - At 360 px both layouts work as today. Names are cut with "…", and only the bar area shrinks. All categories are drawn, with no limit.
 
 ### 6.4 Text, keyboard and screen readers
 
 - The `<ul>` lists keep the same names and labels in both modes.
-- `TrendChart` gains a small visible table in both modes, below the legend: Month, Income, Spending. Today its amounts exist only as screen-reader labels.
-- Controls are real buttons: "3D view" (`aria-pressed`), and in 3D "Turn left", "Turn right", "Front view". Dragging sideways is an extra, and vertical swipes still scroll the page.
+- `TrendChart` always has a table of Month, Income and Spending. It is visible where the amounts don't fit under the months (a chart up to 25rem wide, or amounts longer than 10 characters). Elsewhere only screen readers get it.
+- There is nothing to press on a chart.
 
 ### 6.5 When 3D starts
 
-The saved choice per chart is in `localStorage` as `dime-detective:3d:<id>`: `on`, `off`, or missing. Reads and writes are wrapped as in `themes.js`.
+There is no choice to make or save. Keys named `dime-detective:3d:<id>` from an earlier version are ignored.
 
-| Saved choice | What happens |
-|---|---|
-| `off` | Flat. Nothing is downloaded. |
-| `on` | 3D if the browser has WebGL2, even with reduced motion (then without animation) or data saver |
-| missing | 3D if `shouldAutoStart()` says so |
+`canShow3D()` in `charts3d/support.js` returns false, and the chart stays flat, when any of these is true:
 
-`shouldAutoStart()` in `charts3d/support.js` returns false when any of these is true:
-
-- motion is off: the app's Motion setting, which follows `prefers-reduced-motion` unless the user chose On or Off
 - `navigator.connection.saveData`, or `effectiveType` of `slow-2g`, `2g` or `3g`. Browsers without `connection` count as unknown, not slow.
 - no WebGL2 context with `failIfMajorPerformanceCaveat: true`. This is tested once for both charts, and the test context is released at once.
-- 3D was too slow earlier in this session (`sessionStorage` key `dime-detective:3d-slow`), unless Motion is set to On
+- 3D was too slow earlier in this session (`sessionStorage` key `dime-detective:3d-slow`)
 
-Every browser feature is checked before use (`matchMedia`, `ResizeObserver`, `IntersectionObserver`, `requestIdleCallback`, `connection`, `WebGL2RenderingContext`), because the test environment lacks most of them. There, charts stay flat and existing tests pass unedited.
+Reduced motion is not a reason: the chart is the same, only without its opening animation.
+
+Every browser feature is checked before use (`matchMedia`, `ResizeObserver`, `IntersectionObserver`, `requestIdleCallback`, `connection`, `WebGL2RenderingContext`), because the test environment lacks most of them. There, charts stay flat.
 
 **Order of events**
 
-1. The flat chart renders with its data.
-2. When the chart is near the screen and the browser is idle (or after 200 ms where `requestIdleCallback` is missing), and the card it sits in has stopped moving, `import()` loads `Chart3D.jsx`. Pressing the button skips the wait.
+1. The flat chart renders with its data. If 3D is coming and motion is on, its bars stay hidden for at most 3 seconds, so they don't flash first. Labels and amounts show at once.
+2. When the chart is near the screen and the browser is idle (or after 200 ms where `requestIdleCallback` is missing), and the card it sits in has stopped moving, `import()` loads `Chart3D.jsx`.
 3. `Chart3D` draws its first frame. Only then does it replace the flat bars.
-4. The bars grow for 900 ms while the chart swings from the front to its angle, unless motion is off.
+4. With motion on, the bars grow for 900 ms once about a third of the chart is on screen. With motion off, they are there in full from the first frame.
 
 ### 6.6 Fallback and cleanup
 
-It returns to the flat chart when the download or setup fails, the graphics context is lost, or the opening animation averages over 50 ms a frame (not measured while the tab is hidden, and ignored when Motion is set to On).
+It returns to the flat chart when the download or setup fails, the graphics context is lost, or the opening animation usually takes over 50 ms a frame (the median, so one pause while the page loads doesn't count; not measured while the tab is hidden).
 
 - **Too slow** also sets the session key, so 3D doesn't start by itself again in that session.
-- If 3D started by itself, or from a saved `on`, the fallback is silent. If the user pressed the button on this page, show "3D view isn't available here, so this chart stays flat."
-- Falling back never changes the saved choice.
+- The fallback is silent: the flat chart has every label and amount.
 
 Drawing and cleanup:
 
 - Frames are drawn only when something changes. Pixel ratio is capped at 2.
-- Colours are read from `--color-income`, `--color-expense` and `--color-border` with `getComputedStyle`. A `MutationObserver` on `<html data-theme>` updates them.
+- Colours are read from `--color-income`, `--color-expense` and `--color-border` with `getComputedStyle`. A `MutationObserver` on `<html>` updates them when `data-theme` changes. It also watches `data-menu` and `data-motion`.
 - On unmount: cancel the frame, disconnect observers, **remove the context-lost listener first**, dispose geometry, materials and renderer, release the context, remove the canvas.
 - Each run of the effect creates a **new canvas element**, because React StrictMode runs effects twice and a released context can't be reused.
 
-## 7. Visual polish (scope only)
+## 7. Visual rules
 
-The UX designer decides the look.
+The look is described in [Look, menu and motion](depth-and-motion-walkthrough.md). These rules apply to it:
 
-> Replaced in December 2026 by a dark, moving 3D look: see [`depth-and-motion-walkthrough.md`](depth-and-motion-walkthrough.md). The rules on tokens and contrast below still apply, and so does the dashboard order.
-
-- **In scope:** the dashboard's spacing, type sizes, card depth, summary cards, chart cards, Case Files cards and evidence view, empty and loading states, hover and focus states, and phone width (360 px).
-- **Keep:** pages, routes, navigation, feature tiles, theme names and base palettes. Dashboard order: month totals, Case Files, the two charts, feature tiles.
-- **Charts:** follow the layout agreement in section 6.3. Bar area heights and row heights are yours within its limits. Set `.hbar { min-height: 1.75rem }`.
-- **Rules:** colours only through `--color-*` tokens. A new token must be defined in `:root` and in all 6 themes. Text contrast at least 4.5:1, and bars and focus outlines at least 3:1. Today's text and bar colours already meet this. `--color-primary` against cards does not in Monokai (2.6:1) or Dracula (2.6:1), so use `--color-link` for card edges and focus outlines. Motion respects `prefers-reduced-motion`. No web fonts or image downloads.
+- Dashboard order: month totals, Case Files, the two charts, feature tiles.
+- Colours come only from `--color-*` tokens. A new token must be defined in `:root` and in all 6 themes.
+- Text contrast is at least 4.5:1. Bars and focus outlines are at least 3:1.
+- Movement follows the Motion setting. No web fonts or image downloads.
 
 ## 8. Contracts
 
@@ -557,8 +548,8 @@ saveFeedback(userId, body), removeFeedback(userId, findingId), clearFeedback(use
 | `CaseFilesPanel` | `{ month }`, as today. Keeps requesting exactly `/insights?month=`. Once clues have loaded, renders `<CaseFindings>` below them. The empty text becomes "No open cases from the four checks." |
 | `CaseFindings` | `{ month }`. Loads `/insights/findings?month=` with `useApiData`. Shows `LoadNotice`, the history state and a short list: the forecast and the first 3 findings that aren't dismissed, one line each. A finding that isn't `dismissible` is always listed. "Show details and N more" (`aria-expanded`) swaps in the full forecast, every card and "Start fresh". Without anything to open, there is no such button and "Start fresh" shows by itself. Treats a response without `findings` as nothing to show, because existing test doubles answer every `/api/insights*` URL with clues. |
 | `CaseFindingCard` | `{ finding, dismissed, busy, error, onFeedback }`, described below. |
-| `ChartFrame` | `{ id, spec, children }`. `id` is `category` or `trend`. `children` is the flat chart. Owns the 3D button, view angles, loading, message and saved choice. |
-| `Chart3D` | `{ spec, stageRef, view, onViewChange, animate, onReady, onFail }`. Default export of the lazy file. `view` is `{ turn, tilt }` in degrees. `onFail(reason)` gets `'setup'`, `'lost'` or `'slow'`. |
+| `ChartFrame` | `{ spec, children }`. `children` is the flat chart. Decides between 3D and flat, and loads `Chart3D`. |
+| `Chart3D` | `{ spec, stageRef, animate, onReady, onFail }`. Default export of the lazy file. `onFail(reason)` gets `'setup'`, `'lost'` or `'slow'`. |
 
 **Feedback in the client**
 
@@ -581,9 +572,9 @@ layout = { width, height, plot: { left, top, width, height },
            slots: [{ id, center, thickness }] }   // center is y for rows, x for columns
 
 // client/src/charts3d/barScene.js, the only file that imports three
-createBarScene(host, spec, { colors: { income, expense, border }, layout, view, onLost })
-// -> { setLayout(layout), setColors(colors), setView({ turn, tilt }), render(),
-//      animateIn(),   // -> Promise of the average frame time in ms, or null if it couldn't be measured
+createBarScene(host, spec, { colors: { income, expense, border }, layout, onLost, waiting })   // waiting: no bars until show() or animateIn()
+// -> { setLayout(layout), setColors(colors), render(), show(),
+//      animateIn(),   // -> Promise of the usual frame time in ms, or null if it couldn't be measured
 //      dispose() }    // safe to call twice, and ends a running animateIn with null
 ```
 
@@ -591,28 +582,9 @@ createBarScene(host, spec, { colors: { income, expense, border }, layout, view, 
 - `barScene` runs the animation and measures it. `Chart3D` compares the result with 50 ms. `ChartFrame` decides what to show.
 - Category bars use the tone `expense`, as today.
 
-**Class names** the developer writes and UX styles: `findings`, `findings__heading`, `findings__state`, `findings__reset`, `forecast`, `finding`, `finding--medium`, `finding--low`, `finding__head`, `finding__title`, `finding__confidence`, `finding__summary`, `finding__evidence`, `finding__method`, `finding__related`, `finding__actions`, `finding--dismissed`. Existing `case*`, `badge` and `btn` classes are reused. The artist writes and styles the `chart-frame*` classes and `trend-table`.
+**Class names:** `findings`, `findings__heading`, `findings__state`, `findings__reset`, `forecast`, `finding`, `finding--medium`, `finding--low`, `finding__head`, `finding__title`, `finding__confidence`, `finding__summary`, `finding__evidence`, `finding__method`, `finding__related`, `finding__actions`, `finding--dismissed`. Existing `case*`, `badge` and `btn` classes are reused. The charts use `chart-frame*` and `trend-table`.
 
-## 9. Who owns which file
-
-One owner per file. Anyone else asks the owner through the lead.
-
-| Owner | Files |
-|---|---|
-| Developer | `server/src/services/caseFiles/**`, `server/src/models/InsightFeedback.js`, `server/src/controllers/insights.js`, `server/src/routes/insights.js`, `server/src/services/insights/rules/spendingJump.js`, `client/src/components/{CaseFilesPanel,CaseFindings,CaseFindingCard}.jsx`, `docs/API.md`, `docs/data-model.md`, `docs/case-files-studio-walkthrough.md` (new) |
-| UX | `client/src/index.css`, `client/src/styles/themes.css`, `client/src/styles/case-studio.css` (new), `client/src/pages/DashboardPage.jsx`, `client/src/main.jsx` (only to import the new stylesheet) |
-| Artist | `client/src/components/{CategoryChart,TrendChart,ChartFrame}.jsx`, `client/src/charts3d/**`, `client/src/styles/charts3d.css` (new, imported by `ChartFrame`) |
-| Tester | all `*.test.js` and `*.test.jsx`, `server/tests/**`, `server/scripts/demo.js`, `server/scripts/demoData.js`, `client/vite.demo.config.js`, `client/scripts/check-chunks.js`, `.github/workflows/ci.yml` |
-| Lead | every `package.json`, `package-lock.json`, `README.md`, `docs/ROADMAP.md`, this plan |
-
-- `CaseFilesPanel.jsx`: the developer owns the markup. UX changes its look only through CSS.
-- `DashboardPage.jsx`: the props of `CategoryChart`, `TrendChart` and `CaseFilesPanel` don't change, so UX can edit it without waiting for anyone.
-- `index.css`: UX only. The artist leaves the existing `hbar` and `vbar` rules alone and overrides them in `charts3d.css` inside `.chart-frame--3d`.
-- Developer and artist check their own work with throwaway scripts outside the repo. The tester writes the tests from this plan, not from the code.
-
-**Order:** the lead installs `three`. All four then start in parallel. The tester does the demo first, because the others need it. UX can use a hard-coded copy of the JSON in 8.1 until the route works. Last, the tester runs everything and the developer writes the walkthrough.
-
-### Demo
+## 9. Demo
 
 - `server/scripts/demo.js` starts `mongodb-memory-server`, seeds it from `demoData.js`, and runs `createApp` on `127.0.0.1:5055` with a random session secret. It never imports `config/env.js`, never reads `.env`, and stops if the connected host isn't `127.0.0.1`.
 - `client/vite.demo.config.js` merges the normal config, but uses `127.0.0.1:5273` with `strictPort` and sends `/api` to 5055. The normal config is unchanged.
@@ -645,12 +617,12 @@ All data is made up. Pure functions are tested with plain objects and a fixed `t
 | Wording | `checkText` finds nothing wrong in any template and catches digits, number words, unknown and missing tokens; each finished sentence has the right figure in the right place; empty and 200-character notes; a category named `{actual}` |
 | Existing | `insights.test.js` and `insights.rules.test.js` pass **unedited** |
 | Client | states in 3.9, evidence by keyboard, useful on and off, dismiss, undo and focus, "Start fresh" appearing right after the first answer, request failure, findings failing while clues still show |
-| Charts | flat output unchanged, amounts visible in both modes, each row of the saved-choice table, each reason in `shouldAutoStart`, flat until `onReady`, silent and shown fallback, failed download, lost context, too slow remembered for the session, theme change, `dispose` on unmount and in StrictMode without `onFail`. `barScene` is mocked, because jsdom has no WebGL. |
+| Charts | flat output unchanged, amounts visible in both modes, no buttons, each reason in `canShow3D`, flat until `onReady`, silent fallback, motion on and off, failed download, lost context, too slow remembered for the session, theme change, `dispose` on unmount and in StrictMode without `onFail`. `barScene` is mocked, because jsdom has no WebGL. |
 | Themes | each `--color-*` token exists in all 6 themes; text and bar contrast |
 
 ### Forecast scenarios
 
-Six baseline months. Each month has $100 of Food on the 5th, 12th, 19th and 26th, and rent of $1,500 as described. The first nine come from the review. All were run against a throwaway version of section 3.6 and gave these results.
+Six baseline months. Each month has $100 of Food on the 5th, 12th, 19th and 26th, and rent of $1,500 as described. `server/tests/caseFiles.forecast.test.js` checks them.
 
 | # | Scenario | Viewed on | Expected |
 |---|---|---|---|
@@ -672,7 +644,7 @@ Six baseline months. Each month has $100 of Food on the 5th, 12th, 19th and 26th
 
 "Viewed on" also means Food and other charges are recorded only up to that day, unless the scenario says otherwise.
 
-**By hand, in the demo:** both charts in 3D in all 6 themes, at 360 px and desktop width, front faces lining up with labels at every angle, with 20 on/off switches and no "too many WebGL contexts" warning.
+**By hand, in the demo:** both charts in 3D in all 6 themes, at 360 px and desktop width, front faces lining up with labels, both panels equally tall, with 20 visits to the page and no "too many WebGL contexts" warning.
 
 **CI:** keep the one job and its steps. Add:
 
@@ -700,7 +672,6 @@ No browser test tool is added.
 | Browser and UTC month differ for a few hours | The forecast is `null` until they agree. Nothing else breaks. |
 | Heavier dashboard | One extra request, after the clues load, with at most 5,000 transactions read through the existing `{ userId, date, createdAt }` index |
 | Most visitors download about 135 kB more for 3D | Only after the page is usable, once per browser cache, and not on slow or data-saving connections. Size checked in CI. |
-| Four people in one folder | The ownership table, and new files instead of shared ones |
 
 **Left out on purpose:** an AI service, notifications or email, bank import, machine-learning models, background jobs, "you spent less" findings, income forecasts, automatic creation of bills, 3D on other pages, new pages or routes in the client, and changes to the four rules.
 
@@ -713,8 +684,8 @@ No browser test tool is added.
 5. Every template passes `checkText`, and every finished sentence shows the right figures in the right places.
 6. A second user's data and feedback never affect the first user's.
 7. The feedback collection holds only the fields in section 4.
-8. 3D code is never requested before the chart's first render, and never when 3D is off or unsuitable. With WebGL off, both charts work flat with amounts visible.
-9. Switching between flat and 3D moves nothing else on the page.
-10. Both charts and all finding actions work by keyboard alone, and all 6 themes stay readable.
+8. 3D code is never requested before the chart's first render, and never when 3D is unsuitable. With WebGL off, both charts work flat with amounts visible.
+9. Going from flat to 3D, or back, moves nothing else on the page.
+10. All finding actions work by keyboard alone, the charts need none, and all 6 themes stay readable.
 11. All forecast scenarios in section 10 give the listed result.
 12. `npm run lint`, `npm test` and `npm run build` pass from the root, with the 225 server and 122 client tests from before still included. The demo runs without `server/.env`.

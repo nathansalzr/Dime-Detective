@@ -54,6 +54,16 @@ describe('color tokens', () => {
       expect(ratio('text', 'folder')).toBeGreaterThanOrEqual(4.5);
     });
 
+    it('text beside the page title is readable on the light stripes (4.5:1)', () => {
+      const depth = read('./depth.css');
+      const usual = depth.match(/opacity: var\(--stripes, ([\d.]+)\)/)[1];
+      const strength = Number(blockOf(themes, `[data-theme='${id}']`).match(/--stripes: ([\d.]+)/)?.[1] ?? usual);
+      const channels = (name) => byTheme[id][`--color-${name}`].match(/[0-9a-f]{2}/gi).map((pair) => parseInt(pair, 16));
+      const [wall, light] = [channels('bg'), channels('primary')];
+      const lit = wall.map((c, i) => Math.round(c + (light[i] - c) * strength).toString(16).padStart(2, '0')).join('');
+      for (const name of ['text', 'muted']) expect(contrast(byTheme[id][`--color-${name}`], lit)).toBeGreaterThanOrEqual(4.5);
+    });
+
     it('bars, focus outlines and input outlines stand out (3:1)', () => {
       for (const name of ['income', 'expense', 'link', 'field']) expect(ratio(name, 'surface')).toBeGreaterThanOrEqual(3);
       expect(ratio('link', 'bg')).toBeGreaterThanOrEqual(3);

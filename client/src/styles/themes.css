@@ -124,6 +124,8 @@
   --color-folder: #efe3bd;
   --color-folder-edge: #c2ae78;
   --color-shadow: #07364226;
+  /* fainter light behind the page title: the small text there has the least contrast to spare */
+  --stripes: 0.06;
 }
 
 /* ── Dracula ──────────────────────────────────────────────────────────── */

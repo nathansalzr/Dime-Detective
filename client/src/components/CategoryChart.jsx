@@ -9,7 +9,7 @@ import { formatCents } from '../lib/format.js';
 export default function CategoryChart({ categories, totalCents }) {
   const largest = categories[0]?.expenseCents;
 
-  // The same bars for the 3D view; ids match data-bar-id below.
+  // The same bars for the 3D chart; ids match data-bar-id below.
   const spec = useMemo(
     () => ({
       orientation: 'rows',
@@ -22,7 +22,7 @@ export default function CategoryChart({ categories, totalCents }) {
   if (categories.length === 0) return <p className="tx-empty">No spending this month yet</p>;
 
   return (
-    <ChartFrame id="category" spec={spec}>
+    <ChartFrame spec={spec}>
       <ul className="hbar-chart" aria-label="Spending by category">
         {categories.map(({ category, expenseCents }) => (
           <li key={category} className="hbar">
@@ -35,7 +35,7 @@ export default function CategoryChart({ categories, totalCents }) {
               />
             </span>
             <span className="hbar__value">
-              {formatCents(expenseCents)} ({Math.round((expenseCents / totalCents) * 100)}%)
+              {formatCents(expenseCents)} <span className="hbar__share">({Math.round((expenseCents / totalCents) * 100)}%)</span>
             </span>
           </li>
         ))}

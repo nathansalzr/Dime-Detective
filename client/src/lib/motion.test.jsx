@@ -2,7 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import MotionOptions from '../components/MotionOptions.jsx';
-import { applyMotion, loadMotion, motionAllowed, saveMotion } from './motion.js';
+import { applyMotion, followMotion, loadMotion, motionAllowed, saveMotion } from './motion.js';
 import { pointerTilt } from './pointerTilt.js';
 
 const root = document.documentElement;
@@ -88,6 +88,18 @@ describe('the Motion setting', () => {
     );
     await userEvent.click(screen.getAllByRole('radio', { name: 'Off' })[0]);
     expect(screen.getAllByRole('radio', { name: 'Off' }).map((radio) => radio.checked)).toEqual([true, true]);
+  });
+
+  it('follows the device and other tabs on pages without the setting', () => {
+    const change = device(false);
+    const stop = followMotion();
+    expect(root.dataset.motion).toBe('on');
+    change(true);
+    expect(root.dataset.motion).toBe('off');
+    localStorage.setItem('dime-detective:motion', 'on');
+    window.dispatchEvent(new Event('storage'));
+    expect(root.dataset.motion).toBe('on');
+    stop();
   });
 
   it('follows the device while the page is open', () => {

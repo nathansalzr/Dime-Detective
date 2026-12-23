@@ -22,8 +22,13 @@ html[data-menu='open'] {
 
 .app {
   position: relative;
-  isolation: isolate;
   background: var(--color-bg);
+}
+
+/* Keeps the light below behind the page. With motion on, preserve-3d does that; isolation would
+   flatten the layers. */
+[data-motion='off'] .app {
+  isolation: isolate;
 }
 
 /* Light from the street through blinds, across the wall behind the page title. */
@@ -36,7 +41,7 @@ html[data-menu='open'] {
   width: min(46rem, 90%);
   height: 24rem;
   background: repeating-linear-gradient(to bottom, var(--color-primary) 0 0.8rem, transparent 1.1rem 2rem);
-  opacity: 0.13;
+  opacity: var(--stripes, 0.13);
   transform: skewY(-9deg);
   transform-origin: right top;
   mask-image: radial-gradient(closest-side at 62% 45%, #000, transparent);
@@ -47,27 +52,7 @@ html[data-menu='open'] {
   outline: none;
 }
 
-/* ---------- header ---------- */
-.app-header {
-  display: flex;
-  align-items: stretch;
-  border-bottom: 0;
-  box-shadow: 0 10px 30px -12px var(--color-shadow);
-}
-
-.app-header__inner {
-  flex: 1;
-  min-width: 0;
-  max-width: none;
-  margin: 0;
-  flex-wrap: nowrap;
-  padding: var(--space-2) var(--space-4);
-}
-
-.app-nav {
-  gap: 0 var(--space-4);
-}
-
+/* ---------- the menu's button, in the header (header.css) and as Close in the menu ---------- */
 .menu-button {
   flex: none;
   display: inline-flex;
@@ -131,19 +116,6 @@ html[data-menu='open'] {
   transform: rotate(-45deg);
 }
 
-/* no room for six links: the menu has them, with Log out and the name */
-@media (max-width: 60rem) {
-  .app-nav,
-  .app-header__user,
-  .app-header__logout {
-    display: none;
-  }
-
-  .app-header__inner {
-    padding-inline: var(--space-3);
-  }
-}
-
 /* ---------- menu ---------- */
 .menu {
   width: min(25rem, 88vw);
@@ -156,6 +128,9 @@ html[data-menu='open'] {
   overflow: hidden auto;
   background: var(--color-primary);
   color: var(--color-on-primary);
+  /* Not quite 1 on purpose. Chromium skips drawing what a solid panel covers, and gets that
+     wrong for the turned page: panels beside the menu were cut off. */
+  opacity: 0.999;
 }
 
 .menu::backdrop {
@@ -302,6 +277,15 @@ html[data-menu='open'] {
 
 .menu .motion-options__choice input:focus-visible + span {
   outline-color: var(--color-on-primary);
+}
+
+/* high-contrast mode drops backgrounds, so the chosen one is marked in its colors */
+@media (forced-colors: active) {
+  .motion-options__choice input:checked + span {
+    forced-color-adjust: none;
+    background: Highlight !important;
+    color: HighlightText !important;
+  }
 }
 
 .motion-options__note {

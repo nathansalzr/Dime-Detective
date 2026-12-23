@@ -1,5 +1,4 @@
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { act, cleanup, render, waitFor } from '@testing-library/react';
 import { Vector3 } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -57,6 +56,8 @@ function barsOnScreen(scene, camera) {
     bars.push({
       tone: front === COLORS.income ? 'income' : 'expense',
       depth: mesh.scale.z,
+      corner: onScreen(mesh, max.x, max.y, max.z),
+      backCorner: onScreen(mesh, max.x, max.y, min.z),
       start: rows ? onScreen(mesh, min.x, midY, max.z) : onScreen(mesh, midX, min.y, max.z),
       end: rows ? onScreen(mesh, max.x, midY, max.z) : onScreen(mesh, midX, max.y, max.z),
     });
@@ -74,11 +75,9 @@ beforeEach(async () => {
   ({ createBarScene } = await import('./barScene.js'));
   drawn.renderers = [];
   drawn.frames = [];
-  drawn.turns = [];
   drawn.onFrame = (scene, camera) => {
     scene.userData.rows = rows;
     drawn.scene = scene;
-    drawn.turns.push(scene.children[0].rotation.y);
     drawn.frames.push(barsOnScreen(scene, camera));
   };
   queue = [];
@@ -128,59 +127,57 @@ const COLUMNS = {
   ],
 };
 
-function open(spec, view = { turn: 0, tilt: 0 }, onLost = vi.fn()) {
+function open(spec, { waiting, onLost = vi.fn() } = {}) {
   rows = spec.orientation === 'rows';
   const host = document.createElement('div');
-  const scene = createBarScene(host, spec, { colors: COLORS, layout: layoutFor(spec), view, onLost });
+  const scene = createBarScene(host, spec, { colors: COLORS, layout: layoutFor(spec), waiting, onLost });
   scene.render();
   return { scene, host, onLost };
 }
 const lengthOf = (bar) => (rows ? bar.end.x - bar.start.x : bar.start.y - bar.end.y);
 
-const TURNS = [-20, -15, -10, -5, 0, 5, 10, 15, 20];
-
 describe('barScene geometry', () => {
-  it.each([
-    ['rows', ROWS, TURNS.flatMap((turn) => [0, 12].map((tilt) => ({ turn, tilt })))],
-    ['columns', COLUMNS, [...TURNS.map((turn) => ({ turn, tilt: 0 })), { turn: 0, tilt: 12 }]],
-  ])('%s: front faces keep the true length ratios at every angle', (_, spec, views) => {
+  it.each([['rows', ROWS], ['columns', COLUMNS]])('%s: front faces keep the true length ratios and stay in the bar area', (_, spec) => {
     const values = spec.bars.map((bar) => bar.value).filter((value) => value > 0);
-    for (const view of views) {
-      const { scene } = open(spec, view);
-      const lengths = drawn.frames.at(-1).map(lengthOf);
+    open(spec);
+    const bars = drawn.frames.at(-1);
+    const lengths = bars.map(lengthOf);
+    const room = rows ? PLOT.width : PLOT.height;
 
-      expect(lengths).toHaveLength(values.length);
-      const longest = Math.max(...lengths);
-      values.forEach((value, i) => expect(lengths[i] / longest, JSON.stringify(view)).toBeCloseTo(value / spec.max, 6));
-      expect(longest).toBeLessThanOrEqual((rows ? PLOT.width : PLOT.height) + 1e-6);
-      expect(longest).toBeGreaterThan(0.8 * (rows ? PLOT.width : PLOT.height));
-      for (const { depth } of drawn.frames.at(-1)) expect(depth).toBeLessThanOrEqual(0.06 * longest + 1e-6);
-      scene.dispose();
+    expect(lengths).toHaveLength(values.length);
+    const longest = Math.max(...lengths);
+    values.forEach((value, i) => expect(lengths[i] / longest).toBeCloseTo(value / spec.max, 6));
+    expect(longest).toBeGreaterThan(0.95 * room);
+    // with its edge, the longest bar fills the area exactly
+    expect(longest + bars[0].depth).toBeCloseTo(room, 6);
+  });
+
+  it.each([['rows', ROWS], ['columns', COLUMNS]])('%s: the depth goes up and to the right, equally for every bar', (_, spec) => {
+    open(spec);
+    for (const { corner, backCorner, depth } of drawn.frames.at(-1)) {
+      expect(depth).toBeCloseTo(0.45 * 12, 6);
+      expect(backCorner.x - corner.x).toBeCloseTo(depth, 6);
+      expect(corner.y - backCorner.y).toBeCloseTo(depth, 6);
     }
   });
 
-  it('columns asked to turn and tilt at once still end level', () => {
-    for (const turn of TURNS) {
-      open(COLUMNS, { turn, tilt: 12 });
-      const [july, , , december] = drawn.frames.at(-1);
-      expect(december.end.y, `turn ${turn}`).toBeCloseTo(july.end.y, 6);
-      expect(december.start.y, `turn ${turn}`).toBeCloseTo(july.start.y, 6);
-    }
-  });
-
-  it('from the front, bars lie exactly on the flat ones', () => {
+  it('bars are level and stand exactly where the flat ones do', () => {
     open(ROWS);
     const [rent, food, tea] = drawn.frames.at(-1);
     const slots = layoutFor(ROWS).slots;
-    expect(rent.start.x).toBeCloseTo(PLOT.left, 6);
-    expect(rent.end.x).toBeCloseTo(PLOT.left + PLOT.width, 6);
-    expect([rent, food, tea].map((bar) => Math.round(bar.start.y))).toEqual([slots[0], slots[1], slots[3]].map((slot) => slot.center));
+    [rent, food, tea].forEach((bar, i) => {
+      const slot = [slots[0], slots[1], slots[3]][i];
+      expect(bar.start.x).toBeCloseTo(PLOT.left, 6);
+      expect(bar.start.y).toBeCloseTo(slot.center, 6);
+      expect(bar.end.y).toBeCloseTo(slot.center, 6);
+    });
 
     open(COLUMNS);
-    const [july] = drawn.frames.at(-1);
+    const [july, , , december] = drawn.frames.at(-1);
     expect(july.start.x).toBeCloseTo(layoutFor(COLUMNS).slots[0].center, 6);
     expect(july.start.y).toBeCloseTo(PLOT.top + PLOT.height, 6);
-    expect(july.end.y).toBeCloseTo(PLOT.top, 6);
+    expect(december.start.y).toBeCloseTo(july.start.y, 6);
+    expect(december.end.y).toBeCloseTo(july.end.y, 6);
   });
 
   it('ratios hold during the opening animation too', async () => {
@@ -194,6 +191,28 @@ describe('barScene geometry', () => {
     expect(moving.length).toBeGreaterThan(5);
     for (const bars of moving) expect(lengthOf(bars[1]) / lengthOf(bars[0])).toBeCloseTo(0.5, 6);
     expect(lengthOf(moving[0][0])).toBeLessThan(lengthOf(moving.at(-1)[0]));
+  });
+});
+
+describe('barScene opening', () => {
+  it('shows no bars while it waits to be seen, and all of them at once when told to', () => {
+    const { scene } = open(COLUMNS, { waiting: true });
+    expect(drawn.frames.at(-1)).toEqual([]);
+    scene.show();
+    expect(drawn.frames.at(-1)).toHaveLength(4);
+    expect(queue).toHaveLength(0); // nothing is animated
+  });
+
+  it('one long pause while the page loads does not make it slow', async () => {
+    const { scene } = open(COLUMNS, { waiting: true });
+    const done = scene.animateIn();
+    for (const step of [16, 700, 16, 16, 16, 16, 16, 200]) {
+      now += step;
+      const due = queue;
+      queue = [];
+      due.forEach((run) => run(now));
+    }
+    expect(await done).toBe(16);
   });
 });
 
@@ -232,8 +251,7 @@ describe('barScene cleanup', () => {
   });
 });
 
-// The real trend chart and buttons on the real scene: whatever the user presses, and on every
-// frame on the way there, level income must look level.
+// The real trend chart on the real scene: on every frame, level income must look level.
 describe('the trend chart never makes equal months look different', () => {
   const months = [
     { month: '2026-07', incomeCents: 370000, expenseCents: 190000 },
@@ -246,39 +264,20 @@ describe('the trend chart never makes equal months look different', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: reduced }));
     vi.stubGlobal('WebGL2RenderingContext', class {});
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => ({ getExtension: () => null }));
-    localStorage.setItem('dime-detective:3d:trend', 'on');
     for (const [name, value] of Object.entries(COLORS)) document.documentElement.style.setProperty(`--color-${name}`, value);
     const { default: TrendChart } = await import('../components/TrendChart.jsx');
     render(<TrendChart months={months} />);
     await waitFor(() => expect(document.querySelector('.chart-frame--3d')).not.toBeNull());
 
-    const user = userEvent.setup();
-    const press = async (name) => {
-      await user.click(screen.getByRole('button', { name }));
-      act(play);
-    };
-    act(play);
-    for (let i = 0; i < 9; i += 1) await press('Turn left');
-    for (let i = 0; i < 9; i += 1) await press('Turn right');
-    await press('Front view');
-    await press('Turn left');
-    await press('Front view');
-    await press('Turn right');
-    await press('3D view');
-    await press('3D view');
-    await waitFor(() => expect(document.querySelector('.chart-frame--3d')).not.toBeNull());
     act(play);
 
     const frames = drawn.frames.filter((bars) => bars.length === 6);
-    expect(frames.length).toBeGreaterThan(20);
+    expect(frames.length).toBeGreaterThan(reduced ? 0 : 20);
     const uneven = (values) => Math.max(...values) - Math.min(...values);
     for (const [julyIn, julyOut, augustIn, augustOut, decemberIn, decemberOut] of frames) {
       expect(uneven([julyIn.end.y, decemberIn.end.y])).toBeLessThan(0.01);
       expect(uneven([julyOut.end.y, augustOut.end.y, decemberOut.end.y])).toBeLessThan(0.01);
       expect(uneven([julyIn, augustIn, decemberIn].map((bar) => bar.start.y))).toBeLessThan(0.01);
     }
-    // and it really was turned, both ways
-    expect(Math.min(...drawn.turns)).toBeCloseTo((-20 * Math.PI) / 180, 6);
-    expect(Math.max(...drawn.turns)).toBeCloseTo((20 * Math.PI) / 180, 6);
   });
 });

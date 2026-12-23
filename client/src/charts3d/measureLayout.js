@@ -1,11 +1,11 @@
 // Where the flat bars are, so the 3D ones can stand in the same place. Measured rather
 // than assumed: the sizes belong to index.css and change with the screen.
 
-// Free room around the bar area, for slanted rows and for depth on the left.
-const MARGIN = { rows: { x: 8, y: 16 }, columns: { x: 8, y: 4 } };
+// Free room around the bar area, for the depth above and to the right of it.
+const MARGIN = { rows: { x: 8, y: 20 }, columns: { x: 20, y: 4 } };
 
 const ROW_THICKNESS = 0.6;
-const MAX_ROW_THICKNESS = 18;
+const MAX_ROW_THICKNESS = 22;
 
 // -> frame: the canvas box, in px from the stage's top left
 //    layout: the bars, in px from the canvas's top left (see createBarScene)

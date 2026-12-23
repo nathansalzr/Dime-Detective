@@ -1,6 +1,6 @@
 # Case Files Studio walkthrough: findings from your own history
 
-What we built for the findings part of Case Files Studio, which files belong to which part, what each piece does, and why. The full design, including the 3D charts and the visual work, is in [`case-files-studio-plan.md`](case-files-studio-plan.md).
+What we built for the findings part of Case Files Studio, which files belong to which part, what each piece does, and why. The full design, including the 3D charts, is in [`case-files-studio-plan.md`](case-files-studio-plan.md). The look is in [`depth-and-motion-walkthrough.md`](depth-and-motion-walkthrough.md).
 
 US-9 checks the month against fixed rules ("over budget", "past due"). Findings add a second question: **is this month normal for you?**
 

@@ -1,13 +1,11 @@
 import { StrictMode } from 'react';
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // The real charts, ChartFrame and Chart3D, with a pretend 3D scene: jsdom has no WebGL.
 const three = vi.hoisted(() => ({ scenes: [], createBarScene: null }));
 vi.mock('../charts3d/barScene.js', () => ({ createBarScene: (...args) => three.createBarScene(...args) }));
 
-const NOTE = "3D view isn't available here, so this chart stays flat.";
 const categories = [
   { category: 'Rent', expenseCents: 100000 },
   { category: 'Food', expenseCents: 25000 },
@@ -30,7 +28,7 @@ beforeEach(async () => {
   three.scenes = [];
   three.createBarScene = vi.fn((host, spec, options) => {
     const scene = { host, spec, options, disposed: 0, flatAtStart: !document.querySelector('.chart-frame--3d') };
-    for (const name of ['setLayout', 'setColors', 'setView', 'render']) scene[name] = vi.fn();
+    for (const name of ['setLayout', 'setColors', 'show', 'render']) scene[name] = vi.fn();
     scene.animateIn = vi.fn(() => frameTime);
     scene.dispose = vi.fn();
     three.scenes.push(scene);
@@ -63,8 +61,6 @@ const until3D = () => waitFor(() => expect(is3D()).toBe(true));
 const settle = async () => {
   for (let round = 0; round < 3; round += 1) await act(() => new Promise((done) => setTimeout(done, 40)));
 };
-const button = () => screen.getByRole('button', { name: '3D view' });
-const webgl = (works) => HTMLCanvasElement.prototype.getContext.mockImplementation(() => (works ? { getExtension: () => null } : null));
 const reducedMotion = () => vi.stubGlobal('matchMedia', () => ({ matches: true }));
 
 describe('starting', () => {
@@ -79,8 +75,23 @@ describe('starting', () => {
     const [scene] = three.scenes;
     expect(scene.flatAtStart).toBe(true);
     expect(scene.render).toHaveBeenCalled();
-    expect(button()).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.queryByText(NOTE)).not.toBeInTheDocument();
+  });
+
+  it('has nothing to press, in 3D or flat, and ignores choices saved by an older version', async () => {
+    localStorage.setItem('dime-detective:3d:category', 'off');
+    const { unmount } = showCategory();
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
+    await until3D();
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
+    unmount();
+
+    vi.stubGlobal('WebGL2RenderingContext', undefined);
+    vi.resetModules();
+    ({ default: CategoryChart } = await import('./CategoryChart.jsx'));
+    showCategory();
+    await settle();
+    expect(is3D()).toBe(false);
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
   });
 
   it('waits until the chart is near the screen', async () => {
@@ -113,225 +124,63 @@ describe('starting', () => {
     expect(performance.now() - start).toBeGreaterThanOrEqual(195); // the plan's 200 ms, less timer rounding
   });
 
-  it('stays flat where the browser has no WebGL2, with no message and no note about it', async () => {
+  it('stays flat where the browser has no WebGL2, and never waits for 3D', async () => {
     vi.stubGlobal('WebGL2RenderingContext', undefined);
     showCategory();
+    expect(frame()).toHaveClass('chart-frame--flat');
     await settle();
 
     expect(is3D()).toBe(false);
     expect(three.scenes).toHaveLength(0);
-    expect(screen.queryByText(NOTE)).not.toBeInTheDocument();
   });
 });
 
-describe('the saved choice', () => {
-  const save = (choice) => localStorage.setItem('dime-detective:3d:category', choice);
-  const connection = (value) => Object.defineProperty(navigator, 'connection', { value, configurable: true });
-
-  it('off: stays flat and downloads nothing', async () => {
-    const downloaded = vi.fn();
-    vi.doMock('../charts3d/Chart3D.jsx', () => {
-      downloaded();
-      return { default: () => null };
-    });
-    save('off');
-    showCategory();
-    await settle();
-
-    expect(is3D()).toBe(false);
-    expect(downloaded).not.toHaveBeenCalled();
+it('data saver: stays flat and downloads nothing', async () => {
+  const downloaded = vi.fn();
+  vi.doMock('../charts3d/Chart3D.jsx', () => {
+    downloaded();
+    return { default: () => null };
   });
+  Object.defineProperty(navigator, 'connection', { value: { saveData: true }, configurable: true });
+  showCategory();
+  await settle();
 
-  it('on: 3D even with reduced motion, but without the animation', async () => {
-    save('on');
-    reducedMotion();
-    showCategory();
-    await until3D();
-
-    expect(three.scenes.at(-1).animateIn).not.toHaveBeenCalled();
-  });
-
-  it('on: 3D even with data saver', async () => {
-    save('on');
-    connection({ saveData: true });
-    showCategory();
-    await until3D();
-  });
-
-  it('on, but no WebGL2: flat, without a message, and the choice is kept', async () => {
-    save('on');
-    webgl(false);
-    showCategory();
-    await settle();
-
-    expect(is3D()).toBe(false);
-    expect(screen.queryByText(NOTE)).not.toBeInTheDocument();
-    expect(localStorage.getItem('dime-detective:3d:category')).toBe('on');
-  });
-
-  it('missing: follows shouldAutoStart, so reduced motion and data saver stay flat', async () => {
-    connection({ saveData: true });
-    const { unmount } = showCategory();
-    await settle();
-    expect(is3D()).toBe(false);
-    unmount();
-
-    connection(undefined);
-    reducedMotion();
-    showCategory();
-    await settle();
-    expect(is3D()).toBe(false);
-  });
-
-  it('the button saves the choice for that chart only, and turns 3D on without waiting', async () => {
-    const user = userEvent.setup();
-    connection({ saveData: true }); // doesn't start by itself
-    showCategory();
-
-    await user.click(button());
-    await until3D();
-    expect(localStorage.getItem('dime-detective:3d:category')).toBe('on');
-
-    await user.click(button());
-    expect(is3D()).toBe(false);
-    expect(button()).toHaveAttribute('aria-pressed', 'false');
-    expect(localStorage.getItem('dime-detective:3d:category')).toBe('off');
-    expect(localStorage.getItem('dime-detective:3d:trend')).toBeNull();
-    expect(three.scenes.at(-1).dispose).toHaveBeenCalled();
-  });
+  expect(is3D()).toBe(false);
+  expect(downloaded).not.toHaveBeenCalled();
 });
 
-// The automatic start can still be waiting for an idle moment when the user decides.
-describe('the button while the automatic start is waiting', () => {
-  let waiting;
-  beforeEach(() => {
-    waiting = new Map();
-    let id = 0;
-    vi.stubGlobal('requestIdleCallback', (run) => {
-      id += 1;
-      waiting.set(id, run);
-      return id;
-    });
-    vi.stubGlobal('cancelIdleCallback', (handle) => waiting.delete(handle));
-  });
-  const becomeIdle = () => act(async () => [...waiting.values()].forEach((run) => run()));
+describe('falling back to the flat chart', () => {
+  const isFlat = () => frame().classList.contains('chart-frame--flat');
 
-  it('on and off again: stays off when the browser becomes idle', async () => {
-    showCategory();
-    expect(waiting.size).toBe(1);
-    await userEvent.click(button());
-    await userEvent.click(button());
-    expect(localStorage.getItem('dime-detective:3d:category')).toBe('off');
-
-    await becomeIdle();
-    await settle();
-
-    expect(is3D()).toBe(false);
-    expect(button()).toHaveAttribute('aria-pressed', 'false');
-    expect(document.querySelector('.chart-frame__canvas')).toBeNull();
-  });
-
-  it('a failed start from the button is not tried again behind the user', async () => {
+  it('setup fails: flat, and not tried again', async () => {
     three.createBarScene = vi.fn(() => {
       throw new Error('no context');
     });
     showCategory();
-    await userEvent.click(button());
-    expect(await screen.findByText(NOTE)).toBeInTheDocument();
-
-    await becomeIdle();
     await settle();
-
+    expect(isFlat()).toBe(true);
     expect(three.createBarScene).toHaveBeenCalledTimes(1);
   });
 
-  it('nobody pressed anything: it starts', async () => {
-    showCategory();
-    await becomeIdle();
-    await until3D();
-  });
-});
-
-describe('falling back to the flat chart', () => {
-  const startsByItself = async () => {
-    showCategory();
-    await until3D();
-  };
-  const startsFromButton = async () => {
-    vi.stubGlobal('requestIdleCallback', () => 0); // never starts by itself
-    showCategory();
-    await userEvent.click(button());
-  };
-  const fail = () => {
-    three.createBarScene = () => {
-      throw new Error('no context');
-    };
-  };
-
-  it('setup fails: silent if 3D started by itself, a message if the user asked', async () => {
-    fail();
-    const { unmount } = showCategory();
-    await settle();
-    expect(is3D()).toBe(false);
-    expect(screen.queryByText(NOTE)).not.toBeInTheDocument();
-    unmount();
-
-    await startsFromButton();
-    expect(await screen.findByText(NOTE)).toBeInTheDocument();
-    expect(is3D()).toBe(false);
-    expect(localStorage.getItem('dime-detective:3d:category')).toBe('on'); // failing doesn't change the choice
-  });
-
-  it('no WebGL2 at all: pressing the button explains it', async () => {
-    webgl(false);
-    showCategory();
-    await userEvent.click(button());
-    expect(screen.getByText(NOTE)).toBeInTheDocument();
-    expect(button()).toHaveAttribute('aria-pressed', 'false');
-  });
-
-  it('the download fails: flat, with a message only if the user asked', async () => {
+  it('the download fails: flat', async () => {
     vi.doMock('../charts3d/Chart3D.jsx', () => {
       throw new Error('offline');
     });
-    const { unmount } = showCategory();
+    showCategory();
     await settle();
-    expect(screen.queryByText(NOTE)).not.toBeInTheDocument();
-    unmount();
-
-    await startsFromButton();
-    expect(await screen.findByText(NOTE)).toBeInTheDocument();
+    expect(isFlat()).toBe(true);
     expect(screen.getByRole('list', { name: 'Spending by category' })).toBeInTheDocument();
   });
 
   it('the graphics context is lost', async () => {
-    await startsByItself();
+    showCategory();
+    await until3D();
     const [scene] = three.scenes;
 
     act(() => scene.options.onLost());
 
-    expect(is3D()).toBe(false);
+    expect(isFlat()).toBe(true);
     expect(scene.dispose).toHaveBeenCalled();
-    expect(screen.queryByText(NOTE)).not.toBeInTheDocument();
-  });
-
-  it('keeps keyboard focus: from a view button it moves to "3D view", and it is never taken from elsewhere', async () => {
-    render(
-      <>
-        <CategoryChart categories={categories} totalCents={125000} />
-        <button type="button">Elsewhere</button>
-      </>,
-    );
-    await until3D();
-    screen.getByRole('button', { name: 'Turn left' }).focus();
-    act(() => three.scenes.at(-1).options.onLost());
-    expect(button()).toHaveFocus();
-
-    await userEvent.click(button());
-    await until3D();
-    screen.getByRole('button', { name: 'Elsewhere' }).focus();
-    act(() => three.scenes.at(-1).options.onLost());
-    expect(screen.getByRole('button', { name: 'Elsewhere' })).toHaveFocus();
   });
 
   it('too slow: flat now, and it does not start by itself again this session', async () => {
@@ -340,7 +189,6 @@ describe('falling back to the flat chart', () => {
     await waitFor(() => expect(three.scenes).toHaveLength(1));
     await waitFor(() => expect(is3D()).toBe(false));
     expect(sessionStorage.getItem('dime-detective:3d-slow')).not.toBeNull();
-    expect(localStorage.getItem('dime-detective:3d:category')).toBeNull();
     unmount();
 
     showCategory();
@@ -348,9 +196,10 @@ describe('falling back to the flat chart', () => {
     expect(three.scenes).toHaveLength(1);
   });
 
-  it.each([50, null])('an average of %s ms is not too slow', async (average) => {
-    frameTime = Promise.resolve(average);
-    await startsByItself();
+  it.each([50, null])('%s ms a frame is not too slow', async (usual) => {
+    frameTime = Promise.resolve(usual);
+    showCategory();
+    await until3D();
     await settle();
     expect(is3D()).toBe(true);
     expect(sessionStorage.getItem('dime-detective:3d-slow')).toBeNull();
@@ -358,50 +207,6 @@ describe('falling back to the flat chart', () => {
 });
 
 describe('while 3D is on', () => {
-  it('the view buttons turn in steps of 5, stop at 20, and "Front view" is straight on', async () => {
-    const user = userEvent.setup();
-    showCategory();
-    await until3D();
-    const [scene] = three.scenes;
-    expect(scene.options.view).toEqual({ turn: 15, tilt: 12 });
-    const press = (name) => user.click(screen.getByRole('button', { name }));
-
-    await press('Turn left');
-    expect(scene.setView).toHaveBeenLastCalledWith({ turn: 10, tilt: 12 });
-    for (let i = 0; i < 4; i += 1) await press('Turn right');
-    expect(scene.setView).toHaveBeenLastCalledWith({ turn: 20, tilt: 12 });
-    await press('Front view');
-    expect(scene.setView).toHaveBeenLastCalledWith({ turn: 0, tilt: 0 });
-    for (let i = 0; i < 6; i += 1) await press('Turn left');
-    expect(scene.setView.mock.lastCall[0].turn).toBe(-20);
-  });
-
-  it('the trend chart is turned or tilted, never both', async () => {
-    const user = userEvent.setup();
-    render(<TrendChart months={months} />);
-    await until3D();
-    const [scene] = three.scenes;
-    for (const name of ['Turn right', 'Turn right', ...Array(6).fill('Turn left'), 'Front view', 'Turn right']) {
-      await user.click(screen.getByRole('button', { name }));
-    }
-
-    const views = [scene.options.view, ...scene.setView.mock.calls.map(([view]) => view)];
-    expect(views.filter(({ turn, tilt }) => turn !== 0 && tilt !== 0)).toEqual([]);
-    expect(views.some(({ turn }) => turn > 0) && views.some(({ turn }) => turn < 0)).toBe(true);
-  });
-
-  it('works by keyboard alone', async () => {
-    const user = userEvent.setup();
-    showCategory();
-    await until3D();
-
-    await user.tab();
-    expect(button()).toHaveFocus();
-    await user.tab();
-    await user.keyboard('{Enter}');
-    expect(three.scenes[0].setView).toHaveBeenLastCalledWith({ turn: 10, tilt: 12 });
-  });
-
   it('a new theme gives the bars their new colours', async () => {
     showCategory();
     await until3D();
@@ -444,7 +249,6 @@ describe('while 3D is on', () => {
     expect(three.scenes.slice(0, -1).every((s) => s.dispose.mock.calls.length > 0)).toBe(true);
     expect(three.scenes.at(-1).dispose).not.toHaveBeenCalled();
     expect(is3D()).toBe(true);
-    expect(screen.queryByText(NOTE)).not.toBeInTheDocument();
   });
 });
 
@@ -454,42 +258,81 @@ describe('with the Motion setting', () => {
     act(() => saveMotion(motion));
   };
 
-  it('On brings 3D and its animation to a device that asks for less motion, on the page already open', async () => {
+  it('on: the bars wait, and grow once enough of the chart can be seen', async () => {
+    const watchers = [];
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(callback, options) {
+          watchers.push({ callback, options });
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    showCategory();
+    expect(frame()).toHaveClass('chart-frame--waiting');
+    act(() => watchers[0].callback([{ isIntersecting: true }])); // near the screen
+    await until3D();
+    const [scene] = three.scenes;
+    expect(scene.options.waiting).toBe(true);
+    expect(scene.animateIn).not.toHaveBeenCalled();
+
+    expect(watchers.at(-1).options.threshold).toBeGreaterThan(0.2);
+    act(() => watchers.at(-1).callback([{ isIntersecting: true }]));
+    expect(scene.animateIn).toHaveBeenCalledTimes(1);
+
+    // switched off while another chart is still waiting out of sight: it just appears
+    render(<TrendChart months={months} />);
+    act(() => watchers.at(-1).callback([{ isIntersecting: true }]));
+    await waitFor(() => expect(three.scenes).toHaveLength(2));
+    await choose('off');
+    act(() => watchers.at(-1).callback([{ isIntersecting: true }]));
+    expect(three.scenes[1].show).toHaveBeenCalled();
+    expect(three.scenes[1].animateIn).not.toHaveBeenCalled();
+  });
+
+  it('off, by choice or by the device: the same 3D chart, already full', async () => {
     reducedMotion();
     showCategory();
-    await settle();
-    expect(is3D()).toBe(false);
-
-    await choose('on');
     await until3D();
-    expect(three.scenes[0].animateIn).toHaveBeenCalled();
+    expect(three.scenes[0].options.waiting).toBe(false);
+    expect(three.scenes[0].animateIn).not.toHaveBeenCalled();
   });
 
-  it('On keeps 3D even when its opening animation was slow', async () => {
-    frameTime = Promise.resolve(80);
-    await choose('on');
-    showCategory();
-    await until3D();
-    await settle();
-    expect(is3D()).toBe(true);
-    expect(sessionStorage).toHaveLength(0);
-  });
-
-  it('Off takes 3D away where it started by itself', async () => {
+  it('changing it leaves a chart that is showing alone', async () => {
     showCategory();
     await until3D();
     await choose('off');
-    await waitFor(() => expect(is3D()).toBe(false));
-  });
-
-  it('Off keeps 3D for someone who asked for it on this chart', async () => {
-    localStorage.setItem('dime-detective:3d:category', 'on');
-    showCategory();
-    await until3D();
-    await choose('off');
+    await choose('on');
     await settle();
     expect(is3D()).toBe(true);
     expect(three.scenes).toHaveLength(1);
+    expect(three.scenes[0].animateIn).toHaveBeenCalledTimes(1);
+  });
+
+  it('is not measured while the page is turned, and is when it is flat again', async () => {
+    showCategory();
+    await until3D();
+    const measured = () => three.scenes[0].setLayout.mock.calls.length;
+    const page = frame().parentElement;
+    const root = document.documentElement;
+    const ended = () => page.dispatchEvent(new Event('transitionend', { bubbles: true }));
+    const before = measured();
+
+    // the menu opens and the page ends up turned
+    page.style.transform = 'rotateY(17deg)';
+    root.dataset.menu = 'open';
+    ended();
+    await settle();
+    expect(measured()).toBe(before);
+
+    // motion is switched off in the menu: flat at once, with no transitionend
+    page.style.transform = '';
+    root.dataset.motion = 'off';
+    await waitFor(() => expect(measured()).toBeGreaterThan(before));
+    delete root.dataset.menu;
+    delete root.dataset.motion;
   });
 
   it('waits for the card around it to stop moving, and measures again after the page has turned', async () => {
@@ -541,7 +384,7 @@ describe('the charts keep their text in both modes', () => {
     expect(options.layout.slots.map((slot) => slot.id)).toEqual(['Rent', 'Food']);
   });
 
-  it('months: a visible table with every amount, flat and 3D', async () => {
+  it('months: every amount under its month and in the table, flat and 3D', async () => {
     render(<TrendChart months={months} />);
     const rows = () => within(screen.getByRole('table')).getAllByRole('row').map((row) => [...row.cells].map((cell) => cell.textContent));
     const expected = [
@@ -550,8 +393,11 @@ describe('the charts keep their text in both modes', () => {
       ['Nov 2026', '$0.00', '$1,250.00'],
     ];
     expect(rows()).toEqual(expected);
+    const under = () => [...document.querySelectorAll('.vbar-group__amounts')].map((amounts) => [...amounts.children].map((amount) => amount.textContent));
+    expect(under()).toEqual(expected.slice(1).map((row) => row.slice(1)));
 
     await until3D();
+    expect(under()).toEqual(expected.slice(1).map((row) => row.slice(1)));
 
     expect(rows()).toEqual(expected);
     expect(three.scenes[0].spec).toEqual({
@@ -564,5 +410,10 @@ describe('the charts keep their text in both modes', () => {
         { id: '2026-11:expense', value: 125000, tone: 'expense' },
       ],
     });
+  });
+
+  it('very large amounts use the table, because they would run into each other', () => {
+    const { container } = render(<TrendChart months={[...months, { month: '2026-12', incomeCents: 12345678, expenseCents: 0 }]} />);
+    expect(container.querySelector('.trend')).toHaveClass('trend--table');
   });
 });

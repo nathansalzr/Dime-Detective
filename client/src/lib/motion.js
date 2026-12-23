@@ -72,5 +72,12 @@ function subscribe(listener) {
 }
 let stopListening = () => {};
 
+// Once, at the start: sets data-motion and keeps it right on every page, also those that
+// don't show the setting.
+export function followMotion() {
+  applyMotion();
+  return subscribe(() => {});
+}
+
 export const useMotionChoice = () => useSyncExternalStore(subscribe, loadMotion);
 export const useMotionAllowed = () => useSyncExternalStore(subscribe, motionAllowed);

@@ -104,9 +104,8 @@ a {
 }
 
 /* ---------- the dime ----------
- * The magnifier next to the app name is drawn here: a lens with a dime's milled edge.
+ * The magnifier next to Case Files is drawn here: a lens with a dime's milled edge.
  * It replaces the emoji in the markup, which looks different on every device. */
-.brand > [aria-hidden='true'],
 .case-files > h2 > [aria-hidden='true'] {
   --dime: 1.4rem;
   position: relative;
@@ -120,7 +119,6 @@ a {
   font-size: 0;
 }
 
-.brand > [aria-hidden='true']::before,
 .case-files > h2 > [aria-hidden='true']::before {
   content: '';
   position: absolute;
@@ -131,7 +129,6 @@ a {
     repeating-conic-gradient(var(--color-link) 0 9deg, transparent 9deg 18deg);
 }
 
-.brand > [aria-hidden='true']::after,
 .case-files > h2 > [aria-hidden='true']::after {
   content: '';
   position: absolute;
@@ -150,58 +147,6 @@ a {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-}
-
-.app-header {
-  background: var(--color-surface);
-  border-bottom: 1px solid var(--color-border);
-  box-shadow: 0 1px 3px var(--color-shadow);
-}
-
-.app-header__inner {
-  max-width: 66rem;
-  margin: 0 auto;
-  padding: var(--space-3);
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4);
-}
-
-.brand {
-  white-space: nowrap;
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 1.35rem;
-  font-stretch: 80%;
-  color: var(--color-text);
-  text-decoration: none;
-}
-
-.app-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--space-3);
-  flex: 1;
-}
-
-.app-nav a {
-  color: var(--color-muted);
-  text-decoration: none;
-  padding: var(--space-1) 0;
-  border-bottom: 2px solid transparent;
-  white-space: nowrap;
-}
-
-.app-nav a:hover {
-  color: var(--color-text);
-  border-bottom-color: var(--color-border);
-}
-
-.app-nav a.active {
-  color: var(--color-link);
-  font-weight: 600;
-  border-bottom-color: var(--color-link);
 }
 
 .app-main {
@@ -698,16 +643,6 @@ a {
 .auth-loading {
   padding: var(--space-4);
   text-align: center;
-}
-
-.app-header__user {
-  /* a long name is cut, so the links stay on one line */
-  max-width: 11rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 0.9rem;
-  color: var(--color-muted);
 }
 
 /* ---------- savings goals (US-6) ---------- */
@@ -1443,11 +1378,6 @@ a {
 
 /* ---------- phones ---------- */
 @media (max-width: 40rem) {
-  .app-header__inner {
-    column-gap: var(--space-3);
-    padding: var(--space-2) var(--space-3);
-  }
-
   .app-main {
     padding: var(--space-4) var(--space-3);
   }

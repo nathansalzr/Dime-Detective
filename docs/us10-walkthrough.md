@@ -3,10 +3,12 @@
 What we built for US-10 ("Theme saved to my account", Sprint 3), which files belong to which part, what each piece does, and why.
 The story came from the Sprint 1 review: themes were saved per browser only, so a user who switched laptops lost their colors. We built it as a **Settings page** so the theme sits next to the other things people expect to manage about their account.
 
+> **Changed since then:** the link in the header is now a gear tab, the greeting moved into the menu ("Signed in as …"), and Appearance also has the [Motion setting](depth-and-motion-walkthrough.md).
+
 ## What it does
 
-- A **Settings** link in the header opens `/settings`, with four sections:
-  - **Profile:** change your name (shown in the header as "Hi, …"); your email is shown but can't be changed here.
+- **Settings** in the header (a gear) opens `/settings`, with four sections:
+  - **Profile:** change your name (shown in the menu); your email is shown but can't be changed here.
   - **Appearance:** the six themes with color previews. Picking one previews it **immediately** and saves it **to your account**. If the account has no theme yet, the page says "Not saved to your account yet".
   - **Security:** change your password (current password, new password, confirm).
   - **Session:** log out of this browser.
@@ -76,8 +78,6 @@ Another browser: log in ──► { user: { ..., theme: 'dracula' } } ─► Aut
 - **Server (`settings.test.js`, 18):** new account has `theme: null`; save a theme; the saved theme comes back on login from another browser (AC2); bad themes `neon`, empty, `DRACULA`, `42`, `{ $ne: null }` are rejected (AC3); name trimmed / blank / too long; email and passwordHash in the body are ignored; empty body is a 400; another user is untouched; 401 logged out; client and server theme lists match. Password: old stops working and new works; only a bcrypt hash is stored; user stays logged in; wrong current password is a 400 and changes nothing; sign-up rules on the new password; missing or non-text current password; 401 logged out.
 - **Client (`SettingsPage.test.jsx`, 16):** all four sections; email read-only; save name; blank name; pick a theme (applies, saved locally and to the account); theme save fails (goes back to the saved theme on the page and in this browser, message names it); "not saved yet" hint; choices disabled during a save (a second click sends nothing); account theme applied on load (AC2); an expired session while saving the name or a theme goes to login; change password and fields cleared; mismatched, too short and missing passwords; server's wrong-password message without logging out; Log out.
 - **Client (`themes.test.js`, 4):** the browser copy (default, saved, unknown value, light/dark scheme).
-
-Full suite: 165 server + 94 client tests pass; lint and build clean.
 
 **Not covered:** how the page looks across themes and at phone width (checked by hand, not by tests).
 

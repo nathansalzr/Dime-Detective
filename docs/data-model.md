@@ -77,6 +77,7 @@ The API returns `date` as `YYYY-MM-DD`.
 - `Transaction`: unique `{ userId, requestId }`, only where `requestId` exists, so a retried add can't create a duplicate.
 - `Budget`: unique `{ userId, category, period }` with a case-insensitive collation, so a user can't have two "Food" budgets for one month.
 - `Goal`: unique `{ userId, name }` with a case-insensitive collation, so a user can't have two "Vacation" goals and a category matches only one goal.
+- `Goal`: `{ userId }` for loading one user's goals.
 - `Bill`: `{ userId, dueDate }` for the soonest-first list.
 - `InsightFeedback`: unique `{ userId, findingId }`, so a user has one answer per finding.
 - `InsightFeedback`: `{ updatedAt }` with `expireAfterSeconds` of 180 days, so MongoDB deletes old answers by itself.

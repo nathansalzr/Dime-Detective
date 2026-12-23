@@ -1,0 +1,307 @@
+/* ---------- header ----------
+ * A drawer of case folders. The bar is the inside of the drawer, each page is a folder's tab,
+ * and the page you are on stands in front, in the folder color of Case Files. The strip along
+ * the bottom is the front of that folder; the tabs behind it reach down past its edge, so
+ * they can rise a little without leaving a gap. */
+.app-header {
+  --lip: 6px;
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+  height: 4rem;
+  padding: 0 var(--space-4);
+  overflow: clip;
+  background: linear-gradient(var(--color-surface-muted), color-mix(in srgb, var(--color-surface-muted) 88%, #000));
+  box-shadow: 0 10px 30px -12px var(--color-shadow);
+}
+
+.app-header::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: auto 0 0;
+  height: var(--lip);
+  border-top: 1px solid var(--color-folder-edge);
+  background: var(--color-folder);
+}
+
+/* ---------- the name and its dime ---------- */
+.brand {
+  align-self: center;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin-right: var(--space-2);
+  padding-bottom: var(--lip);
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-stretch: 80%;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.brand .coin {
+  --size: 2.5rem;
+  --thick: 0.35rem;
+}
+
+/* too fine to see at this size */
+.brand .coin__beads {
+  display: none;
+}
+
+.brand .coin__relief {
+  stroke-width: 7;
+}
+
+/* ---------- tabs ---------- */
+.app-nav {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-end;
+}
+
+.tab,
+.app-header .menu-button {
+  position: relative;
+  z-index: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 2.9rem;
+  min-height: 0;
+  /* leaning back makes the card look lower than its box, so the text moves down with it */
+  padding: 0.35rem 1.25rem var(--lip);
+  background: none;
+  white-space: nowrap;
+}
+
+.tab {
+  gap: 0.5rem;
+  margin-right: -0.3rem; /* folders stand close together */
+  color: var(--color-muted);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* The card itself, leaning back from its foot: that is what narrows it at the top. */
+.tab::before,
+.app-header .menu-button::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border: 1px solid var(--color-border);
+  border-bottom: 0;
+  border-radius: 0.6rem 0.6rem 0 0;
+  background: var(--color-surface);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-text) 14%, transparent);
+  transform: perspective(9rem) rotateX(18deg);
+  transform-origin: center bottom;
+}
+
+.tab:hover {
+  color: var(--color-text);
+}
+
+.tab:hover::before {
+  border-color: var(--color-field);
+}
+
+.tab.active {
+  z-index: 2;
+  height: 3.4rem;
+  padding-top: 0.65rem;
+  color: var(--color-text);
+  font-weight: 700;
+}
+
+.tab.active::before {
+  border-color: var(--color-folder-edge);
+  background: var(--color-folder);
+  box-shadow:
+    inset 0 4px 0 var(--color-primary),
+    0 0 16px 2px var(--color-shadow);
+}
+
+.tab:focus-visible {
+  z-index: 3;
+  outline-offset: -5px;
+  border-radius: 0.6rem;
+}
+
+/* only an icon, at the far end */
+.tab--icon {
+  margin-left: auto;
+  margin-right: 0;
+  padding-inline: 1rem;
+}
+
+.nav-icon {
+  flex: none;
+  width: 1.35rem;
+  height: 1.35rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.nav-icon__fill {
+  fill: currentColor;
+  stroke: none;
+  opacity: 0.28;
+}
+
+.tab.active .nav-icon {
+  color: var(--color-link);
+}
+
+/* ---------- the Menu key: the same tab in the accent color ---------- */
+.app-header .menu-button {
+  height: 3.4rem;
+  padding: 0.6rem 1.4rem var(--lip);
+}
+
+.app-header .menu-button::before {
+  border-color: transparent;
+  background: var(--color-primary);
+  box-shadow: inset 0 2px 0 color-mix(in srgb, #fff 35%, transparent);
+}
+
+.app-header .menu-button:hover::before {
+  background: var(--color-primary-hover);
+}
+
+/* high-contrast mode drops the colors that mark the page you are on */
+@media (forced-colors: active) {
+  .tab.active {
+    color: Highlight;
+  }
+
+  .tab.active::before {
+    border: 3px solid Highlight;
+    border-bottom: 0;
+  }
+}
+
+/* ---------- less room: icons above the names, and only the dime for the brand ---------- */
+@media (max-width: 76rem) {
+  .brand__name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .app-header {
+    gap: var(--space-2);
+    padding-inline: var(--space-3);
+  }
+
+  .tab {
+    flex-direction: column;
+    gap: 0.1rem;
+    padding-inline: 1rem;
+    font-size: 0.82rem;
+    line-height: 1.2;
+  }
+
+  .tab,
+  .tab.active {
+    height: 3.5rem;
+  }
+
+  .tab:not(.active) {
+    height: 3.2rem;
+  }
+
+  .nav-icon {
+    width: 1.2rem;
+    height: 1.2rem;
+  }
+}
+
+/* a phone: the menu has every page */
+@media (max-width: 47rem) {
+  .app-nav {
+    display: none;
+  }
+
+  .app-header {
+    justify-content: space-between;
+  }
+
+  .brand__name {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+}
+
+/* ---------- movement ---------- */
+[data-motion='on'] {
+  /* the tabs come up out of the drawer, once, when the app opens */
+  .tab,
+  .app-header .menu-button {
+    animation: tab-up 0.5s var(--glide) calc(0.1s + var(--i, 6) * 0.05s) backwards;
+    transition:
+      translate 0.2s var(--glide),
+      height 0.25s var(--glide),
+      color 0.12s;
+  }
+
+  .tab::before,
+  .app-header .menu-button::before {
+    transition:
+      transform 0.25s var(--glide),
+      background-color 0.12s;
+  }
+
+  /* pulled up and toward you; pressed, it goes back down */
+  .tab:not(.active):hover,
+  .app-header .menu-button:hover {
+    translate: 0 -4px;
+  }
+
+  .tab:hover::before,
+  .app-header .menu-button:hover::before {
+    transform: perspective(9rem) rotateX(4deg);
+  }
+
+  .tab:not(.active):active,
+  .app-header .menu-button:active {
+    translate: 0 3px;
+  }
+
+  .tab .nav-icon {
+    transition: transform 0.3s var(--glide);
+  }
+
+  .tab:hover .nav-icon {
+    transform: perspective(5rem) rotateY(-28deg) scale(1.15);
+  }
+
+  .brand .coin__body {
+    transition: transform 0.7s var(--glide);
+  }
+
+  .brand:hover .coin__body {
+    transform: rotateY(360deg);
+  }
+}
+
+@keyframes tab-up {
+  from {
+    translate: 0 110%;
+  }
+}
