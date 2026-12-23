@@ -116,6 +116,21 @@ describe('DashboardPage (US-8)', () => {
     expect((await screen.findByText('Net')).closest('li')).toHaveTextContent('$0.00');
   });
 
+  it('goes month totals, Case Files, then the two charts', async () => {
+    fakeApi();
+    renderPage();
+
+    const order = [
+      await screen.findByRole('list', { name: 'This month' }),
+      screen.getByRole('heading', { name: /Case Files/ }),
+      await screen.findByRole('heading', { name: 'Spending by category' }),
+      screen.getByRole('heading', { name: 'Last 6 months' }),
+    ];
+    for (let i = 1; i < order.length; i += 1) {
+      expect(order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+  });
+
   it('keeps the feature tiles as links', async () => {
     fakeApi();
     renderPage();

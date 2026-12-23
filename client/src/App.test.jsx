@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import App from './App.jsx';
@@ -201,6 +201,66 @@ describe('when logged in', () => {
     // Reports & Charts is the dashboard itself (US-8) and Case Files is its panel (US-9)
     expect(screen.queryAllByText(/^Coming in Sprint/)).toHaveLength(0);
     expect(screen.getByRole('heading', { name: /Case Files/ })).toBeInTheDocument();
+  });
+
+  describe('the menu', () => {
+    const openMenu = async () => {
+      const button = await screen.findByRole('button', { name: 'Menu' });
+      await userEvent.click(button);
+      return { button, menu: screen.getByRole('dialog', { name: 'Menu' }) };
+    };
+
+    it('opens with every page, the motion setting and Log out, and closes back to its button', async () => {
+      renderAt('/transactions');
+      const { button, menu } = await openMenu();
+
+      expect(button).toHaveAttribute('aria-expanded', 'true');
+      expect(document.documentElement.dataset.menu).toBe('open');
+      expect(within(menu).getAllByRole('link').map((link) => link.textContent)).toEqual([
+        'Dashboard',
+        'Transactions',
+        'Budgets',
+        'Savings Goals',
+        'Bills',
+        'Settings',
+      ]);
+      expect(within(menu).getByRole('link', { name: 'Transactions' })).toHaveAttribute('aria-current', 'page');
+      expect(within(menu).getByRole('group', { name: 'Motion and 3D effects' })).toBeInTheDocument();
+      expect(within(menu).getByRole('button', { name: 'Log out' })).toBeInTheDocument();
+
+      await userEvent.click(within(menu).getByRole('button', { name: 'Close' }));
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(document.documentElement.dataset.menu).toBeUndefined();
+      expect(button).toHaveAttribute('aria-expanded', 'false');
+      expect(button).toHaveFocus();
+    });
+
+    it('closes when the browser closes it (Escape), and can be opened again', async () => {
+      renderAt('/transactions');
+      const { menu } = await openMenu();
+      act(() => menu.close());
+      expect(document.documentElement.dataset.menu).toBeUndefined();
+      await openMenu();
+    });
+
+    it('a link opens its page, closes the menu and moves the keyboard to the page', async () => {
+      renderAt('/transactions');
+      const { menu } = await openMenu();
+      await userEvent.click(within(menu).getByRole('link', { name: 'Budgets' }));
+
+      expect(await screen.findByRole('heading', { name: 'Budgets', level: 1 })).toBeInTheDocument();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(screen.getByRole('main')).toHaveFocus();
+    });
+
+    it('logging out from it leaves nothing open behind the login page', async () => {
+      renderAt('/transactions');
+      const { menu } = await openMenu();
+      await userEvent.click(within(menu).getByRole('button', { name: 'Log out' }));
+
+      expect(await screen.findByRole('button', { name: 'Log in' })).toBeInTheDocument();
+      expect(document.documentElement.dataset.menu).toBeUndefined();
+    });
   });
 
   it('shows the API status in the layout footer', async () => {

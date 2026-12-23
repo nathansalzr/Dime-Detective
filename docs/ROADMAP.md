@@ -217,7 +217,7 @@ Build **"Case Files"**: clues about your money.
 - [x] Starter rules: overspending vs. income, exceeded budgets, overdue bills
 - [ ] More starter rules: a goal nearly done, a stalled goal
 - [x] Detective rule: biggest spending jump vs. last month
-- [ ] More detective rules: "subscription creep" (small recurring charges), an unusual one-off expense
+- [x] More detective rules: "subscription creep" (small recurring charges), an unusual one-off expense, built as findings from the user's own history ([plan](case-files-studio-plan.md))
 - [x] `GET /api/insights` + a Case Files panel on the dashboard
 - [x] One unit test per rule (`server/tests/insights.rules.test.js`)
 

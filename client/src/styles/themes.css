@@ -9,22 +9,29 @@
  * and income/expense colors stay readable on each theme's surfaces.
  */
 
-/* ── Detective (default: the original Dime Detective palette) ─────────── */
+/* ── Detective (default) ──────────────────────────────────────────────
+ * An office at night: ink-blue walls, the street light outside, and one accent, the yellow
+ * of an evidence marker. */
 [data-theme='detective'] {
-  --color-bg: #f5f6f8;
-  --color-surface: #ffffff;
-  --color-surface-muted: #fafbfc;
-  --color-chip: #eef1f4;
-  --color-text: #1f2933;
-  --color-muted: #616e7c;
-  --color-border: #d9dee4;
-  --color-primary: #1f4e79;
-  --color-primary-hover: #183e61;
-  --color-on-primary: #ffffff;
-  --color-link: #1f4e79;
-  --color-income: #1e7a46;
-  --color-expense: #b42318;
-  --color-error: #b42318;
+  --color-bg: #0a101c;
+  --color-surface: #141d2e;
+  --color-surface-muted: #101827;
+  --color-chip: #24324c;
+  --color-text: #f4f1e8;
+  --color-muted: #a9b4c8;
+  --color-border: #2d3c59;
+  --color-primary: #ffb31f;
+  --color-primary-hover: #ffc85c;
+  --color-on-primary: #17120a;
+  --color-link: #ffc04d;
+  --color-income: #5fd991;
+  --color-expense: #ff7d6b;
+  --color-error: #ff8f7f;
+  --color-on-error: #1c0c08;
+  --color-field: #7487ab;
+  --color-folder: #30271a;
+  --color-folder-edge: #8f6f34;
+  --color-shadow: #00000099;
 }
 
 /* ── Light Modern (VS Code's default light) ───────────────────────────── */
@@ -43,6 +50,11 @@
   --color-income: #2e7d32;
   --color-expense: #c42b1c;
   --color-error: #c42b1c;
+  --color-on-error: #ffffff;
+  --color-field: #808080;
+  --color-folder: #f3ecd8;
+  --color-folder-edge: #cfc19a;
+  --color-shadow: #1f1f1f24;
 }
 
 /* ── Dark Modern (VS Code's default dark) ─────────────────────────────── */
@@ -61,6 +73,11 @@
   --color-income: #73c991;
   --color-expense: #f48771;
   --color-error: #f48771;
+  --color-on-error: #181818;
+  --color-field: #7a7a7a;
+  --color-folder: #2e2a20;
+  --color-folder-edge: #5d533a;
+  --color-shadow: #00000073;
 }
 
 /* ── Monokai ──────────────────────────────────────────────────────────── */
@@ -78,7 +95,12 @@
   --color-link: #66d9ef;
   --color-income: #a6e22e;
   --color-expense: #fd5ff0;
-  --color-error: #f92672;
+  --color-error: #ff6b9d;
+  --color-on-error: #141511;
+  --color-field: #8f8b76;
+  --color-folder: #343126;
+  --color-folder-edge: #6b6446;
+  --color-shadow: #00000073;
 }
 
 /* ── Solarized Light ──────────────────────────────────────────────────── */
@@ -97,6 +119,11 @@
   --color-income: #5f7800;
   --color-expense: #c0322f;
   --color-error: #c0322f;
+  --color-on-error: #ffffff;
+  --color-field: #75847f;
+  --color-folder: #efe3bd;
+  --color-folder-edge: #c2ae78;
+  --color-shadow: #07364226;
 }
 
 /* ── Dracula ──────────────────────────────────────────────────────────── */
@@ -115,4 +142,9 @@
   --color-income: #50fa7b;
   --color-expense: #ff5555;
   --color-error: #ff6e6e;
+  --color-on-error: #21222c;
+  --color-field: #7f86ab;
+  --color-folder: #353243;
+  --color-folder-edge: #676081;
+  --color-shadow: #00000073;
 }

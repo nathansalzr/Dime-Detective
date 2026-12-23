@@ -6,6 +6,7 @@ erDiagram
     USER ||--o{ BUDGET : owns
     USER ||--o{ GOAL : owns
     USER ||--o{ BILL : owns
+    USER ||--o{ INSIGHT_FEEDBACK : owns
     USER {
         ObjectId _id
         string name "required, max 50"
@@ -57,6 +58,14 @@ erDiagram
         date createdAt
         date updatedAt
     }
+    INSIGHT_FEEDBACK {
+        ObjectId _id
+        ObjectId userId "required, from the session"
+        string findingId "kind.subject.instance, unique per user"
+        string verdict "useful | dismiss"
+        date createdAt
+        date updatedAt "expires 180 days after this"
+    }
 ```
 
 Amounts are positive integer cents (`1250` = $12.50); `type` says income or expense.
@@ -69,6 +78,8 @@ The API returns `date` as `YYYY-MM-DD`.
 - `Budget`: unique `{ userId, category, period }` with a case-insensitive collation, so a user can't have two "Food" budgets for one month.
 - `Goal`: unique `{ userId, name }` with a case-insensitive collation, so a user can't have two "Vacation" goals and a category matches only one goal.
 - `Bill`: `{ userId, dueDate }` for the soonest-first list.
+- `InsightFeedback`: unique `{ userId, findingId }`, so a user has one answer per finding.
+- `InsightFeedback`: `{ updatedAt }` with `expireAfterSeconds` of 180 days, so MongoDB deletes old answers by itself.
 
 A budget stores only its limit. Spent is computed from the month's expense transactions when budgets are listed, so it can never drift out of sync with the ledger.
 
@@ -77,5 +88,7 @@ A goal stores only its target and deadline. Saved is computed from the transacti
 A bill stores only its *next* due date. Paying it writes a normal expense transaction (category `Bills`, note = the bill name, carrying the client's `requestId`) and moves `dueDate` forward one cycle, so the ledger stays the single source of truth for what was actually spent. `overdue` is not stored; it's `dueDate < today` at list time.
 
 A monthly bill also stores `dueDay`, the day of the month it's really due. A bill due the 31st is moved to Feb 28 in February; `dueDay` brings it back to Mar 31 instead of leaving it on the 28th. It's set from the due date when the bill is created, and reset whenever the due date or frequency is edited.
+
+`InsightFeedback` holds what a user answered on a Case Files finding (Useful or Dismiss). Findings themselves are never stored: they are computed on each request. The `subject` in a `findingId` is the first 16 hex characters of a SHA-256 hash that includes the user's id, so no category, note or amount is stored as plain text and the same category gives two users different ids. This is not encryption: someone with the database could guess short words and check them. A user keeps about 500 answers at most; saving another deletes the oldest. The app has no account deletion today. If one is added, it must delete this collection's rows for the user.
 
 Sessions are stored by `connect-mongo` in a `sessions` collection, and MongoDB removes them when they expire.

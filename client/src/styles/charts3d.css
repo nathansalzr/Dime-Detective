@@ -1,0 +1,97 @@
+/*
+ * The two dashboard charts and their 3D view (ChartFrame.jsx).
+ * The canvas lies over the flat chart and takes no space, so switching moves nothing.
+ * The flat bars themselves are styled in index.css.
+ */
+
+/* The free space above and below the bars belongs to slanted rows in 3D. */
+.chart-frame__stage {
+  position: relative;
+}
+
+.chart-frame__canvas {
+  position: absolute;
+  cursor: ew-resize;
+  /* sideways drags turn the chart, vertical swipes still scroll the page */
+  touch-action: pan-y;
+}
+
+.chart-frame__canvas canvas {
+  display: block;
+}
+
+/* In 3D only the bars go. Their labels and amounts stay, and they still set every size. */
+.chart-frame--3d .hbar__fill,
+.chart-frame--3d .vbar {
+  visibility: hidden;
+}
+
+/* The 3D chart draws its own base; the flat ones would show as a second line behind it. */
+.chart-frame--3d .hbar__track {
+  background: transparent;
+}
+
+.chart-frame--3d .vbar-group__bars {
+  border-bottom-color: transparent;
+}
+
+.chart-frame__controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.5rem;
+  margin-top: var(--space-3);
+}
+
+.chart-frame__toggle[aria-pressed='true'] {
+  border-color: var(--color-link);
+  color: var(--color-link);
+  background: var(--color-chip);
+}
+
+.chart-frame__controls .btn[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.chart-frame__controls .btn:focus-visible {
+  outline: 2px solid var(--color-link);
+  outline-offset: 2px;
+}
+
+.chart-frame__note {
+  margin: var(--space-1) 0 0;
+  color: var(--color-muted);
+  font-size: 0.85rem;
+}
+
+.chart-frame__note:empty {
+  margin: 0;
+}
+
+/* exact amounts for the 6-month chart, in both modes */
+.trend-table {
+  width: 100%;
+  margin-top: var(--space-2);
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.trend-table th,
+.trend-table td {
+  padding: var(--space-1) 0 var(--space-1) var(--space-2);
+  border-top: 1px solid var(--color-border);
+  text-align: right;
+  font-weight: 400;
+}
+
+.trend-table thead th {
+  border-top: 0;
+  color: var(--color-muted);
+}
+
+.trend-table th:first-child {
+  padding-left: 0;
+  text-align: left;
+}

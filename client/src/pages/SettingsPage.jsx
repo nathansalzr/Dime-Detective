@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { api, ApiError } from '../api/client.js';
+import MotionOptions from '../components/MotionOptions.jsx';
 import ThemeOptions from '../components/ThemeOptions.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { applyTheme, getTheme, loadTheme, saveTheme } from '../lib/themes.js';
@@ -129,6 +130,8 @@ function AppearanceSection() {
       </p>
       <ThemeOptions value={themeId} onChoose={choose} disabled={saving} />
       <Status status={status} />
+      <MotionOptions />
+      <p className="field__hint">Saved in this browser only.</p>
     </section>
   );
 }

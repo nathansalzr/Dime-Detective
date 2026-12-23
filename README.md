@@ -6,6 +6,10 @@ CECS 443 (Software Project Management & Testing), CSULB, Fall 2026.
 
 **Build plan:** [`docs/ROADMAP.md`](docs/ROADMAP.md)
 
+**Case Files Studio (findings, forecast, 3D charts):** [plan](docs/case-files-studio-plan.md), [walkthrough](docs/case-files-studio-walkthrough.md)
+
+**Look, 3D menu and Motion setting:** [walkthrough](docs/depth-and-motion-walkthrough.md)
+
 **API reference:** [`docs/API.md`](docs/API.md)
 
 **Sprint 1 walkthrough:** [`docs/sprint-1-walkthrough.md`](docs/sprint-1-walkthrough.md)
@@ -81,3 +85,17 @@ Commit a copy with placeholder values as `server/.env.example` so teammates know
 | `npm test` | all server + client tests |
 | `npm run lint` | oxlint on both workspaces |
 | `npm run build` | production build of the client |
+
+## Demo with made-up data
+
+No `.env` and no real database needed: the data lives in memory and is gone when you stop it. Use two terminals, both starting at the repo root:
+
+```bash
+node server/scripts/demo.js
+```
+
+```bash
+cd client && npx vite --config vite.demo.config.js
+```
+
+Open `http://127.0.0.1:5273`. The first terminal prints the demo logins.

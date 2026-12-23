@@ -349,6 +349,85 @@ The numbers come from the same code as the dashboard (`/api/reports/summary`), b
 curl -b jar.txt 'localhost:5000/api/insights?month=2026-11'
 ```
 
+## GET /api/insights/findings
+
+Case Files Studio. Optional `?month=YYYY-MM` (default: the current month, UTC). Compares the month with the user's own history and explains each result with evidence. `GET /api/insights` above is separate and unchanged. Returns `200`:
+
+```json
+{ "month": "2026-11", "asOf": "2026-11-18",
+  "history": { "state": "ready", "monthsUsed": 6, "monthsNeeded": 3 },
+  "forecast": {
+    "expectedCents": 102000, "lowCents": 98000, "highCents": 118000,
+    "title": "Where this month may end",
+    "summary": "Your past months would put November 2026 between $980.00 and $1,180.00, with $1,020.00 in the middle.",
+    "confidence": { "level": "medium", "basis": "Based on 6 months" },
+    "evidence": [{ "label": "Recorded so far", "value": "$600.00" }, { "label": "Usually still to come", "value": "$340.00" },
+                 { "label": "Bills still due", "value": "$80.00" }, { "label": "Usual month", "value": "$910.00" }],
+    "method": "What is recorded, plus bills still due, plus what your past months usually still had to come. The real total can fall outside this range." },
+  "findings": [{
+    "id": "unusual-charge.9f2c4e1ab03d5c77.6920f0c2a1b2c3d4e5f60718", "kind": "unusual-charge", "severity": "medium",
+    "title": "Unusually large Food charge",
+    "summary": "$120.00 on Nov 12, 2026 is well above your typical Food charge of $20.00.",
+    "confidence": { "level": "medium", "basis": "Based on 24 earlier charges" },
+    "evidence": [{ "label": "Date", "value": "Nov 12, 2026" }, { "label": "Amount", "value": "$120.00" }, { "label": "Typical charge", "value": "$20.00" },
+                 { "label": "Largest earlier charge", "value": "$31.00" }, { "label": "Charges compared", "value": "24" }],
+    "method": "Flagged because it reached $70.00 and is larger than every earlier charge in this category.",
+    "dismissible": true, "feedback": null, "relatedClue": null }],
+  "feedbackCount": 1 }
+```
+
+| `kind` | Severity | Flags when |
+|---|---|---|
+| `bill-upcoming` | medium at 2 days or less, else low | a bill is due within 7 days (2 for a weekly bill), counted from today whatever `month` is |
+| `possible-duplicate` | medium | the same date, amount, category and note is recorded more than once, at $10.00 or more ($50.00 without a note), and no earlier day has a repeat like it (repeats that were refunded or paid a bill don't count) |
+| `unusual-charge` | medium | a charge is far above the typical one in its category (at least $50 more) and larger than all of the 8 or more before it |
+| `category-high` | medium | a category is well above its typical month (at least $25 more), refunds left out |
+| `recurring-price-up` | low | a steady recurring charge went up by at least 5% and $1 |
+| `recurring-untracked` | low | a steady weekly, biweekly or monthly charge has no matching bill |
+
+- `history.state` is `none` (no transactions in the 12 months before `month` or in it), `learning` (fewer than 3 full months) or `ready`. A full month has at least 3 transactions, not counting goal money.
+- `forecast` is `null` for any month but the current one, on the last day of the month, with fewer than 3 full months, when nothing is still to come (`lowCents` would equal `highCents`), and whenever the data is unclear.
+- A bill payment typed by hand counts toward one due date that month. It can be late by any number of days, or early by up to 3 (weekly), 7 (biweekly) or 14 (monthly). If its note is the bill's name the amount can differ, and payments add up until they reach half the bill. If only its category matches, the amount must be within 10% (at least $1).
+- `confidence.level` is `certain`, `high`, `medium` or `low`. The forecast is never `high`. `severity` is never `high`; that belongs to the four rules.
+- `dismissible` is `false` for a bill due within 2 days. `feedback` is `"useful"` or `null`. `feedbackCount` is how many answers of both kinds the user has stored.
+- `relatedClue` is `"spending-jump"` when the finding is about the same category as that rule, otherwise `null`.
+- Category totals use the dashboard's rules, so they match `/api/reports/summary`. At most 5,000 transactions are read; past that, the oldest month loaded is left out.
+- A malformed month returns `400 { "error": "month must be YYYY-MM" }`; logged out returns `401`.
+
+```sh
+curl -b jar.txt 'localhost:5000/api/insights/findings?month=2026-11'
+```
+
+## POST /api/insights/feedback
+
+| Field | Rules |
+|-------|-------|
+| `findingId` | the `id` of a finding |
+| `verdict` | `useful` or `dismiss` |
+
+Saves the answer for 180 days. Sending it again replaces the verdict and restarts the 180 days. Returns `200`:
+
+```json
+{ "feedback": { "findingId": "category-high.9f2c4e1ab03d5c77.2026-11", "verdict": "dismiss" }, "feedbackCount": 2 }
+```
+
+- `dismiss` hides that finding. For `category-high`, `unusual-charge` and `recurring-price-up`, later findings about the same subject also need a bigger difference: 1.5 times the usual one after one dismissal, 2 times after two.
+- `useful` lists the subject first within its severity, lowers the difference needed to 0.8 times, and cancels earlier dismissals.
+- Feedback never hides a clue from `GET /api/insights`, a bill due within 2 days, or the forecast, and never changes a total.
+- Errors: `400 { "error": "findingId is not valid" }` or `400 { "error": "verdict must be 'useful' or 'dismiss'" }`. The server doesn't check that the finding exists right now.
+
+```sh
+curl -b jar.txt -X POST localhost:5000/api/insights/feedback -H 'Content-Type: application/json' -d '{"findingId":"category-high.9f2c4e1ab03d5c77.2026-11","verdict":"dismiss"}'
+```
+
+## DELETE /api/insights/feedback/:findingId
+
+Takes one answer back. Returns `200 { "feedbackCount": 1 }`, even if there was nothing to delete. A malformed id returns `400` as above.
+
+## DELETE /api/insights/feedback
+
+"Start fresh": deletes all of the user's answers. Returns `204`.
+
 ## Frontend notes
 
 Format cents as dollars:

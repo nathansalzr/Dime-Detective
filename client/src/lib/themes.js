@@ -5,7 +5,7 @@
 // picked in Settings, on the account too (US-10), so it follows the user to any browser.
 
 export const THEMES = [
-  { id: 'detective', label: 'Detective', mode: 'light' },
+  { id: 'detective', label: 'Detective', mode: 'dark' },
   { id: 'light-modern', label: 'Light Modern', mode: 'light' },
   { id: 'dark-modern', label: 'Dark Modern', mode: 'dark' },
   { id: 'monokai', label: 'Monokai', mode: 'dark' },
