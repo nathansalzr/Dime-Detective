@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import App from './App.jsx';
@@ -80,7 +80,7 @@ describe('logging in (US-3 AC2)', () => {
     await fillLogin('dana@example.com', 'correct horse');
 
     expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument();
-    expect(screen.getByText('Hi, Dana')).toBeInTheDocument();
+    expect(screen.getByText('Signed in as Dana')).toBeInTheDocument();
   });
 
   it('shows an error for a wrong password and stays on login', async () => {
@@ -122,7 +122,7 @@ describe('signing up (US-3 AC1)', () => {
     await fillSignup();
 
     expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument();
-    expect(screen.getByText('Hi, Sam')).toBeInTheDocument();
+    expect(screen.getByText('Signed in as Sam')).toBeInTheDocument();
   });
 
   it('shows the server message when the email is taken', async () => {
@@ -153,7 +153,7 @@ describe('when logged in', () => {
 
   it('stays logged in after a refresh (session restored from /auth/me)', async () => {
     renderAt('/dashboard');
-    expect(await screen.findByText('Hi, Dana')).toBeInTheDocument();
+    expect(await screen.findByText('Signed in as Dana')).toBeInTheDocument();
   });
 
   it('skips the login page', async () => {
@@ -164,7 +164,8 @@ describe('when logged in', () => {
   it('logs out and returns to the login page (US-3 AC3)', async () => {
     const fetchMock = fakeServer({ loggedIn: true });
     renderAt('/transactions');
-    await userEvent.click(await screen.findByRole('button', { name: 'Log out' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Menu' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Log out' }));
 
     expect(await screen.findByRole('button', { name: 'Log in' })).toBeInTheDocument();
     expect(calledWith(fetchMock, '/api/auth/logout')).toBe(true);
@@ -201,6 +202,83 @@ describe('when logged in', () => {
     // Reports & Charts is the dashboard itself (US-8) and Case Files is its panel (US-9)
     expect(screen.queryAllByText(/^Coming in Sprint/)).toHaveLength(0);
     expect(screen.getByRole('heading', { name: /Case Files/ })).toBeInTheDocument();
+  });
+
+  it('the header has a named tab for every page, marks the current one, and leaves the account to the menu', async () => {
+    renderAt('/transactions');
+    const header = await screen.findByRole('banner');
+    const tabs = within(within(header).getByRole('navigation', { name: 'Main' })).getAllByRole('link');
+    const current = () => tabs.filter((tab) => tab.getAttribute('aria-current') === 'page');
+
+    tabs.forEach((tab, i) => expect(tab).toHaveAccessibleName(['Dashboard', 'Transactions', 'Budgets', 'Savings Goals', 'Bills', 'Settings'][i]));
+    expect(tabs).toHaveLength(6);
+    expect(current()).toEqual([tabs[1]]);
+    expect(within(header).getByRole('link', { name: 'Dime Detective' })).toHaveAttribute('href', '/dashboard');
+    expect(within(header).getAllByRole('button').map((button) => button.textContent)).toEqual(['Menu']);
+
+    await userEvent.click(tabs[5]);
+    expect(await screen.findByRole('heading', { name: 'Settings', level: 1 })).toBeInTheDocument();
+    expect(current()).toEqual([tabs[5]]);
+  });
+
+  describe('the menu', () => {
+    const openMenu = async () => {
+      const button = await screen.findByRole('button', { name: 'Menu' });
+      await userEvent.click(button);
+      return { button, menu: screen.getByRole('dialog', { name: 'Menu' }) };
+    };
+
+    it('opens with every page, the motion setting and Log out, and closes back to its button', async () => {
+      renderAt('/transactions');
+      const { button, menu } = await openMenu();
+
+      expect(button).toHaveAttribute('aria-expanded', 'true');
+      expect(document.documentElement.dataset.menu).toBe('open');
+      expect(within(menu).getAllByRole('link').map((link) => link.textContent)).toEqual([
+        'Dashboard',
+        'Transactions',
+        'Budgets',
+        'Savings Goals',
+        'Bills',
+        'Settings',
+      ]);
+      expect(within(menu).getByRole('link', { name: 'Transactions' })).toHaveAttribute('aria-current', 'page');
+      expect(within(menu).getByRole('group', { name: 'Motion and 3D effects' })).toBeInTheDocument();
+      expect(within(menu).getByRole('button', { name: 'Log out' })).toBeInTheDocument();
+
+      await userEvent.click(within(menu).getByRole('button', { name: 'Close' }));
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(document.documentElement.dataset.menu).toBeUndefined();
+      expect(button).toHaveAttribute('aria-expanded', 'false');
+      expect(button).toHaveFocus();
+    });
+
+    it('closes when the browser closes it (Escape), and can be opened again', async () => {
+      renderAt('/transactions');
+      const { menu } = await openMenu();
+      act(() => menu.close());
+      expect(document.documentElement.dataset.menu).toBeUndefined();
+      await openMenu();
+    });
+
+    it('a link opens its page, closes the menu and moves the keyboard to the page', async () => {
+      renderAt('/transactions');
+      const { menu } = await openMenu();
+      await userEvent.click(within(menu).getByRole('link', { name: 'Budgets' }));
+
+      expect(await screen.findByRole('heading', { name: 'Budgets', level: 1 })).toBeInTheDocument();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(screen.getByRole('main')).toHaveFocus();
+    });
+
+    it('logging out from it leaves nothing open behind the login page', async () => {
+      renderAt('/transactions');
+      const { menu } = await openMenu();
+      await userEvent.click(within(menu).getByRole('button', { name: 'Log out' }));
+
+      expect(await screen.findByRole('button', { name: 'Log in' })).toBeInTheDocument();
+      expect(document.documentElement.dataset.menu).toBeUndefined();
+    });
   });
 
   it('shows the API status in the layout footer', async () => {

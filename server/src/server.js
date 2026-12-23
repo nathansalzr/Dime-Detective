@@ -1,5 +1,5 @@
 // Entry point: load env → connect to MongoDB → start listening.
-// Anything with side effects (DB, cron jobs, listen) starts here, not in app.js.
+// Anything with side effects (DB, listen) starts here, not in app.js.
 import MongoStore from 'connect-mongo';
 import { loadEnv } from './config/env.js';
 import { connectDB } from './config/db.js';

@@ -5,9 +5,13 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
 
@@ -20,3 +24,7 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+      # the 3D library stays out of the first page load, and small
+      - run: node client/scripts/check-chunks.js
+      # every kind of finding shows up on the demo data, on fixed dates
+      - run: node server/scripts/demo.js --check

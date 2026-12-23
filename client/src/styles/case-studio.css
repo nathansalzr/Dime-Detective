@@ -1,0 +1,234 @@
+/* ---------- Case Files Studio: forecast and findings ----------
+ * These sit inside the Case Files folder (.case-files in index.css), so they are sheets
+ * of paper like the clues above them. Text directly on the folder uses --color-text,
+ * because --color-muted is too faint there in the light themes. */
+.findings {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.findings > * {
+  margin: 0;
+}
+
+.findings__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+}
+
+.findings__heading {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.findings ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+/* the short list is as tight as the clues above it */
+.findings .case-list {
+  gap: var(--space-1);
+}
+
+/* loading, failed and "still learning" messages */
+.findings > .load-notice,
+.findings > .muted,
+.findings > .error-text,
+.findings__state {
+  padding: var(--space-3);
+  border-radius: var(--radius-sheet);
+  background: var(--color-surface);
+}
+
+.findings__state {
+  color: var(--color-muted);
+}
+
+/* sits on the folder itself, where the usual pale button outline disappears */
+.findings__reset,
+.findings__head .btn {
+  border-color: var(--color-field);
+}
+
+.findings__reset {
+  justify-self: end;
+}
+
+/* ---------- one sheet ---------- */
+.forecast,
+.finding {
+  padding: var(--space-3);
+  border-radius: var(--radius-sheet);
+  background: var(--color-surface);
+  box-shadow: 0 1px 2px var(--color-shadow);
+}
+
+.finding {
+  border-left: 4px solid var(--color-link);
+}
+
+.finding--low {
+  border-left-color: var(--color-field);
+}
+
+.forecast > *,
+.finding > * {
+  margin: 0;
+}
+
+.finding__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.finding__title {
+  margin: 0;
+  min-width: 0;
+  font-family: var(--font-display);
+  font-variant-numeric: lining-nums;
+  font-weight: 700;
+  font-size: 1.1rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.finding__confidence {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.85rem;
+}
+
+.finding__summary {
+  max-width: 70ch;
+  margin-top: var(--space-1);
+  overflow-wrap: anywhere;
+}
+
+.finding__related {
+  margin-top: var(--space-1);
+  color: var(--color-muted);
+  font-size: 0.9rem;
+}
+
+/* ---------- evidence: the figures behind a finding, ruled like a ledger ---------- */
+.finding__evidence {
+  margin-top: var(--space-2);
+}
+
+.finding__evidence summary {
+  width: fit-content;
+  padding: var(--space-1) 0;
+  color: var(--color-link);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.finding__evidence summary:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.finding__evidence dl {
+  max-width: 30rem;
+  margin: var(--space-2) 0;
+  border-top: 1px solid var(--color-border);
+  font-size: 0.9rem;
+}
+
+.finding__evidence dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 0.3rem 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.finding__evidence dt {
+  flex: none;
+  max-width: 60%;
+  color: var(--color-muted);
+}
+
+.finding__evidence dd {
+  min-width: 0;
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.finding__method {
+  max-width: 70ch;
+  margin: var(--space-2) 0 0;
+  color: var(--color-muted);
+  font-size: 0.9rem;
+}
+
+/* ---------- Useful, Dismiss, Undo ---------- */
+.finding__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.finding__actions .btn[aria-pressed='true'] {
+  border-color: var(--color-link);
+  background: var(--color-chip);
+  color: var(--color-text);
+}
+
+/* the check mark repeats the pressed state without color */
+.finding__actions .btn[aria-pressed='true']::before {
+  content: '✓';
+  content: '✓' / '';
+  margin-right: var(--space-1);
+}
+
+.finding .error-text {
+  margin-top: var(--space-2);
+}
+
+/* a dismissed finding shrinks to one quiet line with Undo */
+.finding--dismissed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  padding-block: var(--space-2);
+  border-left-color: var(--color-border);
+  color: var(--color-muted);
+  box-shadow: none;
+}
+
+.finding--dismissed > :first-child {
+  flex: 1 1 12rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.finding--dismissed .finding__title {
+  font-family: inherit;
+  font-weight: 400;
+  font-size: 1rem;
+}
+
+.finding--dismissed .finding__actions {
+  margin-top: 0;
+}

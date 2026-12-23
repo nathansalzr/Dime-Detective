@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import ProtectedRoute from '../components/ProtectedRoute.jsx';
@@ -154,7 +154,8 @@ describe('SettingsPage (US-10)', () => {
       fakeApi({ user: { ...dana, theme: 'solarized-light' } });
       await renderPage();
 
-      expect(document.documentElement.dataset.theme).toBe('solarized-light');
+      // applied by an effect, which can run just after the page appears
+      await waitFor(() => expect(document.documentElement.dataset.theme).toBe('solarized-light'));
       expect(screen.getByRole('button', { name: 'Solarized Light' })).toHaveAttribute('aria-pressed', 'true');
     });
   });

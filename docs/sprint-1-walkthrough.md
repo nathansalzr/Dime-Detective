@@ -1,5 +1,7 @@
 # Sprint 1 Walkthrough
 
+> **History.** This describes the first version, from October 2026. The placeholder login and the demo user are gone, the category box is now a menu, and the header was redesigned. For today's app see the [README](../README.md) and the [docs index](README.md).
+
 **Sprint goal:** a user can record a transaction in Dime Detective and immediately see it saved in their transaction list.
 **Version:** `v0.1-sprint1` · **Dates:** Oct 7 – 13, 2026 · **Stories:** US-1 (add a transaction), US-2 (view my transactions)
 
@@ -61,7 +63,7 @@
 
 ## Security decisions
 - Secrets (database URI, session secret) live only in `server/.env`, which git ignores. The repo only has a placeholder `.env.example`.
-- MongoDB Atlas only accepts connections from IP addresses on its Network Access list, and the connection string was shared with teammates privately, never in the group chat or the repo.
+- MongoDB Atlas only accepts connections from IP addresses on its Network Access list. The connection string is never in the repo.
 - Server-side validation and ignoring client-sent user IDs prevent users from writing bad data or acting as another user.
 - Dependencies are checked with `npm audit`, and known vulnerabilities are patched (patch management for third-party components).
 

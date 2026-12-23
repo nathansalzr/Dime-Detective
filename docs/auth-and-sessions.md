@@ -2,6 +2,8 @@
 
 **Stories:** US-3 (sign up, log in, log out) and US-4 (edit or delete a transaction) · **Owner:** Nathan Salazar · **Sprint:** 2 (`v0.2-sprint2`)
 
+> Written in Sprint 2 and kept current. Settings (name, theme, password change) came later: see the [Settings walkthrough](us10-walkthrough.md).
+
 ## The problem we're solving
 - HTTP has no memory: every request arrives on its own, and the server can't tell who sent it.
 - In Sprint 1 that didn't matter, because everything belonged to one hard-coded demo user. Real users need private data, so the server needs a safe way to know "this request is from Dana" without Dana sending her password on every click.
@@ -44,7 +46,7 @@ Browser ──cookie: dd.sid=<random id>──▶ Vite proxy (:5173) ──▶ E
 |---|---|
 | Passwords hashed with bcrypt, salted, 12 rounds | Stolen passwords if the database leaks (hashing vs. encryption: a hash can't be reversed) |
 | The same message, "Invalid email or password," for a wrong email or a wrong password, and both take the same time | User enumeration: an attacker can't learn which emails have accounts |
-| A brand-new session ID at every login | Session fixation: an ID planted before login is thrown away, not upgraded |
+| A brand-new session ID at every login, sign-up and password change | Session fixation: an ID planted before login is thrown away, not upgraded |
 | Cookie is `httpOnly`, `sameSite: lax`, and `secure` in production | Cookie theft through XSS, cross-site request forgery, sending the cookie over plain HTTP |
 | Only plain strings accepted for email and password | NoSQL injection, e.g. `{"$gt": ""}` in the email field |
 | The password hash is never sent to the browser | Leaking hashes through the API |
@@ -76,12 +78,12 @@ Browser ──cookie: dd.sid=<random id>──▶ Vite proxy (:5173) ──▶ E
 - **Edit and delete don't need a key:** saving the same edit twice gives the same result, and a second delete just returns 404.
 
 ## Testing
-- **Server: 82 automated tests** using a throwaway in-memory MongoDB, including:
+- **Server tests** use a throwaway in-memory MongoDB and include:
   - every US-3 and US-4 acceptance criterion
   - session fixation, fail-closed login, NoSQL injection attempts
   - two users never seeing or changing each other's data
   - three copies of the same add sent at once, with exactly one saved
-- **Client: 53 automated tests,** including:
+- **Client tests** include:
   - logged-out redirects, login and sign-up errors, refresh keeps you logged in, logout
   - inline edit, cancel, the delete confirmation
   - the add form reusing its `requestId` on a retry
@@ -92,8 +94,7 @@ Browser ──cookie: dd.sid=<random id>──▶ Vite proxy (:5173) ──▶ E
   - the layout at phone width
 
 ## Known limitations
-- **No login rate limiting.** The team removed it because it interfered with testing, so repeated password guesses aren't slowed down. Candidate for Sprint 3: a limiter that's switched off only in tests.
+- **No login rate limiting.** The team removed it because it interfered with testing, so repeated password guesses aren't slowed down. A limiter that's switched off only in tests is on the [roadmap](ROADMAP.md).
 - **No password reset or email verification** yet.
-- **Sprint 1's demo-user transactions** are still in the database under the old demo ID. No account can see them.
 - **If two tabs edit the same transaction,** the last save wins.
-- **`crypto.randomUUID()` only works on HTTPS or localhost.** That's fine for development and the demo, and the production deploy will use HTTPS.
+- **`crypto.randomUUID()` only works on HTTPS or localhost.** That's fine for development and the demo. A hosted version needs HTTPS.

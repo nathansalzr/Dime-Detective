@@ -3,7 +3,7 @@
 - All routes live under `/api`. In dev, Vite proxies `/api` to Express on `:5000`.
 - Call them through `api` in [`client/src/api/client.js`](../client/src/api/client.js). It throws `ApiError` with `.status` and `.message` on any non-2xx.
 - Auth uses a session cookie (`dd.sid`, `httpOnly`). The browser sends it automatically; the client never reads or stores it.
-- Every route except `/api/health` and `/api/auth/*` requires a logged-in user. The user always comes from the session, never from the request body or query.
+- Every route except `/api/health` (returns `{ "status": "ok" }`), sign-up, login and logout requires a logged-in user. The user always comes from the session, never from the request body or query.
 
 ## Errors
 
@@ -11,7 +11,7 @@ Always `{ "error": "message" }`. A 500 is always `Internal server error`.
 
 | Status | Meaning |
 |--------|---------|
-| `400` | Invalid input; the message names the field |
+| `400` | Invalid input; the message says what is wrong |
 | `401` | Not logged in (`{ "error": "Not logged in" }`), or wrong email/password on login |
 | `404` | Not found, including another user's data |
 | `409` | Conflict, e.g. the email already has an account |
@@ -26,7 +26,7 @@ A `user` in any response is always `{ "id", "name", "email", "theme" }`. `theme`
 |-------|-------|
 | `name` | required, max 50 chars |
 | `email` | valid email, max 254 chars, stored lowercase, unique |
-| `password` | 8 to 72 characters |
+| `password` | at least 8 characters, at most 72 bytes (72 plain letters; accented letters and emoji take more) |
 
 Creates the account and logs the user in. Returns `201 { "user": {...} }` and sets the session cookie. An email that already has an account returns `409 { "error": "An account with this email already exists" }`.
 
@@ -65,9 +65,9 @@ curl -b jar.txt -X PATCH localhost:5000/api/auth/me -H 'Content-Type: applicatio
 
 ### POST /api/auth/me/password
 
-Settings (US-10): change the password. Body `{ "currentPassword", "newPassword" }`; `newPassword` follows the sign-up rule (8 to 72 characters).
+Settings (US-10): change the password. Body `{ "currentPassword", "newPassword" }`; `newPassword` follows the sign-up rule.
 
-Returns `204`. The session gets a new id (like at login) and the user stays logged in. A wrong current password returns `400 { "error": "Current password is incorrect" }`: a `400`, not a `401`, because `401` means the session ended, and the client sends the user to the login page on a `401` from any route except login and sign-up. Logged out returns `401`.
+Returns `204`. The session gets a new id (like at login) and the user stays logged in. A missing current password returns `400 { "error": "Enter your current password" }`. A wrong one returns `400 { "error": "Current password is incorrect" }`: a `400`, not a `401`, because `401` means the session ended, and the client sends the user to the login page on a `401` from any route except login and sign-up. Logged out returns `401`.
 
 Known limitation: other browsers already logged in to the account stay logged in after a password change.
 
@@ -151,7 +151,7 @@ A budget in any response is:
 
 `spentCents` is never stored. It is the total of that month's `expense` transactions in the same category (capital letters ignored: "Food" and "food" count together). Income and other months are not counted.
 
-**Category decision (T19):** categories stay free text, not a fixed list. Budgets and transactions are matched by name ignoring capital letters, so "Food" and "food" count together and a user can have only one budget per category and month. Trade-off: a typo ("Fod") creates a separate category, so the budget shows $0 spent. Capital letters are only folded for plain English letters (A to Z): "Café" and "CAFÉ" would not be summed together. **Sprint 3 update:** the forms now pick a category from a menu (`GET /api/transactions/categories`) instead of free typing, so repeat entries reuse the same spelling; a brand-new category is still typed once. The server still accepts any name, so the API rules above are unchanged. `overLimit` is true only when spent is more than the limit, and `remainingCents` is negative then.
+**Category decision (T19):** categories stay free text, not a fixed list. Budgets and transactions are matched by name ignoring capital letters, so "Food" and "food" count together and a user can have only one budget per category and month. Trade-off: a typo ("Fod") creates a separate category, so the budget shows $0 spent. Capital letters are only folded for plain English letters (A to Z): an expense in "CAFÉ" is not counted by any budget, not even one named "CAFÉ". **Sprint 3 update:** the forms now pick a category from a menu (`GET /api/transactions/categories`) instead of free typing, so repeat entries reuse the same spelling; a brand-new category is still typed once. The server still accepts any name, so the API rules above are unchanged. `overLimit` is true only when spent is more than the limit, and `remainingCents` is negative then.
 
 ## GET /api/budgets
 
@@ -222,7 +222,7 @@ curl -b jar.txt -X POST localhost:5000/api/bills -H 'Content-Type: application/j
 
 ## PATCH /api/bills/:id
 
-Any subset of the POST fields, same rules. Returns `200 { "bill": {...} }`. Another user's bill, a deleted one, or a malformed id all return `404 { "error": "Bill not found" }`.
+Any subset of the POST fields, same rules. Returns `200 { "bill": {...} }`, unchanged if the body is empty. Another user's bill, a deleted one, or a malformed id all return `404 { "error": "Bill not found" }`.
 
 ## DELETE /api/bills/:id
 
@@ -246,8 +246,9 @@ All goal routes require login and only ever see the logged-in user's goals. A go
 
 ```json
 { "id": "abc123", "name": "Emergency fund", "targetCents": 100000, "deadline": "2027-06-01",
+  "createdAt": "2026-11-01T18:00:00.000Z",
   "savedCents": 25000, "remainingCents": 75000, "reached": false,
-  "entries": [{ "id": "t1", "type": "expense", "amountCents": 25000, "category": "Emergency fund", "date": "2026-11-02", "note": "" }] }
+  "entries": [{ "id": "t1", "type": "expense", "amountCents": 25000, "category": "Emergency fund", "date": "2026-11-02", "note": "", "createdAt": "2026-11-02T18:00:00.000Z" }] }
 ```
 
 `savedCents` is never stored. Like a budget's `spentCents`, it is computed from the user's transactions whose **category matches the goal's name** (capital letters ignored, all dates). An `expense` adds to the goal, an `income` takes money out, and the total never shows below 0. `entries` are those transactions, newest first. To change a goal's progress, add, edit or delete transactions with the transaction routes above.
@@ -348,6 +349,86 @@ The numbers come from the same code as the dashboard (`/api/reports/summary`), b
 ```sh
 curl -b jar.txt 'localhost:5000/api/insights?month=2026-11'
 ```
+
+## GET /api/insights/findings
+
+Case Files Studio. Optional `?month=YYYY-MM` (default: the current month, UTC). Compares the month with the user's own history and explains each result with evidence. `GET /api/insights` above is separate and unchanged. Returns `200`:
+
+```json
+{ "month": "2026-11", "asOf": "2026-11-18",
+  "history": { "state": "ready", "monthsUsed": 6, "monthsNeeded": 3 },
+  "forecast": {
+    "expectedCents": 102000, "lowCents": 98000, "highCents": 118000,
+    "title": "Where this month may end",
+    "summary": "Your past months would put November 2026 between $980.00 and $1,180.00, with $1,020.00 in the middle.",
+    "confidence": { "level": "medium", "basis": "Based on 6 months" },
+    "evidence": [{ "label": "Recorded so far", "value": "$600.00" }, { "label": "Usually still to come", "value": "$340.00" },
+                 { "label": "Bills still due", "value": "$80.00" }, { "label": "Usual month", "value": "$910.00" }],
+    "method": "What is recorded, plus bills still due, plus what your past months usually still had to come. The real total can fall outside this range." },
+  "findings": [{
+    "id": "unusual-charge.9f2c4e1ab03d5c77.6920f0c2a1b2c3d4e5f60718", "kind": "unusual-charge", "severity": "medium",
+    "title": "Unusually large Food charge",
+    "summary": "$120.00 on Nov 12, 2026 is well above your typical Food charge of $20.00.",
+    "confidence": { "level": "medium", "basis": "Based on 24 earlier charges" },
+    "evidence": [{ "label": "Date", "value": "Nov 12, 2026" }, { "label": "Amount", "value": "$120.00" }, { "label": "Typical charge", "value": "$20.00" },
+                 { "label": "Largest earlier charge", "value": "$31.00" }, { "label": "Charges compared", "value": "24" }],
+    "method": "Flagged because it reached $70.00 and is larger than every earlier charge in this category.",
+    "dismissible": true, "feedback": null, "relatedClue": null }],
+  "feedbackCount": 1 }
+```
+
+| `kind` | Severity | Flags when |
+|---|---|---|
+| `bill-upcoming` | medium at 2 days or less, else low | a bill is due within 7 days (2 for a weekly bill), counted from today whatever `month` is |
+| `possible-duplicate` | medium | the same date, amount, category and note is recorded more than once, at $10.00 or more ($50.00 without a note), and no earlier day has a repeat like it (repeats that were refunded or paid a bill don't count) |
+| `unusual-charge` | medium | a charge is far above the typical one in its category (at least $50 more) and larger than all of the 8 or more before it |
+| `category-high` | medium | a category is well above its typical month (at least $25 more), refunds left out |
+| `recurring-price-up` | low | a steady recurring charge went up by at least 5% and $1 |
+| `recurring-untracked` | low | a steady weekly, biweekly or monthly charge has no matching bill |
+
+- At most 2 `unusual-charge`, 2 `possible-duplicate`, 3 `category-high` and 3 recurring findings (both kinds together) are returned.
+- `history.state` is `none` (no transactions in the 12 months before `month` or in it), `learning` (fewer than 3 full months) or `ready`. A full month has at least 3 transactions, not counting goal money.
+- `forecast` is `null` for any month but the current one, on the last day of the month, with fewer than 3 full months, when nothing is still to come (`lowCents` would equal `highCents`), and whenever the data is unclear.
+- A bill payment typed by hand counts toward one due date that month. It can be late by any number of days, or early by up to 3 (weekly), 7 (biweekly) or 14 (monthly). If its note is the bill's name the amount can differ, and payments add up until they reach half the bill. If only its category matches, the category must usually have 3 charges a month or fewer, and the amount must be within 10% (at least $1).
+- `confidence.level` is `certain`, `high`, `medium` or `low`. The forecast is never `high`. `severity` is never `high`; that belongs to the four rules.
+- `dismissible` is `false` for a bill due within 2 days. `feedback` is `"useful"` or `null`. `feedbackCount` is how many answers of both kinds the user has stored.
+- `relatedClue` is `"spending-jump"` when the finding is about the same category as that rule, otherwise `null`.
+- Category totals use the dashboard's rules, so they match `/api/reports/summary`. At most 5,000 transactions are read; past that, the oldest month loaded is left out.
+- A malformed month returns `400 { "error": "month must be YYYY-MM" }`; logged out returns `401`.
+
+```sh
+curl -b jar.txt 'localhost:5000/api/insights/findings?month=2026-11'
+```
+
+## POST /api/insights/feedback
+
+| Field | Rules |
+|-------|-------|
+| `findingId` | the `id` of a finding |
+| `verdict` | `useful` or `dismiss` |
+
+Saves the answer for 180 days. Sending it again replaces the verdict and restarts the 180 days. Returns `200`:
+
+```json
+{ "feedback": { "findingId": "category-high.9f2c4e1ab03d5c77.2026-11", "verdict": "dismiss" }, "feedbackCount": 2 }
+```
+
+- `dismiss` hides that finding. For `category-high`, `unusual-charge` and `recurring-price-up`, later findings about the same subject also need a bigger difference: 1.5 times the usual one after one dismissal, 2 times after two.
+- `useful` lists the subject first within its severity, lowers the difference needed to 0.8 times, and cancels earlier dismissals.
+- Feedback never hides a clue from `GET /api/insights`, a bill due within 2 days, or the forecast, and never changes a total.
+- Errors: `400 { "error": "findingId is not valid" }` or `400 { "error": "verdict must be 'useful' or 'dismiss'" }`. The server doesn't check that the finding exists right now.
+
+```sh
+curl -b jar.txt -X POST localhost:5000/api/insights/feedback -H 'Content-Type: application/json' -d '{"findingId":"category-high.9f2c4e1ab03d5c77.2026-11","verdict":"dismiss"}'
+```
+
+## DELETE /api/insights/feedback/:findingId
+
+Takes one answer back. Returns `200 { "feedbackCount": 1 }`, even if there was nothing to delete. A malformed id returns `400` as above.
+
+## DELETE /api/insights/feedback
+
+"Start fresh": deletes all of the user's answers. Returns `204`.
 
 ## Frontend notes
 

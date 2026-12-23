@@ -1,0 +1,758 @@
+/* ---------- depth and movement ----------
+ * The app in layers: the header and menu, the 3D dime, the login page's blinds, and panels
+ * that arrive from further back. Everything that moves is under [data-motion='on'], the
+ * app's Motion setting (lib/motion.js). Without it, the same layers simply stand still.
+ *
+ * Two rules: amounts are still once they have arrived, and nothing loops. */
+
+html {
+  /* the menu hides the scrollbar; this keeps its room, so the page doesn't shift */
+  scrollbar-gutter: stable;
+}
+
+html[data-menu='open'] {
+  overflow: hidden;
+}
+
+/* The room the page turns in, seen when the menu is open. */
+.stage {
+  overflow-x: clip;
+  background: color-mix(in srgb, var(--color-bg) 55%, #000);
+}
+
+.app {
+  position: relative;
+  background: var(--color-bg);
+}
+
+/* Keeps the light below behind the page. With motion on, preserve-3d does that; isolation would
+   flatten the layers. */
+[data-motion='off'] .app {
+  isolation: isolate;
+}
+
+/* Light from the street through blinds, across the wall behind the page title. */
+.app::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  right: 0;
+  width: min(46rem, 90%);
+  height: 24rem;
+  background: repeating-linear-gradient(to bottom, var(--color-primary) 0 0.8rem, transparent 1.1rem 2rem);
+  opacity: var(--stripes, 0.13);
+  transform: skewY(-9deg);
+  transform-origin: right top;
+  mask-image: radial-gradient(closest-side at 62% 45%, #000, transparent);
+  pointer-events: none;
+}
+
+.app-main:focus {
+  outline: none;
+}
+
+/* ---------- the menu's button, in the header (header.css) and as Close in the menu ---------- */
+.menu-button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 3.75rem;
+  padding: 0 1.4rem;
+  border: 0;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.menu-button:hover {
+  background: var(--color-primary-hover);
+}
+
+.menu-button:focus-visible {
+  outline: 3px solid var(--color-on-primary);
+  outline-offset: -6px;
+}
+
+.menu-button__bars,
+.menu-button__bars::before,
+.menu-button__bars::after {
+  display: block;
+  width: 1.5rem;
+  height: 3px;
+  background: currentColor;
+}
+
+.menu-button__bars {
+  position: relative;
+}
+
+.menu-button__bars::before,
+.menu-button__bars::after {
+  content: '';
+  position: absolute;
+  top: -7px;
+}
+
+.menu-button__bars::after {
+  top: 7px;
+}
+
+.menu-button--close .menu-button__bars {
+  background: transparent;
+}
+
+.menu-button--close .menu-button__bars::before {
+  top: 0;
+  transform: rotate(45deg);
+}
+
+.menu-button--close .menu-button__bars::after {
+  top: 0;
+  transform: rotate(-45deg);
+}
+
+/* ---------- menu ---------- */
+.menu {
+  width: min(25rem, 88vw);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0 0 0 auto;
+  padding: 0;
+  border: 0;
+  overflow: hidden auto;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  /* Not quite 1 on purpose. Chromium skips drawing what a solid panel covers, and gets that
+     wrong for the turned page: panels beside the menu were cut off. */
+  opacity: 0.999;
+}
+
+.menu::backdrop {
+  background: #000;
+  opacity: 0.55;
+}
+
+.menu__panel {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: 0 0 var(--space-4);
+}
+
+.menu__panel > :not(.menu-button) {
+  margin-inline: var(--space-4);
+}
+
+.menu .menu-button {
+  align-self: flex-end;
+}
+
+.menu :focus-visible {
+  outline-color: var(--color-on-primary);
+}
+
+.menu__links {
+  display: grid;
+}
+
+.menu__links a {
+  padding: 0.3rem 0;
+  color: inherit;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 5.4vh, 2.9rem);
+  font-stretch: 75%;
+  font-weight: 700;
+  line-height: 1.05;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.menu__links a:hover,
+.menu__links a.active {
+  text-decoration: underline;
+  text-decoration-thickness: 4px;
+  text-underline-offset: 0.14em;
+}
+
+.menu__account {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: auto;
+}
+
+.menu__account > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menu .btn--ghost,
+.menu .btn--ghost:hover:not(:disabled) {
+  flex: none;
+  border-color: currentColor;
+  color: inherit;
+}
+
+.menu .btn--ghost:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+/* ---------- Motion setting ---------- */
+.motion-options {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.settings .motion-options {
+  margin-top: var(--space-4);
+}
+
+.motion-options legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+  font-weight: 600;
+}
+
+.motion-options__choices {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  border: 1px solid;
+  border-radius: var(--radius-control);
+}
+
+.motion-options__choice {
+  position: relative;
+  cursor: pointer;
+}
+
+.motion-options__choice + .motion-options__choice {
+  border-left: 1px solid;
+}
+
+.motion-options__choice input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.motion-options__choice span {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  min-height: 2.5rem;
+  padding: 0 var(--space-3);
+  font-weight: 600;
+}
+
+/* the chosen one is filled with the text color, which reads on the panel and on cards */
+.motion-options__choice input:checked + span {
+  background: var(--color-text);
+  color: var(--color-surface);
+}
+
+.menu .motion-options__choice input:checked + span {
+  background: var(--color-on-primary);
+  color: var(--color-primary);
+}
+
+.motion-options__choice input:focus-visible + span {
+  outline: 3px solid var(--color-link);
+  outline-offset: 3px;
+}
+
+.menu .motion-options__choice input:focus-visible + span {
+  outline-color: var(--color-on-primary);
+}
+
+/* high-contrast mode drops backgrounds, so the chosen one is marked in its colors */
+@media (forced-colors: active) {
+  .motion-options__choice input:checked + span {
+    forced-color-adjust: none;
+    background: Highlight !important;
+    color: HighlightText !important;
+  }
+}
+
+.motion-options__note {
+  margin: var(--space-2) 0 0;
+  font-size: 0.9rem;
+}
+
+/* ---------- surfaces ---------- */
+.card,
+.stat-grid {
+  border-color: color-mix(in srgb, var(--color-border) 60%, transparent);
+  box-shadow: 0 2px 4px var(--color-shadow), 0 28px 48px -28px var(--color-shadow);
+}
+
+.case-files {
+  border-color: var(--color-folder-edge);
+}
+
+.stat__value {
+  font-family: var(--font-display);
+  font-stretch: 85%;
+}
+
+.page-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+@media (min-width: 52rem) {
+  .stat__value {
+    font-size: 2rem;
+  }
+
+  .stat:nth-child(4) .stat__value {
+    font-size: 3rem;
+  }
+}
+
+/* ---------- the 3D dime ----------
+ * Eight rims between two faces make the thickness. Its colors are the metal's, in every theme. */
+.coin {
+  --size: 6.5rem;
+  --thick: 0.7rem;
+  flex: none;
+  display: block;
+  width: var(--size);
+  height: var(--size);
+  transform: perspective(700px) rotateX(calc(14deg - var(--py, 0) * 14deg)) rotateY(calc(-30deg + var(--px, 0) * 24deg));
+  transform-style: preserve-3d;
+}
+
+.coin__body,
+.coin__rim,
+.coin__face {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.coin__body {
+  transform-style: preserve-3d;
+}
+
+.coin__rim {
+  border-radius: 50%;
+  background: repeating-conic-gradient(#5f6876 0 2deg, #aab3c0 2deg 4deg);
+  transform: translateZ(calc(var(--thick) * (var(--rim) / 7 - 0.5)));
+}
+
+.coin__face {
+  backface-visibility: hidden;
+}
+
+.coin__face--front {
+  transform: translateZ(calc(var(--thick) / 2 + 0.5px));
+}
+
+.coin__face--back {
+  transform: rotateY(180deg) translateZ(calc(var(--thick) / 2 + 0.5px));
+}
+
+.coin__field {
+  fill: #c3cad5;
+}
+
+.coin__edge {
+  fill: none;
+  stroke: #eef2f7;
+  stroke-width: 3;
+}
+
+.coin__beads {
+  fill: none;
+  stroke: #7d8797;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-dasharray: 0 5.21;
+}
+
+.coin__relief {
+  fill: none;
+  stroke: #3f4857;
+  stroke-width: 4;
+  stroke-linecap: round;
+  filter: drop-shadow(0.8px 1.2px 0 #f7f9fc);
+}
+
+.coin__value {
+  fill: #3f4857;
+  font: 700 30px var(--font-display);
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.coin__handle {
+  stroke-width: 9;
+}
+
+.page-hero .coin {
+  margin-right: var(--space-4);
+}
+
+/* ---------- login and sign-up ---------- */
+.login-scene {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 25rem);
+  align-items: center;
+  gap: var(--space-5);
+  width: 100%;
+  max-width: 72rem;
+  margin-inline: auto;
+}
+
+.login-hero .coin {
+  --size: clamp(8rem, 17vw, 14rem);
+  --thick: 1.5rem;
+  margin: 0 0 var(--space-5) var(--space-3);
+}
+
+.login-hero__title {
+  margin-bottom: var(--space-3);
+  font-size: clamp(3.25rem, 9.5vw, 8rem);
+  line-height: 0.84;
+}
+
+.login-hero p {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+/* The street light, and the blinds in front of it: closed slats are the wall's color, and
+   tipped open they are only thin lines. */
+.blinds {
+  position: absolute;
+  z-index: -1;
+  inset: 0 -6%;
+  display: grid;
+  background: radial-gradient(circle at 34% 42%, color-mix(in srgb, var(--color-primary) 40%, var(--color-bg)), var(--color-bg) 68%);
+}
+
+.blinds__slat {
+  background: linear-gradient(color-mix(in srgb, var(--color-bg) 84%, var(--color-text)), var(--color-bg) 30%);
+  transform: perspective(900px) rotateX(66deg);
+}
+
+@media (max-width: 52rem) {
+  .login-page {
+    padding-block: var(--space-4);
+  }
+
+  .login-scene {
+    grid-template-columns: minmax(0, 25rem);
+    justify-content: center;
+    gap: var(--space-4);
+  }
+
+  .login-hero .coin {
+    --size: 5.5rem;
+    --thick: 0.7rem;
+    margin-bottom: var(--space-4);
+  }
+
+  .page-hero .coin {
+    --size: 4.25rem;
+    --thick: 0.5rem;
+    margin-right: var(--space-2);
+  }
+}
+
+/* ========== movement ========== */
+[data-motion='on'] {
+  --glide: cubic-bezier(0.2, 0.75, 0.2, 1);
+
+  /* ---------- the menu: the page swings back like a door, the panel comes in ---------- */
+  .stage {
+    perspective: 1500px;
+    perspective-origin: 70% var(--view-y, 50vh);
+  }
+
+  .app,
+  .app-main,
+  .page {
+    transform-style: preserve-3d;
+  }
+
+  .app {
+    transform-origin: 0 var(--view-y, 50vh);
+    transition: transform 0.6s var(--glide);
+  }
+
+  &[data-menu='open'] .app {
+    transform: translate3d(-3rem, 0, -8rem) rotateY(17deg);
+  }
+
+  /* the layers come apart: the title furthest forward, then the panels */
+  .page > * {
+    transition: transform 0.6s var(--glide);
+  }
+
+  &[data-menu='open'] .page > * {
+    transform: translateZ(45px);
+  }
+
+  &[data-menu='open'] .page > :first-child {
+    transform: translateZ(130px);
+  }
+
+  .menu {
+    transform: perspective(1400px) translateX(100%) rotateY(-50deg);
+    transform-origin: right center;
+    transition:
+      transform 0.55s var(--glide),
+      display 0.55s allow-discrete,
+      overlay 0.55s allow-discrete;
+  }
+
+  .menu[open] {
+    transform: perspective(1400px);
+  }
+
+  @starting-style {
+    .menu[open] {
+      transform: perspective(1400px) translateX(100%) rotateY(-50deg);
+    }
+  }
+
+  .menu::backdrop {
+    opacity: 0;
+    transition:
+      opacity 0.5s,
+      display 0.55s allow-discrete,
+      overlay 0.55s allow-discrete;
+  }
+
+  .menu[open]::backdrop {
+    opacity: 0.55;
+  }
+
+  @starting-style {
+    .menu[open]::backdrop {
+      opacity: 0;
+    }
+  }
+
+  .menu[open] .menu__links a {
+    transform-origin: right center;
+    animation: link-in 0.5s var(--glide) calc(0.16s + var(--i) * 0.045s) backwards;
+  }
+
+  .menu[open] .menu-button__bars {
+    animation: bars-flip 0.5s var(--glide) 0.15s backwards;
+  }
+
+  .menu__links a {
+    transition: translate 0.2s;
+  }
+
+  .menu__links a:hover {
+    translate: 0.5rem 0;
+  }
+
+  .menu-button__bars {
+    transition: transform 0.3s;
+  }
+
+  .menu-button:hover .menu-button__bars {
+    transform: rotateY(180deg);
+  }
+
+  /* ---------- a page arriving: the title from the front, the panels up from the back ---------- */
+  .page > * {
+    animation: panel-in 0.65s var(--glide) backwards;
+  }
+
+  .page > :nth-child(2) {
+    animation-delay: 0.07s;
+  }
+
+  .page > :nth-child(3) {
+    animation-delay: 0.14s;
+  }
+
+  .page > :nth-child(n + 4) {
+    animation-delay: 0.21s;
+  }
+
+  .page > :first-child {
+    animation-name: title-in;
+    transform-origin: left center;
+  }
+
+  /* only what it turns into arrives */
+  .page > .overview-loading {
+    animation: none;
+  }
+
+  /* ---------- the Case Files folder ---------- */
+  .case-files::after {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    inset: -1px;
+    border: 1px solid var(--color-folder-edge);
+    border-radius: 0 var(--radius) var(--radius) var(--radius);
+    background: color-mix(in srgb, var(--color-folder) 82%, var(--color-folder-edge));
+    transform-origin: center bottom;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .case-files--open::after {
+    animation: cover-open 0.95s cubic-bezier(0.5, 0, 0.3, 1) 0.3s backwards;
+  }
+
+  .finding,
+  .forecast {
+    transform-origin: center top;
+    animation: unfold 0.4s var(--glide) backwards;
+  }
+
+  .findings li:nth-child(2) > *,
+  .findings li:nth-child(2) {
+    animation-delay: 0.05s;
+  }
+
+  /* ---------- the dime ---------- */
+  .coin {
+    transition: transform 0.25s ease-out;
+  }
+
+  .coin__body {
+    animation: coin-toss 1.3s cubic-bezier(0.2, 0.7, 0.25, 1) backwards;
+  }
+
+  .login-hero .coin__body {
+    animation-duration: 1.9s;
+  }
+
+  /* ---------- cards that lean toward the mouse; none of them hold amounts ---------- */
+  .feature-card--active {
+    transform: perspective(800px) rotateX(calc(var(--py, 0) * -9deg)) rotateY(calc(var(--px, 0) * 11deg));
+    transform-style: preserve-3d;
+    transition:
+      transform 0.2s ease-out,
+      border-color 0.12s ease;
+  }
+
+  .feature-card--active > * {
+    transition: transform 0.25s ease-out;
+  }
+
+  .feature-card--active:hover > * {
+    transform: translateZ(22px);
+  }
+
+  .feature-card--active:hover .feature-card__icon {
+    transform: translateZ(58px);
+  }
+
+  /* ---------- login ---------- */
+  .blinds__slat {
+    animation: slat-open 1.1s cubic-bezier(0.6, 0, 0.2, 1) calc(0.25s + var(--i) * 0.03s) backwards;
+  }
+
+  .login-hero__title,
+  .login-hero p {
+    animation: title-in 0.9s var(--glide) 0.35s backwards;
+  }
+
+  .login-card {
+    animation: card-swing 1s var(--glide) 0.45s backwards;
+    transform-origin: right center;
+  }
+}
+
+@keyframes link-in {
+  from {
+    opacity: 0;
+    transform: perspective(700px) translateX(5rem) rotateY(-55deg);
+  }
+}
+
+@keyframes bars-flip {
+  from {
+    transform: rotateY(-180deg);
+  }
+}
+
+@keyframes title-in {
+  from {
+    opacity: 0;
+    transform: perspective(900px) translateZ(120px);
+  }
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: perspective(1300px) translate3d(0, 5rem, -260px) rotateX(-22deg);
+  }
+}
+
+@keyframes card-swing {
+  from {
+    opacity: 0;
+    transform: perspective(1300px) translate3d(6rem, 0, -160px) rotateY(-48deg);
+  }
+}
+
+@keyframes unfold {
+  from {
+    opacity: 0;
+    transform: perspective(1000px) rotateX(-50deg);
+  }
+}
+
+@keyframes cover-open {
+  0% {
+    visibility: visible;
+    transform: perspective(1500px) rotateX(0deg);
+    opacity: 1;
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    visibility: visible;
+    transform: perspective(1500px) rotateX(-96deg);
+    opacity: 0;
+  }
+}
+
+@keyframes coin-toss {
+  from {
+    transform: translateY(-9rem) scale(0.6) rotateX(-1080deg) rotateY(90deg);
+  }
+  60% {
+    transform: translateY(0) scale(1.08) rotateX(-120deg) rotateY(20deg);
+  }
+}
+
+@keyframes slat-open {
+  from {
+    transform: perspective(900px) rotateX(0deg);
+  }
+}

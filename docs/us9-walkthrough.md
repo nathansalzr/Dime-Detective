@@ -3,6 +3,8 @@
 What we built for US-9 ("Case Files" spending insights, Sprint 3), which files belong to which part, what each piece does, and why.
 This is the feature that makes Dime Detective a *detective*: instead of only showing numbers, the dashboard points out what deserves a closer look and explains why.
 
+> **Added since then:** below these four clues the panel now shows findings from the user's own history and a forecast. See [Case Files: findings and forecast](case-files-studio-walkthrough.md). The four rules and their route are unchanged. The empty text is now "No open cases from the four checks."
+
 ## What it does
 
 - A **Case Files** panel on the dashboard lists **clues** for this month, most serious first. Each clue has a title, a severity written as a word (High / Medium), and a **reason** with the actual numbers (AC2).
@@ -15,7 +17,7 @@ This is the feature that makes Dime Detective a *detective*: instead of only sho
 | Spending more than you earn | Medium | "You spent $250.00 more than you earned in November 2026 ($1,250.00 spent, $1,000.00 earned)." |
 | Biggest spending jump | Medium | "Food spending jumped from $100.00 last month to $250.00 (+150%)." |
 
-- Nothing to flag shows **"No open cases. Nothing unusual this month."** instead of an empty box or an error (AC4).
+- Nothing to flag shows **"No open cases from the four checks."** instead of an empty box or an error (AC4).
 - Like the other dashboard parts, the panel loads on its own, shows "Still loading…" when slow, and has **Try again** if it fails (the T38 pattern).
 
 ```
@@ -81,11 +83,8 @@ Dashboard ── GET /api/insights?month=2026-11 ──► requireAuth
 - **API tests (`insights.test.js`, 7):** a month that triggers all four rules (order high → medium, each clue's shape and text); a new account gets `[]`; the comparison crosses a year boundary (December → January); another user's data is never used; bad month 400; default month; 401 logged out.
 - **Panel tests (`CaseFilesPanel.test.jsx`, 4):** clues with titles and severity words; each reason shown; "No open cases" without an error; failure message and Try again.
 
-Full suite: 197 server + 98 client tests pass; lint and build clean.
-
 **Not covered:** the panel's look across themes and at phone width (checked by hand). The rules are tested on seeded data, not on months of real use, so the $50 / 50% thresholds may need tuning.
 
 ## What's next
 
-- More rules from the roadmap: a goal nearly done, a stalled goal, "subscription creep" (many small recurring charges), an unusual one-off expense. Each is one new file plus its tests.
-- Seed a demo account that triggers several clues for the class demo (roadmap Phase 10).
+- Two more rules: a goal that is nearly done and a goal that has stalled. Each is one new file plus its tests.

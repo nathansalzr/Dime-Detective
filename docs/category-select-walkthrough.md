@@ -71,13 +71,10 @@ Form opens
 
 Code-review follow-ups: most-used spelling wins; "Café"/"CAFÉ" are one entry; a "Café fund" goal is left out in any capitals; the client and server starter lists match; while editing, the original category survives switching away and back, and isn't shown twice in other capitals.
 
-Full suite: 157 server + 88 client tests pass; lint and build clean.
-
-**What this doesn't prevent:** a typo the **first** time a new category is typed. After that, the menu offers the typo too, so it can be fixed by editing the transaction. The menu now ignores capitals in any alphabet, but the Sprint 2 Budgets code still folds A to Z only, so "Café" and "CAFÉ" share one menu entry while a budget would still treat them separately.
+**What this doesn't prevent:** a typo the **first** time a new category is typed. After that, the menu offers the typo too, so it can be fixed by editing the transaction. The menu now ignores capitals in any alphabet, but the Sprint 2 Budgets code still folds A to Z only, so "Café" and "CAFÉ" share one menu entry, but an expense saved as "CAFÉ" is counted by no budget.
 
 **Known limitation (accepted):** each form loads the menu once when it opens. A new category created while *editing* a row doesn't appear in the *add* form's menu until the page is reloaded or the next transaction is added. Typing it again in the add form still works.
 
 ## What's next
 
-- Roman reviews the Budgets form change (his page).
 - Possible follow-up: rename or merge a category everywhere at once (fixes an old typo in one step).

@@ -1,0 +1,189 @@
+/*
+ * The two dashboard charts (ChartFrame.jsx). The 3D canvas lies over the flat chart and
+ * takes no space, so nothing moves when it appears. The flat bars are styled in index.css.
+ */
+.chart-frame__stage {
+  position: relative;
+}
+
+.chart-frame__canvas {
+  position: absolute;
+  pointer-events: none;
+}
+
+.chart-frame__canvas canvas {
+  display: block;
+}
+
+/* In 3D only the bars go. Their labels and amounts stay, and they still set every size. */
+.chart-frame--3d .hbar__fill,
+.chart-frame--3d .vbar {
+  visibility: hidden;
+}
+
+/* With motion, the bars grow in once. The flat ones hold back so they don't flash first, but
+   for no more than 3 seconds, in case 3D takes long to arrive. */
+[data-motion='on'] .chart-frame--waiting .hbar__fill,
+[data-motion='on'] .chart-frame--waiting .vbar {
+  animation: wait-for-3d 3s step-end;
+}
+
+@keyframes wait-for-3d {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The 3D chart draws its own base; the flat ones would show as a second line behind it. */
+.chart-frame--3d .hbar__track {
+  background: transparent;
+}
+
+.chart-frame--3d .vbar-group__bars {
+  border-bottom-color: transparent;
+}
+
+/* ---------- an even pair: the panels are equally tall, and each chart fills its own ---------- */
+.chart-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.chart-card > .chart-frame,
+.chart-card > .trend,
+.trend > .chart-frame,
+.chart-card .chart-frame__stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.chart-card .hbar-chart {
+  flex: 1;
+  grid-auto-rows: minmax(2.75rem, 1fr);
+  row-gap: 0;
+  margin-top: var(--space-2); /* the base reaches up a little */
+}
+
+.chart-card .hbar__value {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.hbar__share {
+  color: var(--color-muted);
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+
+/* ---------- six months ---------- */
+.trend {
+  position: relative;
+  container-type: inline-size;
+}
+
+.trend .chart-legend {
+  margin: 0 0 var(--space-3);
+}
+
+.trend .vbar-chart {
+  flex: 1;
+  gap: var(--space-1);
+  align-items: stretch;
+}
+
+/* the bars take whatever height is left */
+.trend .vbar-group {
+  grid-template-rows: minmax(15rem, 1fr);
+}
+
+.trend .vbar-group__bars {
+  height: auto;
+  gap: 5px;
+}
+
+.vbar-group__label {
+  margin-top: var(--space-1);
+  font-weight: 600;
+}
+
+/* the month you are in */
+.vbar-group:last-child .vbar-group__label {
+  color: var(--color-text);
+}
+
+.vbar-group__amounts {
+  display: grid;
+  justify-items: center;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+}
+
+.vbar-group__income {
+  color: var(--color-income);
+}
+
+.vbar-group__expense {
+  color: var(--color-expense);
+}
+
+/* The amounts show once: under the months where they fit, otherwise in the table. */
+.trend:not(.trend--table) .trend__table {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.trend--table .vbar-group__amounts {
+  display: none;
+}
+
+@container (max-width: 25rem) {
+  .vbar-group__amounts {
+    display: none;
+  }
+
+  .trend .vbar-group {
+    grid-template-rows: minmax(11rem, 1fr);
+  }
+
+  .trend:not(.trend--table) .trend__table,
+  .trend__table {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+}
+
+/* exact amounts, where they don't fit under the months */
+.trend-table {
+  width: 100%;
+  margin-top: var(--space-3);
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.trend-table th,
+.trend-table td {
+  padding: var(--space-1) 0 var(--space-1) var(--space-2);
+  border-top: 1px solid var(--color-border);
+  text-align: right;
+  font-weight: 400;
+}
+
+.trend-table thead th {
+  border-top: 0;
+  color: var(--color-muted);
+}
+
+.trend-table th:first-child {
+  padding-left: 0;
+  text-align: left;
+}
