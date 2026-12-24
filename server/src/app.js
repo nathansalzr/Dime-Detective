@@ -18,7 +18,6 @@ import { printEmail } from './services/email.js';
 //                 so the demo and the tests never contact another service
 //   sendEmail({ to, subject, text })  without it, emails are printed in the terminal
 //   siteUrl       the start of every link in an email
-//   inviteCode    needed to sign up; without it, anyone can
 //   clientDir     the built client to serve; without it, only the API answers
 export function createApp({
   sessionSecret,
@@ -29,19 +28,18 @@ export function createApp({
   isLeakedPassword,
   sendEmail,
   siteUrl = 'http://localhost:5173',
-  inviteCode,
   contactEmail,
   clientDir,
 } = {}) {
   // A hosted site must not start without these by accident.
   if (production && !sessionStore?.endAll) throw new Error('In production, sessionStore must come from createSessionStore()');
-  for (const [name, value] of Object.entries({ isLeakedPassword, sendEmail, inviteCode, contactEmail })) {
+  for (const [name, value] of Object.entries({ isLeakedPassword, sendEmail, contactEmail })) {
     if (production && !value) throw new Error(`In production, ${name} is required`);
   }
 
   const app = express();
   // read by controllers/auth.js and routes/index.js
-  Object.assign(app.locals, { limits, isLeakedPassword, sendEmail: sendEmail ?? printEmail, siteUrl, inviteCode, contactEmail });
+  Object.assign(app.locals, { limits, isLeakedPassword, sendEmail: sendEmail ?? printEmail, siteUrl, contactEmail });
 
   // The host ends HTTPS and passes requests on as plain HTTP. This believes its
   // X-Forwarded-Proto, without which the Secure login cookie would never be sent.
