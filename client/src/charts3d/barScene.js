@@ -1,4 +1,5 @@
-// The 3D bars, and the only file that imports three (so three stays in the lazy chunk).
+// The 3D bars. Only this file and guide3d/ import three, both behind import() (so three stays in
+// the lazy chunk).
 //
 // Honest by construction (docs/case-files-studio-plan.md, 6.2): one world unit is one CSS
 // pixel, and every front face lies flat towards you on the plane z = 0, exactly where the

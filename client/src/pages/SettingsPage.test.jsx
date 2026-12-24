@@ -43,6 +43,7 @@ async function renderPage() {
           <Route element={<ProtectedRoute />}>
             <Route path="/settings" element={<SettingsPage />} />
           </Route>
+          <Route path="/welcome" element={<h1>Setup</h1>} />
           <Route path="/login" element={<h1>Log in</h1>} />
           <Route path="/account-deleted" element={<h1>Account deleted</h1>} />
         </Routes>
@@ -269,6 +270,28 @@ describe('SettingsPage (US-10)', () => {
       await act(user);
 
       expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument();
+    });
+  });
+
+  describe('Setup and tour', () => {
+    const section = () => within(screen.getByRole('region', { name: 'Setup and tour' }));
+
+    it('says that nothing is removed, and starts the tour', async () => {
+      const fetchMock = fakeApi();
+      await renderPage();
+      expect(section().getByText(/Nothing you already added is removed/)).toBeInTheDocument();
+
+      await userEvent.click(section().getByRole('button', { name: 'Take the tour' }));
+      expect(JSON.parse(calls(fetchMock, '/api/auth/me', 'PATCH')[0][1].body)).toEqual({ onboarding: 'tour' });
+    });
+
+    it('runs the setup again from its first step', async () => {
+      const fetchMock = fakeApi();
+      await renderPage();
+
+      await userEvent.click(section().getByRole('button', { name: 'Run setup again' }));
+      expect(await screen.findByRole('heading', { name: 'Setup' })).toBeInTheDocument();
+      expect(JSON.parse(calls(fetchMock, '/api/auth/me', 'PATCH')[0][1].body)).toEqual({ onboarding: 'look' });
     });
   });
 

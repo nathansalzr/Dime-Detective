@@ -51,7 +51,7 @@ export default function TransactionsPage() {
     <div className="page">
       <h1>Transactions</h1>
 
-      <section className="card" aria-labelledby="add-heading">
+      <section className="card" aria-labelledby="add-heading" data-tour="transactions">
         <h2 id="add-heading">Add a transaction</h2>
         <AddTransactionForm onAdded={handleAdded} />
       </section>

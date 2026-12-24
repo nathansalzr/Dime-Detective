@@ -5,7 +5,7 @@ import MotionOptions from './MotionOptions.jsx';
 // The full menu. A native modal <dialog> brings what a menu needs from the browser: focus
 // stays inside, Escape closes it, the page behind can't be reached, and closing returns
 // focus to the button. While it is open the page behind tilts back (styles/depth.css).
-export default function MainMenu({ open, onClose, links, userName, onLogout }) {
+export default function MainMenu({ open, onClose, links, userName, onTour, onLogout }) {
   const dialogRef = useRef(null);
 
   useEffect(() => {
@@ -44,6 +44,11 @@ export default function MainMenu({ open, onClose, links, userName, onLogout }) {
           ))}
         </nav>
         <MotionOptions />
+        <div>
+          <button type="button" className="btn btn--ghost" onClick={onTour}>
+            Take the tour
+          </button>
+        </div>
         <div className="menu__account">
           <span>Signed in as {userName}</span>
           <button type="button" className="btn btn--ghost" onClick={onLogout}>

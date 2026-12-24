@@ -1,0 +1,171 @@
+/* ---------- the guided tour (tour/Tour.jsx) ----------
+ * A see-through dialog over the whole screen: a spotlight whose shadow dims everything around
+ * it, and a card. Tour.jsx works out where both go. */
+html[data-touring='on'] {
+  overflow: hidden; /* the tour does the scrolling */
+}
+
+/* Room below the page, so that its last element can also be scrolled up above the card. */
+html[data-touring='on'] .stage::after {
+  content: '';
+  display: block;
+  height: 100vh;
+  background: var(--color-bg);
+}
+
+.tour {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: transparent;
+  color: var(--color-text);
+}
+
+.tour::backdrop {
+  background: transparent;
+}
+
+.tour__spot {
+  position: absolute;
+  border-radius: calc(var(--radius) + 6px);
+  box-shadow:
+    0 0 0 3px var(--color-link),
+    0 0 0 200vmax rgb(0 0 0 / 0.68);
+}
+
+.tour__spot--none {
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  box-shadow:
+    0 0 0 0 var(--color-link),
+    0 0 0 200vmax rgb(0 0 0 / 0.68);
+}
+
+/* high-contrast mode drops shadows */
+@media (forced-colors: active) {
+  .tour__spot:not(.tour__spot--none) {
+    outline: 3px solid Highlight;
+  }
+}
+
+.tour__card {
+  position: absolute;
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr);
+  gap: var(--space-3);
+  width: min(25rem, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  padding: var(--space-3);
+  overflow: hidden auto;
+  border: 1px solid var(--color-border);
+  border-top: 4px solid var(--color-primary);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  box-shadow: 0 24px 60px -12px #000;
+}
+
+.tour__card--sheet {
+  inset: auto 0 0;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  width: 100%;
+  max-height: 65%;
+  padding-bottom: max(var(--space-3), env(safe-area-inset-bottom));
+  border-width: 4px 0 0;
+  border-radius: 0;
+}
+
+.tour__scene {
+  position: relative;
+  height: 6rem;
+}
+
+.tour__card--sheet .tour__scene {
+  height: 4.5rem;
+}
+
+.tour__words > * {
+  margin: 0;
+}
+
+.tour__words h2 {
+  margin-bottom: var(--space-1);
+}
+
+.tour__count {
+  color: var(--color-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.tour__actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.tour__skip {
+  margin-right: auto;
+  padding: var(--space-2) 0;
+  border: 0;
+  background: none;
+  color: var(--color-muted);
+  font: inherit;
+  font-size: 0.9rem;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  cursor: pointer;
+}
+
+.tour__skip:hover {
+  color: var(--color-text);
+}
+
+/* ---------- movement ---------- */
+[data-motion='on'] {
+  .tour__spot {
+    transition:
+      top 0.5s var(--glide),
+      left 0.5s var(--glide),
+      width 0.5s var(--glide),
+      height 0.5s var(--glide),
+      box-shadow 0.3s;
+  }
+
+  .tour__card {
+    transition:
+      top 0.5s var(--glide),
+      left 0.5s var(--glide);
+    animation: tour-turn-a 0.55s var(--glide) backwards;
+  }
+
+  /* a new name starts the animation again without rebuilding the card and its 3D object */
+  .tour__card[data-turn='1'] {
+    animation-name: tour-turn-b;
+  }
+}
+
+@keyframes tour-turn-a {
+  from {
+    opacity: 0.2;
+    transform: perspective(1100px) translateZ(-140px) rotateY(-32deg);
+  }
+}
+
+@keyframes tour-turn-b {
+  from {
+    opacity: 0.2;
+    transform: perspective(1100px) translateZ(-140px) rotateY(32deg);
+  }
+}

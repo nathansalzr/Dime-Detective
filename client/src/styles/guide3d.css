@@ -1,0 +1,150 @@
+/* The 3D object in the first-run guide, and its flat stand-in (guide3d/GuideScene.jsx). */
+.guide-scene {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  /* so the flat dime can be sized from whatever room there is */
+  container-type: size;
+}
+
+.guide-scene__canvas,
+.guide-scene__flat {
+  position: absolute;
+  inset: 0;
+}
+
+.guide-scene__canvas {
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.guide-scene__canvas canvas {
+  display: block;
+}
+
+.guide-scene__flat {
+  display: grid;
+  place-items: center;
+}
+
+.guide-scene[data-view='loading'] .guide-scene__flat,
+.guide-scene[data-view='3d'] .guide-scene__flat {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.guide-scene__flat .coin.coin {
+  --size: 70cqmin;
+  --thick: 9cqmin;
+  margin: 0;
+}
+
+.guide-scene__drawing {
+  width: 80cqmin;
+  height: 80cqmin;
+  overflow: visible;
+}
+
+/* the metal is the dime's, in every theme */
+.flat-metal {
+  fill: #c3cad5;
+}
+
+.flat-metal-dark {
+  fill: #7d8797;
+}
+
+.flat-edge {
+  stroke: #eef2f7;
+  stroke-width: 1;
+}
+
+.flat-primary {
+  fill: var(--color-primary);
+}
+
+.flat-income {
+  fill: var(--color-income);
+}
+
+.flat-expense {
+  fill: var(--color-expense);
+}
+
+.flat-panel {
+  fill: #24304a;
+  stroke: #7d8797;
+  stroke-width: 3;
+}
+
+.flat-track {
+  fill: #5c6985;
+}
+
+.flat-paper {
+  fill: #f4f1e8;
+  stroke: var(--color-border);
+  stroke-width: 0.8;
+}
+
+.flat-day {
+  fill: #8b93a3;
+}
+
+.flat-folder {
+  fill: color-mix(in srgb, var(--color-folder-edge) 75%, #ffd9a0);
+}
+
+.flat-folder-dark {
+  fill: var(--color-folder-edge);
+}
+
+.flat-line {
+  fill: none;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.flat-line--metal {
+  stroke: #aab3c0;
+}
+
+.flat-line--expense {
+  stroke: var(--color-expense);
+  stroke-width: 3;
+}
+
+.flat-line--ink {
+  stroke: #3f4857;
+  stroke-width: 3;
+}
+
+.flat-line--gear {
+  stroke: #c3cad5;
+  stroke-width: 18;
+}
+
+.flat-line--hub {
+  stroke: var(--color-primary);
+  stroke-width: 5;
+}
+
+[data-motion='on'] {
+  /* the drawing gives way while the 3D object comes in */
+  .guide-scene[data-view='3d'] .guide-scene__flat {
+    transition:
+      opacity 0.25s,
+      visibility 0.25s;
+  }
+
+  .guide-scene[data-view='flat'] .guide-scene__drawing {
+    animation: guide-drawing-in 0.6s var(--glide) backwards;
+  }
+}
+
+@keyframes guide-drawing-in {
+  from {
+    opacity: 0;
+    transform: perspective(600px) translateX(30%) rotateY(-70deg) scale(0.6);
+  }
+}

@@ -1,7 +1,7 @@
 // Run after `npm run build` (CI does). Checks that visitors only download the 3D library
-// when a 3D chart is wanted, and that it stays small:
+// when something in 3D is wanted, and that it stays small:
 //   - no JavaScript loaded with the page contains three
-//   - everything the 3D charts add on top is at most 180 kB gzipped
+//   - everything 3D adds on top, the charts and the guide together, is at most 180 kB gzipped
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -35,7 +35,8 @@ export function checkChunks(dist) {
   const html = readFileSync(join(dist, 'index.html'), 'utf8');
   const linked = [...html.matchAll(/(?:src|href)="([^"]+\.js)"/g)].map((match) => basename(match[1])).filter((file) => code.has(file));
   const first = withImports(linked);
-  const lazy = withImports([...code.keys()].filter((file) => hasThree(file) && !first.has(file)));
+  // with three itself: the charts and the guide, which each come in a file of their own
+  const lazy = withImports([...code.keys()].filter((file) => !first.has(file) && [...withImports([file])].some(hasThree)));
   const added = [...lazy].filter((file) => !first.has(file));
 
   const result = { firstLoad: size(first), lazy3d: size(added), problems: [] };

@@ -16,9 +16,10 @@ import TransactionsPage from './pages/TransactionsPage.jsx';
 import GoalsPage from './pages/GoalsPage.jsx';
 import SettingsPage from './pages/SettingsPage.jsx';
 import VerifyEmailPage from './pages/VerifyEmailPage.jsx';
+import WelcomePage from './pages/WelcomePage.jsx';
 
-// URL → page map. Pages inside <ProtectedRoute> need a logged-in user and get the
-// header/footer from <Layout>; the others don't.
+// URL → page map. Pages inside <ProtectedRoute> need a logged-in user, and those inside
+// <Layout> get the header and footer.
 export default function App() {
   return (
     <AuthProvider>
@@ -32,6 +33,8 @@ export default function App() {
         <Route path="/account-deleted" element={<AccountDeletedPage />} />
         <Route path="/privacy" element={<PrivacyPage />} />
         <Route element={<ProtectedRoute />}>
+          {/* the setup of a new account fills the screen, so no header */}
+          <Route path="/welcome" element={<WelcomePage />} />
           <Route element={<Layout />}>
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/budgets" element={<BudgetsPage />} />

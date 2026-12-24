@@ -1,5 +1,5 @@
 import bcrypt from 'bcryptjs';
-import User, { THEMES } from '../models/User.js';
+import User, { ONBOARDING_STAGES, THEMES } from '../models/User.js';
 import { HttpError } from '../middleware/errors.js';
 import { alreadyRegisteredEmail, passwordChangedEmail, resetEmail, signupEmail, verifyEmail as verifyEmailText } from './email.js';
 import { clearEmailCount, countEmail, countSignupToday } from './emailLimit.js';
@@ -112,17 +112,18 @@ export async function finishSignup(body, { isLeakedPassword = neverLeaked } = {}
 
   const link = await useToken('signup', token);
   if (!link) throw badLink();
-  return addUser({ name: validName, email: link.email, password });
+  return addUser({ name: validName, email: link.email, password, onboarding: ONBOARDING_STAGES[0] });
 }
 
 // Saves an account whose email is known to be real. Also used by the demo.
-export async function addUser({ name, email, password }) {
+export async function addUser({ name, email, password, onboarding }) {
   try {
     return await User.create({
       name,
       email,
       emailVerifiedAt: new Date(),
       passwordHash: await bcrypt.hash(password, ROUNDS),
+      onboarding,
     });
   } catch (err) {
     // 11000 is MongoDB's duplicate-key error from the unique email index
@@ -233,8 +234,8 @@ export function findUser(userId) {
   return User.findById(userId);
 }
 
-// US-10 Settings: change the name and/or the theme. Only these two fields are read from
-// the body, so a request can't sneak in an email or passwordHash change.
+// US-10 Settings: change the name and/or the theme. The first-run guide also saves how far
+// it got here. Only these fields are read from the body, so a request can't sneak in an email or passwordHash change.
 export async function updateProfile(userId, body) {
   const changes = {};
   if (body?.name !== undefined) changes.nameEncrypted = encryptField(cleanName(body.name), `${userId}:name`);
@@ -242,7 +243,11 @@ export async function updateProfile(userId, body) {
     if (!THEMES.includes(body.theme)) throw new HttpError(400, `theme must be one of: ${THEMES.join(', ')}`);
     changes.theme = body.theme;
   }
-  if (Object.keys(changes).length === 0) throw new HttpError(400, 'Send a name or a theme to update');
+  if (body?.onboarding !== undefined) {
+    if (!ONBOARDING_STAGES.includes(body.onboarding)) throw new HttpError(400, `onboarding must be one of: ${ONBOARDING_STAGES.join(', ')}`);
+    changes.onboarding = body.onboarding;
+  }
+  if (Object.keys(changes).length === 0) throw new HttpError(400, 'Send a name, a theme or an onboarding stage to update');
 
   return User.findByIdAndUpdate(userId, { $set: changes }, { returnDocument: 'after', runValidators: true });
 }
