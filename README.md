@@ -220,7 +220,7 @@ Copy `server/.env.example` to `server/.env` and fill it in:
 | `PORT` | `5000`, the port the client expects in development |
 | `NODE_ENV` | `development` |
 
-Emails need nothing in development: sign-up links are printed in the terminal where the server runs. To send real ones, set `RESEND_API_KEY` and `EMAIL_FROM` for [Resend](https://resend.com). If `INVITE_CODE` is set, people need it to sign up. `CONTACT_EMAIL` is shown on the privacy page. Production needs all four.
+Emails need nothing in development: sign-up links are printed in the terminal where the server runs. To send real ones, set `RESEND_API_KEY` and `EMAIL_FROM` for [Resend](https://resend.com). `CONTACT_EMAIL` is shown on the privacy page. Production needs all three.
 
 `CLIENT_ORIGIN` can stay as it is in development. In production it is the site's address, such as `https://example.com`.
 

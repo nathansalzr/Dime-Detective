@@ -3,9 +3,8 @@
 
 const REQUIRED = ['MONGODB_URI', 'SESSION_SECRET', 'FIELD_KEY', 'LOOKUP_KEY'];
 const NODE_ENVS = ['development', 'test', 'production'];
-const PRODUCTION_ONLY = ['RESEND_API_KEY', 'EMAIL_FROM', 'INVITE_CODE', 'CONTACT_EMAIL'];
+const PRODUCTION_ONLY = ['RESEND_API_KEY', 'EMAIL_FROM', 'CONTACT_EMAIL'];
 const MIN_SECRET_LENGTH = 32;
-const MIN_INVITE_LENGTH = 10;
 
 // The site's address as browsers send it in Origin: https, the host, and nothing after it.
 function publicOrigin(value) {
@@ -47,9 +46,6 @@ export function loadEnv(source = process.env) {
   const trimmed = (name) => source[name]?.trim() || undefined;
   const missingOnline = PRODUCTION_ONLY.filter((name) => !trimmed(name));
   if (production && missingOnline.length > 0) throw new Error(`Missing in production: ${missingOnline.join(', ')}`);
-  if (production && trimmed('INVITE_CODE').length < MIN_INVITE_LENGTH) {
-    throw new Error(`In production, INVITE_CODE must be at least ${MIN_INVITE_LENGTH} characters`);
-  }
   const resendApiKey = trimmed('RESEND_API_KEY');
   if (/\s/.test(resendApiKey ?? '')) throw new Error('RESEND_API_KEY must not contain spaces or line breaks');
   if (resendApiKey && !trimmed('EMAIL_FROM')?.includes('@')) throw new Error('EMAIL_FROM must be the address emails come from');
@@ -71,7 +67,6 @@ export function loadEnv(source = process.env) {
     lookupKey,
     resendApiKey,
     emailFrom: trimmed('EMAIL_FROM'),
-    inviteCode: trimmed('INVITE_CODE'),
     contactEmail,
     clientOrigin: production ? publicOrigin(source.CLIENT_ORIGIN) : (trimmed('CLIENT_ORIGIN') ?? 'http://localhost:5173').replace(/\/$/, ''),
   });

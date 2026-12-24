@@ -34,7 +34,7 @@ const signup = (email, headers = {}) =>
   signUp(app, { name: 'Dana', email, password: 'correct horse battery' }, { headers });
 
 describe('protections a hosted site must have', () => {
-  it.each(['sessionStore', 'isLeakedPassword', 'sendEmail', 'inviteCode', 'contactEmail'])('refuses to start without %s', (part) => {
+  it.each(['sessionStore', 'isLeakedPassword', 'sendEmail', 'contactEmail'])('refuses to start without %s', (part) => {
     const parts = { ...productionParts(), [part]: undefined };
     expect(() => createApp({ ...parts, sessionSecret: 'test-secret', production: true })).toThrow(part);
   });

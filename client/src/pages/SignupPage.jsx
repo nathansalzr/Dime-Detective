@@ -14,21 +14,16 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // already has an account, so this page never says whether one exists.
 export default function SignupPage() {
   const { user } = useAuth();
-  const [form, setForm] = useState({ email: '', inviteCode: '' });
+  const [address, setAddress] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [timesSent, setTimesSent] = useState(0);
 
   if (user) return <Navigate to="/dashboard" replace />;
 
-  function update(event) {
-    const { name, value } = event.target;
-    setForm((f) => ({ ...f, [name]: value }));
-  }
-
   async function handleSubmit(event) {
     event.preventDefault();
-    const email = form.email.trim();
+    const email = address.trim();
     if (!EMAIL_PATTERN.test(email)) {
       setError('Enter a valid email address.');
       return;
@@ -37,7 +32,7 @@ export default function SignupPage() {
     setBusy(true);
     setError('');
     try {
-      await api.post('/auth/signup/start', { email, inviteCode: form.inviteCode.trim() });
+      await api.post('/auth/signup/start', { email });
       setTimesSent((n) => n + 1);
     } catch (err) {
       setError(errorMessage(err, 'Could not send the link. Please try again.'));
@@ -59,7 +54,7 @@ export default function SignupPage() {
           Check your email
         </h2>
         <p>
-          We sent a link to <strong>{form.email.trim()}</strong>. Open it to choose your name and password. It works for 24 hours.
+          We sent a link to <strong>{address.trim()}</strong>. Open it to choose your name and password. It works for 24 hours.
         </p>
         <p className="muted">Nothing there? Look in your spam folder, or wait a minute and send it again.</p>
         {timesSent > 1 && !error && <p role="status">Sent again.</p>}
@@ -87,28 +82,10 @@ export default function SignupPage() {
           name="email"
           autoComplete="email"
           placeholder="you@example.com"
-          value={form.email}
-          onChange={update}
+          value={address}
+          onChange={(event) => setAddress(event.target.value)}
         />
       </label>
-
-      <div className="field">
-        <label className="field__label" htmlFor="invite-code">
-          Invite code
-        </label>
-        <input
-          id="invite-code"
-          className="input"
-          name="inviteCode"
-          autoComplete="off"
-          aria-describedby="invite-hint"
-          value={form.inviteCode}
-          onChange={update}
-        />
-        <span id="invite-hint" className="field__hint">
-          From the person who invited you.
-        </span>
-      </div>
 
       {alert}
 
