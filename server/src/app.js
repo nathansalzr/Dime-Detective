@@ -51,8 +51,8 @@ export function createApp({
   app.use('/api', noStore);
   if (clientOrigin) app.use('/api', sameOrigin(clientOrigin));
   if (limits) {
-    app.use(['/api/auth/login', '/api/auth/signup', '/api/auth/verify'], credentialLimit({ production }));
-    app.use('/api/auth/signup/start', emailRequestLimit({ production }));
+    app.use(['/api/auth/login', '/api/auth/signup', '/api/auth/verify', '/api/auth/password'], credentialLimit({ production }));
+    app.use(['/api/auth/signup/start', '/api/auth/password/forgot'], emailRequestLimit({ production }));
   }
   app.use('/api', express.json());
   // Before the routes, so every route can read req.session.

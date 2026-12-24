@@ -98,4 +98,4 @@ Sessions are stored by `connect-mongo` in a `sessions` collection, and MongoDB r
 
 `LoginAttempt` counts wrong passwords in a row for one account: `fails`, `waitUntil` and `expiresAt`. Its `_id` is a hash of the email (or user id, for the current password in Settings) made with `LOOKUP_KEY`, so the email can't be found from it without the key. MongoDB deletes a record a day after the last try.
 
-`AuthToken` holds one link sent by email: `kind` (`signup` or `verify`), the encrypted email and `expiresAt`. Its `_id` is a hash of the secret in the link, so a copy of the database holds no working links. `EmailCount` limits how many links one address gets.
+`AuthToken` holds one link sent by email: `kind` (`signup`, `verify` or `reset`), the encrypted email and `expiresAt`. Its `_id` is a hash of the secret in the link, so a copy of the database holds no working links. `EmailCount` limits how many links one address gets.

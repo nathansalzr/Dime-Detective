@@ -39,6 +39,9 @@ function fakeServer({ loggedIn = false, transactionsStatus = 200 } = {}) {
         if (body.token !== 'good-token') return badLink;
         user = { id: 'u2', name: body.name, email: 'sam@example.com' };
         return json(201, { user });
+      case '/api/auth/password/forgot':
+        return json(202, { message: 'Check your email' });
+      case '/api/auth/password/reset':
       case '/api/auth/verify':
         return body.token === 'good-token' ? { ok: true, status: 204, json: async () => null } : badLink;
       case '/api/auth/logout':
@@ -246,6 +249,62 @@ describe('the link from a sign-up email', () => {
     renderAt('/finish-signup');
     expect(await screen.findByText(/link is not complete/)).toBeInTheDocument();
     expect(screen.queryByLabelText('Name')).not.toBeInTheDocument();
+  });
+});
+
+describe('a forgotten password', () => {
+  it('login leads to a page that sends a link, without saying whether there is an account', async () => {
+    const fetchMock = fakeServer();
+    renderAt('/login');
+    await userEvent.click(await screen.findByRole('link', { name: 'Forgot your password?' }));
+    await userEvent.type(screen.getByLabelText('Email'), 'dana@example.com');
+    await userEvent.click(screen.getByRole('button', { name: 'Send me a link' }));
+
+    expect(await screen.findByRole('heading', { name: 'Check your email' })).toHaveFocus();
+    expect(screen.getByText(/If dana@example\.com has an account/)).toBeInTheDocument();
+    expect(sentTo(fetchMock, '/api/auth/password/forgot')).toEqual([{ email: 'dana@example.com' }]);
+  });
+
+  async function choose(password, confirm = password) {
+    await userEvent.type(await screen.findByLabelText('New password'), password);
+    await userEvent.type(screen.getByLabelText('Confirm new password'), confirm);
+    await userEvent.click(screen.getByRole('button', { name: 'Change password' }));
+  }
+
+  it('the link leads to a new password, then login', async () => {
+    const fetchMock = fakeServer();
+    renderAt('/reset-password#good-token');
+    await choose('long enough to pass');
+
+    expect(await screen.findByText(/Your password was changed/)).toHaveFocus();
+    expect(screen.getByRole('link', { name: 'Log in' })).toHaveAttribute('href', '/login');
+    expect(sentTo(fetchMock, '/api/auth/password/reset')).toEqual([{ token: 'good-token', password: 'long enough to pass' }]);
+    expect(screen.getByTestId('address')).toHaveTextContent(/^\/reset-password$/);
+  });
+
+  it.each([
+    ['short', 'short', 'Password must be 15 to 72 characters.'],
+    ['long enough to pass', 'long enough to fail', 'The new passwords don’t match.'],
+  ])('stops %s and %s without calling the API', async (password, confirm, message) => {
+    const fetchMock = fakeServer();
+    renderAt('/reset-password#good-token');
+    await choose(password, confirm);
+    expect(screen.getByRole('alert')).toHaveTextContent(message);
+    expect(calledWith(fetchMock, '/api/auth/password/reset')).toBe(false);
+  });
+
+  it('shows no form until it knows whether someone is logged in', async () => {
+    fakeServer({ loggedIn: true });
+    renderAt('/reset-password#good-token');
+    expect(screen.queryByLabelText('New password')).not.toBeInTheDocument();
+    expect(await screen.findByText(/logged in as Dana/)).toBeInTheDocument();
+  });
+
+  it('an old link says so and leads to a new one', async () => {
+    renderAt('/reset-password#old-token');
+    await choose('long enough to pass');
+    expect(await screen.findByRole('alert')).toHaveTextContent('This link has expired or was already used.');
+    expect(screen.getByRole('link', { name: 'Ask for a new link' })).toHaveAttribute('href', '/forgot-password');
   });
 });
 

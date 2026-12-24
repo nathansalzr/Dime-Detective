@@ -162,6 +162,7 @@ More in the [data model](docs/data-model.md).
 - Passwords are hashed with bcrypt (12 rounds) and never returned. New ones need 15 characters and are checked against known data leaks through [Have I Been Pwned](https://haveibeenpwned.com/Passwords), which only receives five characters of a hash.
 - Repeated wrong passwords make an account wait, from 30 seconds up to 15 minutes. One address gets 20 logins and sign-ups in 15 minutes, and links by email are limited too.
 - Signing up starts with an email. The link in it works once, for 24 hours, and the name and password come after it. The page never says whether an address has an account.
+- A forgotten password is replaced through a link by email that works once, for 30 minutes. It logs out every browser.
 - Names and emails are encrypted in the database (AES-256-GCM). Amounts, dates and categories are not, because totals and Case Files are computed from them.
 - Login gives the same message, and does the same hashing work, for a wrong email and a wrong password.
 - Sessions live in MongoDB. The browser holds only a signed random id in an `HttpOnly`, `SameSite=Lax` cookie, which is also `Secure` in production. The id is replaced at login, sign-up and password change. A password change logs out every other browser, and a session ends after 30 days at most.
@@ -246,7 +247,6 @@ On a Mac, AirPlay Receiver may already use port 5000. Turn it off, or change `PO
 ## Known limits
 
 - **Not online yet.** `railway.json` describes the build and start for Railway. In production mode the API serves the built client and works behind a host's HTTPS proxy, but it has only been tried on one computer.
-- **Accounts** have no password reset yet.
 - **No limit on records per user.** Thousands of old weekly bills would make Case Files slow for everyone.
 - **Transactions** load as one list, without filters or pages.
 - **Goals and bills** can't be edited in the app, only added and deleted.

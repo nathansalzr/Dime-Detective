@@ -13,7 +13,7 @@ export default function LoggedInNotice() {
 
   return (
     <AuthCard onSubmit={handleSubmit}>
-      <p>You are logged in as {user.name}. This link is for another account.</p>
+      <p>You are logged in as {user.name}. Log out first to use this link.</p>
       <button type="submit" className="btn btn--primary btn--block">
         Log out and continue
       </button>

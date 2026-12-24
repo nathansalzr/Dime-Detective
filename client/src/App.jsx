@@ -6,7 +6,9 @@ import BillsPage from './pages/BillsPage.jsx';
 import BudgetsPage from './pages/BudgetsPage.jsx';
 import DashboardPage from './pages/DashboardPage.jsx';
 import FinishSignupPage from './pages/FinishSignupPage.jsx';
+import ForgotPasswordPage from './pages/ForgotPasswordPage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
+import ResetPasswordPage from './pages/ResetPasswordPage.jsx';
 import SignupPage from './pages/SignupPage.jsx';
 import TransactionsPage from './pages/TransactionsPage.jsx';
 import GoalsPage from './pages/GoalsPage.jsx';
@@ -23,6 +25,8 @@ export default function App() {
         <Route path="/signup" element={<SignupPage />} />
         <Route path="/finish-signup" element={<FinishSignupPage />} />
         <Route path="/verify-email" element={<VerifyEmailPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route element={<ProtectedRoute />}>
           <Route element={<Layout />}>
             <Route path="/dashboard" element={<DashboardPage />} />

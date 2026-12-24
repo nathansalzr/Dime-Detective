@@ -51,6 +51,7 @@ Browser ──cookie: dd.sid=<random id>──▶ Vite proxy (:5173) ──▶ E
 | After five wrong passwords, an account waits 30 seconds, then twice as long each time, up to 15 minutes. One address gets 20 logins and sign-ups in 15 minutes | Guessing one account's password, and trying one common password on many accounts |
 | New passwords have at least 15 characters and aren't in a known leak. Only five characters of a hash are sent to check | Easy guesses, and passwords stolen from other sites |
 | A password change logs out every other browser, and no session lasts longer than 30 days | Someone staying logged in with a stolen password or session |
+| A forgotten password is replaced through a link to the account's email. It works once, for 30 minutes, logs out every browser, and the owner is told by email | Someone taking over an account, or staying in one after the owner took it back |
 | Only plain strings accepted for email and password | NoSQL injection, e.g. `{"$gt": ""}` in the email field |
 | In production, a change whose `Origin` isn't this site is refused with `403` | Cross-site request forgery that `sameSite` doesn't cover, such as a page on a sibling subdomain |
 | The password hash is never sent to the browser | Leaking hashes through the API |
@@ -68,6 +69,7 @@ Browser ──cookie: dd.sid=<random id>──▶ Vite proxy (:5173) ──▶ E
 - **Links need a button press:** some mail programs open links by themselves, so opening the page doesn't use the link up. The secret comes after a `#`, which browsers don't send to servers, so it stays out of logs.
 - **Finding an encrypted email:** the same email encrypts differently every time, so login can't search for it. Next to it is `emailLookup`, a hash made with a second key. It's always the same for one email, and useless without the key.
 - **Encrypted values belong to one record:** a value copied to another user's record, or changed at all, is refused.
+- **Logging out before changing a password:** if the database fails halfway, the old password and the link still work and the person can try again. The other way round, an intruder could stay logged in after the owner changed the password.
 - **Counting before checking:** a login is counted first and forgotten if the password was right. Counting afterwards would let many guesses sent at the same moment all through.
 - **A leak check that can't lock anyone out:** if Have I Been Pwned doesn't answer within three seconds, the new password is accepted.
 - **Input limits that match the library:** bcrypt silently ignores anything past 72 bytes of a password, so longer passwords are rejected instead of quietly cut short.
@@ -109,7 +111,7 @@ Browser ──cookie: dd.sid=<random id>──▶ Vite proxy (:5173) ──▶ E
 ## Known limitations
 - **Someone who knows your email can make you wait.** Wrong guesses count against the account, whoever makes them. One wait lasts 15 minutes at most.
 - **The limit per address is counted in memory,** so it starts again when the server restarts, and it needs a single copy of the server.
+- **Someone who knows your email can use up your five reset links for the day.** The links still go only to you, and the newest one works for 30 minutes.
 - **An email that fails to send still counts** toward the five a day for that address.
-- **No password reset** yet.
 - **If two tabs edit the same transaction,** the last save wins.
 - **`crypto.randomUUID()` only works on HTTPS or localhost.** That's fine for development and the demo. A hosted version needs HTTPS.

@@ -27,6 +27,10 @@ async function startSessionIfCurrent(req, user, error) {
   throw error;
 }
 
+// What the service needs to log a user out everywhere. The in-memory store some tests use
+// doesn't have endAll.
+const withSessions = (req) => ({ ...req.app.locals, endSessions: async (userId) => req.sessionStore.endAll?.(userId) });
+
 // Emails are sent after the answer. The time an answer takes would otherwise show whether
 // an address has an account, and nobody should have to wait for the email service.
 
@@ -58,6 +62,19 @@ export async function verifyEmail(req, res) {
   res.status(204).end();
 }
 
+export async function forgotPassword(req, res) {
+  const email = await service.checkResetRequest(req.body, req.app.locals);
+  res.status(202).json({ message: 'Check your email' });
+  inBackground(() => service.sendResetLink(email, req.app.locals));
+}
+
+// Logs out every browser and opens no session here: the person logs in as usual.
+export async function resetPassword(req, res) {
+  const user = await service.resetPassword(req.body, withSessions(req));
+  res.status(204).end();
+  inBackground(() => service.sendPasswordChanged(user, req.app.locals));
+}
+
 export async function logout(req, res) {
   await destroy(req);
   res.clearCookie(SESSION_COOKIE);
@@ -73,8 +90,7 @@ export async function updateMe(req, res) {
 // A password change logs out every browser, in case someone else was using the old
 // password. This one gets a new session, like at login, so the user stays logged in here.
 export async function changePassword(req, res) {
-  const user = await service.changePassword(req.session.userId, req.body, req.app.locals);
-  await req.sessionStore.endAll?.(user.id); // the in-memory store some tests use doesn't have it
+  const user = await service.changePassword(req.session.userId, req.body, withSessions(req));
   const notLoggedIn = new HttpError(401, 'Not logged in');
   if (!user.emailVerifiedAt) {
     await destroy(req); // a session from before emails were verified: log in again to get a link

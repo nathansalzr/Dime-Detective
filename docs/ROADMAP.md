@@ -11,7 +11,7 @@ How Dime Detective was built, one layer at a time, and what is still open. Each 
 
 - **Hosting:** put it online. The server is ready for a host (Phase 10)
 - **Hardening:** a limit on records per user (Phase 10)
-- **Accounts:** password reset
+- **Accounts:** a second login step (authenticator app)
 - **Transactions:** filters and pages (Phase 4)
 - **Case Files:** clues for a goal that is nearly done or has stalled (Phase 9)
 - **Budgets:** ignore capitals in every alphabet, as the dashboard already does
@@ -144,7 +144,8 @@ Design before coding: keep the models in `docs/data-model.md` up to date. The Me
 - [x] Tests: sign up, log in, `/me`, log out, wrong password, duplicate email, protected route without a cookie returns 401
 - [x] Login rate limiting: removed in Sprint 2 because it got in the way of testing. Back since December 2026 as an option of `createApp()` that most tests switch off
 - [x] Email verification before an account is made
-- [ ] Stretch: password reset; Google sign-in
+- [x] Password reset by email
+- [ ] Stretch: Google sign-in
 
 **Done when:** every new route can be locked with one `requireAuth`, and the auth tests pass.
 

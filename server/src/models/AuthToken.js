@@ -4,7 +4,7 @@ import mongoose from 'mongoose';
 // part, so a copy of the database holds no working links.
 const authTokenSchema = new mongoose.Schema({
   _id: { type: String, required: true },
-  kind: { type: String, required: true, enum: ['signup', 'verify'] },
+  kind: { type: String, required: true, enum: ['signup', 'verify', 'reset'] },
   emailLookup: { type: String, required: true }, // to replace older links for the same address
   emailEncrypted: { type: String, required: true },
   userId: { type: mongoose.Schema.Types.ObjectId }, // not for a sign-up: there is no account yet
