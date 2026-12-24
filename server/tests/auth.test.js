@@ -3,7 +3,7 @@ import request from 'supertest';
 import bcrypt from 'bcryptjs';
 import User from '../src/models/User.js';
 import { connectTestDB, clearTestDB, closeTestDB } from './setup-db.js';
-import { testApp } from './helpers.js';
+import { signUp, testApp } from './helpers.js';
 
 const app = testApp();
 
@@ -15,11 +15,11 @@ afterEach(clearTestDB);
 afterAll(closeTestDB);
 
 const dana = { name: 'Dana', email: 'dana@example.com', password: 'correct horse battery' };
-const signup = (body, agent = request(app)) => agent.post('/api/auth/signup').send(body);
+const signup = (body, agent) => signUp(app, body, { agent });
 const login = (body, agent = request(app)) => agent.post('/api/auth/login').send(body);
 const sessionCookie = (res) => res.headers['set-cookie']?.find((c) => c.startsWith('dd.sid='));
 
-describe('POST /api/auth/signup', () => {
+describe('POST /api/auth/signup/finish', () => {
   it('creates the account, logs in, and never returns the password (US-3 AC1)', async () => {
     const agent = request.agent(app);
     const res = await signup(dana, agent);
@@ -44,7 +44,7 @@ describe('POST /api/auth/signup', () => {
   // The format check used to take 9 seconds on this, and every other request waited.
   it('rejects a huge email without freezing the server', async () => {
     const email = `a@${'.'.repeat(99_000)}@`;
-    expect((await signup({ ...dana, email })).status).toBe(400);
+    expect((await request(app).post('/api/auth/signup/start').send({ email })).status).toBe(400);
     expect((await login({ email, password: dana.password })).status).toBe(401);
   });
 
@@ -66,8 +66,6 @@ describe('POST /api/auth/signup', () => {
   it.each([
     [{ name: '  ' }, 'name is required (max 50 characters)'],
     [{ name: 'x'.repeat(51) }, 'name is required (max 50 characters)'],
-    [{ email: 'not-an-email' }, 'email must be a valid email address'],
-    [{ email: { $gt: '' } }, 'email must be a valid email address'],
     [{ password: 'x'.repeat(14) }, 'password must be 15 to 72 characters'],
     [{ password: 'x'.repeat(73) }, 'password must be 15 to 72 characters'],
     [{ password: 123456789012345 }, 'password must be 15 to 72 characters'],

@@ -4,8 +4,9 @@ import { clientRouter } from './routes/client.js';
 import { sessionMiddleware } from './config/session.js';
 import { notFound, errorHandler } from './middleware/errors.js';
 import { noStore, securityHeaders } from './middleware/headers.js';
-import { addressLimit } from './middleware/limits.js';
+import { credentialLimit, emailRequestLimit } from './middleware/limits.js';
 import { sameOrigin } from './middleware/sameOrigin.js';
+import { printEmail } from './services/email.js';
 
 // Builds and returns the Express app. It never connects to the database or
 // calls listen(), so tests can import it and send requests with Supertest.
@@ -15,6 +16,9 @@ import { sameOrigin } from './middleware/sameOrigin.js';
 //   limits        slow down repeated passwords; the tests turn this off
 //   isLeakedPassword(password)  refuses new passwords from known leaks; off without it,
 //                 so the demo and the tests never contact another service
+//   sendEmail({ to, subject, text })  without it, emails are printed in the terminal
+//   siteUrl       the start of every link in an email
+//   inviteCode    needed to sign up; without it, anyone can
 //   clientDir     the built client to serve; without it, only the API answers
 export function createApp({
   sessionSecret,
@@ -23,14 +27,19 @@ export function createApp({
   clientOrigin,
   limits = true,
   isLeakedPassword,
+  sendEmail,
+  siteUrl = 'http://localhost:5173',
+  inviteCode,
   clientDir,
 } = {}) {
   // A hosted site must not start without these by accident.
   if (production && !sessionStore?.endAll) throw new Error('In production, sessionStore must come from createSessionStore()');
-  if (production && !isLeakedPassword) throw new Error('In production, isLeakedPassword is required');
+  for (const [name, value] of Object.entries({ isLeakedPassword, sendEmail, inviteCode })) {
+    if (production && !value) throw new Error(`In production, ${name} is required`);
+  }
 
   const app = express();
-  Object.assign(app.locals, { limits, isLeakedPassword }); // read by controllers/auth.js
+  Object.assign(app.locals, { limits, isLeakedPassword, sendEmail: sendEmail ?? printEmail, siteUrl, inviteCode }); // read by controllers/auth.js
 
   // The host ends HTTPS and passes requests on as plain HTTP. This believes its
   // X-Forwarded-Proto, without which the Secure login cookie would never be sent.
@@ -41,7 +50,10 @@ export function createApp({
   app.use(securityHeaders({ production }));
   app.use('/api', noStore);
   if (clientOrigin) app.use('/api', sameOrigin(clientOrigin));
-  if (limits) app.use(['/api/auth/login', '/api/auth/signup'], addressLimit({ production }));
+  if (limits) {
+    app.use(['/api/auth/login', '/api/auth/signup', '/api/auth/verify'], credentialLimit({ production }));
+    app.use('/api/auth/signup/start', emailRequestLimit({ production }));
+  }
   app.use('/api', express.json());
   // Before the routes, so every route can read req.session.
   app.use('/api', sessionMiddleware({ secret: sessionSecret, store: sessionStore, secure: production }));

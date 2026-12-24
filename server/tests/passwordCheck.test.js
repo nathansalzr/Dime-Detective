@@ -1,8 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import request from 'supertest';
 import User from '../src/models/User.js';
 import { isLeakedPassword } from '../src/services/passwordCheck.js';
-import { signedInAgent, testApp } from './helpers.js';
+import { signedInAgent, signUp, testApp } from './helpers.js';
 import { clearTestDB, closeTestDB, connectTestDB } from './setup-db.js';
 
 // SHA-1 of "password": 5BAA6 1E4C9B93F3F0682250B6CF8331B7EE68FD8
@@ -51,7 +50,7 @@ describe('new passwords', () => {
   afterAll(closeTestDB);
 
   it('refuses a leaked one at sign-up', async () => {
-    const res = await request(app).post('/api/auth/signup').send({ name: 'Dana', email: 'dana@example.com', password: LEAKED });
+    const res = await signUp(app, { name: 'Dana', email: 'dana@example.com', password: LEAKED });
     expect(res.status).toBe(400);
     expect(res.body.error).toBe(message);
     expect(await User.countDocuments()).toBe(0);
@@ -73,7 +72,7 @@ describe('new passwords', () => {
   });
 
   it('accepts exactly 15 characters', async () => {
-    const res = await request(app).post('/api/auth/signup').send({ name: 'Dana', email: 'dana@example.com', password: 'fifteen letters' });
+    const res = await signUp(app, { name: 'Dana', email: 'dana@example.com', password: 'fifteen letters' });
     expect(res.status).toBe(201);
   });
 });

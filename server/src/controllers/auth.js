@@ -1,6 +1,7 @@
 import { SESSION_COOKIE } from '../config/session.js';
 import { HttpError } from '../middleware/errors.js';
 import * as service from '../services/auth.js';
+import { inBackground } from '../services/background.js';
 
 // express-session uses callbacks; these wrap them so the controller can await.
 const regenerate = (req) => new Promise((resolve, reject) => req.session.regenerate((err) => (err ? reject(err) : resolve())));
@@ -26,16 +27,35 @@ async function startSessionIfCurrent(req, user, error) {
   throw error;
 }
 
-export async function signup(req, res) {
-  const user = await service.signup(req.body, req.app.locals);
+// Emails are sent after the answer. The time an answer takes would otherwise show whether
+// an address has an account, and nobody should have to wait for the email service.
+
+export async function startSignup(req, res) {
+  const email = await service.checkSignupRequest(req.body, req.app.locals);
+  res.status(202).json({ message: 'Check your email' });
+  inBackground(() => service.sendSignupLink(email, req.app.locals));
+}
+
+export async function finishSignup(req, res) {
+  const user = await service.finishSignup(req.body, req.app.locals);
   await startSession(req, user);
   res.status(201).json({ user });
 }
 
 export async function login(req, res) {
   const user = await service.login(req.body, req.app.locals);
+  if (!user.emailVerifiedAt) {
+    res.status(403).json({ error: 'Verify your email first. Check your inbox for a link.' });
+    inBackground(() => service.sendVerifyLink(user, req.app.locals));
+    return;
+  }
   await startSessionIfCurrent(req, user, service.invalidLogin());
   res.json({ user });
+}
+
+export async function verifyEmail(req, res) {
+  await service.verifyEmail(req.body);
+  res.status(204).end();
 }
 
 export async function logout(req, res) {
@@ -55,7 +75,12 @@ export async function updateMe(req, res) {
 export async function changePassword(req, res) {
   const user = await service.changePassword(req.session.userId, req.body, req.app.locals);
   await req.sessionStore.endAll?.(user.id); // the in-memory store some tests use doesn't have it
-  await startSessionIfCurrent(req, user, new HttpError(401, 'Not logged in'));
+  const notLoggedIn = new HttpError(401, 'Not logged in');
+  if (!user.emailVerifiedAt) {
+    await destroy(req); // a session from before emails were verified: log in again to get a link
+    throw notLoggedIn;
+  }
+  await startSessionIfCurrent(req, user, notLoggedIn);
   res.status(204).end();
 }
 

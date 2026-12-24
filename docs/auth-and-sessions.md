@@ -55,13 +55,17 @@ Browser ──cookie: dd.sid=<random id>──▶ Vite proxy (:5173) ──▶ E
 | In production, a change whose `Origin` isn't this site is refused with `403` | Cross-site request forgery that `sameSite` doesn't cover, such as a page on a sibling subdomain |
 | The password hash is never sent to the browser | Leaking hashes through the API |
 | The session secret lives only in `server/.env` | Forged session cookies (the secret signs them) |
+| Sign-up answers the same, and before looking, whether or not the address has an account. The email tells only its owner | Finding out who uses the app |
+| Email links work once, expire, and are stored only as a hash | Using a link twice, or one from a stolen database |
 | Names and emails are encrypted before they are saved. The keys are in the settings, not the database | Someone reading a stolen copy of the database |
 
 ## Reliable programming: failing safely
 - **Fail closed on login:** if the password check itself throws (for example a corrupted hash), the answer is "no match," never "let them in." A test replaces a stored hash with garbage and confirms login is denied with a normal 401, not a crash.
 - **Expected errors handled on purpose:**
-  - A duplicate email returns `409 "An account with this email already exists"` instead of a 500. The unique index makes this hold even if two sign-ups arrive at the same moment.
+  - If an address gets an account while its link is still open, the link returns `409 "An account with this email already exists"` instead of a 500. The unique index makes this hold even if two sign-ups arrive at the same moment.
   - A malformed transaction id returns 404 instead of crashing.
+- **Email first, password second:** the password is chosen after the email is proven, so nobody can prepare an account on someone else's address. An unfinished sign-up leaves no account behind.
+- **Links need a button press:** some mail programs open links by themselves, so opening the page doesn't use the link up. The secret comes after a `#`, which browsers don't send to servers, so it stays out of logs.
 - **Finding an encrypted email:** the same email encrypts differently every time, so login can't search for it. Next to it is `emailLookup`, a hash made with a second key. It's always the same for one email, and useless without the key.
 - **Encrypted values belong to one record:** a value copied to another user's record, or changed at all, is refused.
 - **Counting before checking:** a login is counted first and forgotten if the password was right. Counting afterwards would let many guesses sent at the same moment all through.
@@ -105,6 +109,7 @@ Browser ──cookie: dd.sid=<random id>──▶ Vite proxy (:5173) ──▶ E
 ## Known limitations
 - **Someone who knows your email can make you wait.** Wrong guesses count against the account, whoever makes them. One wait lasts 15 minutes at most.
 - **The limit per address is counted in memory,** so it starts again when the server restarts, and it needs a single copy of the server.
-- **No password reset or email verification** yet.
+- **An email that fails to send still counts** toward the five a day for that address.
+- **No password reset** yet.
 - **If two tabs edit the same transaction,** the last save wins.
 - **`crypto.randomUUID()` only works on HTTPS or localhost.** That's fine for development and the demo. A hosted version needs HTTPS.

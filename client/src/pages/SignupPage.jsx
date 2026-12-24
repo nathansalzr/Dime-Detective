@@ -1,21 +1,23 @@
 import { useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router';
-import { ApiError } from '../api/client.js';
+import { Link, Navigate } from 'react-router';
+import { api } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import AuthCard from '../components/AuthCard.jsx';
-import { isGoodLength, PASSWORD_HINT } from '../lib/passwords.js';
+import { errorMessage } from '../lib/errorMessage.js';
+import { focusOnShow } from '../lib/focusOnShow.js';
 
 // Same basic shape the server checks; the server has the final say (docs/API.md).
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-// US-3 (T15) AC1: create an account with name, email and password. Signing up
-// also logs the user in, so they land straight on the dashboard.
+// US-3 (T15) AC1, step 1: an email address. The link sent to it opens FinishSignupPage,
+// where the name and password are chosen. The answer is the same for an address that
+// already has an account, so this page never says whether one exists.
 export default function SignupPage() {
-  const { user, signup } = useAuth();
-  const navigate = useNavigate();
-  const [form, setForm] = useState({ name: '', email: '', password: '' });
+  const { user } = useAuth();
+  const [form, setForm] = useState({ email: '', inviteCode: '' });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [timesSent, setTimesSent] = useState(0);
 
   if (user) return <Navigate to="/dashboard" replace />;
 
@@ -24,40 +26,59 @@ export default function SignupPage() {
     setForm((f) => ({ ...f, [name]: value }));
   }
 
-  function validate() {
-    if (form.name.trim() === '') return 'Enter your name.';
-    if (!EMAIL_PATTERN.test(form.email.trim())) return 'Enter a valid email address.';
-    if (!isGoodLength(form.password)) return 'Password must be 15 to 72 characters.';
-    return '';
-  }
-
   async function handleSubmit(event) {
     event.preventDefault();
-    const message = validate();
-    if (message) {
-      setError(message);
+    const email = form.email.trim();
+    if (!EMAIL_PATTERN.test(email)) {
+      setError('Enter a valid email address.');
       return;
     }
 
     setBusy(true);
     setError('');
     try {
-      await signup(form.name.trim(), form.email.trim(), form.password);
-      navigate('/dashboard', { replace: true });
+      await api.post('/auth/signup/start', { email, inviteCode: form.inviteCode.trim() });
+      setTimesSent((n) => n + 1);
     } catch (err) {
-      // e.g. 409 "An account with this email already exists"
-      setError(err instanceof ApiError && err.status < 500 ? err.message : 'Could not create your account. Please try again.');
+      setError(errorMessage(err, 'Could not send the link. Please try again.'));
+    } finally {
       setBusy(false);
     }
   }
 
+  const alert = error && (
+    <p className="error-text" role="alert">
+      {error}
+    </p>
+  );
+
+  if (timesSent > 0) {
+    return (
+      <AuthCard onSubmit={handleSubmit}>
+        <h2 tabIndex={-1} ref={focusOnShow}>
+          Check your email
+        </h2>
+        <p>
+          We sent a link to <strong>{form.email.trim()}</strong>. Open it to choose your name and password. It works for 24 hours.
+        </p>
+        <p className="muted">Nothing there? Look in your spam folder, or wait a minute and send it again.</p>
+        {timesSent > 1 && !error && <p role="status">Sent again.</p>}
+        {alert}
+        <button type="submit" className="btn btn--block" disabled={busy}>
+          {busy ? 'Sending…' : 'Send it again'}
+        </button>
+        <button type="button" className="btn btn--block" onClick={() => setTimesSent(0)}>
+          Use a different address
+        </button>
+        <p className="auth-switch">
+          <Link to="/login">Back to login</Link>
+        </p>
+      </AuthCard>
+    );
+  }
+
   return (
     <AuthCard onSubmit={handleSubmit}>
-      <label className="field">
-        <span className="field__label">Name</span>
-        <input className="input" name="name" autoComplete="name" maxLength={50} value={form.name} onChange={update} />
-      </label>
-
       <label className="field">
         <span className="field__label">Email</span>
         <input
@@ -71,34 +92,28 @@ export default function SignupPage() {
         />
       </label>
 
-      {/* the hint sits outside the <label> so it isn't read twice as part of the field's name */}
       <div className="field">
-        <label className="field__label" htmlFor="signup-password">
-          Password
+        <label className="field__label" htmlFor="invite-code">
+          Invite code
         </label>
         <input
-          id="signup-password"
+          id="invite-code"
           className="input"
-          type="password"
-          name="password"
-          autoComplete="new-password"
-          aria-describedby="password-hint"
-          value={form.password}
+          name="inviteCode"
+          autoComplete="off"
+          aria-describedby="invite-hint"
+          value={form.inviteCode}
           onChange={update}
         />
-        <span id="password-hint" className="field__hint">
-          {PASSWORD_HINT}
+        <span id="invite-hint" className="field__hint">
+          From the person who invited you.
         </span>
       </div>
 
-      {error && (
-        <p className="error-text" role="alert">
-          {error}
-        </p>
-      )}
+      {alert}
 
       <button type="submit" className="btn btn--primary btn--block" disabled={busy}>
-        {busy ? 'Creating account…' : 'Create account'}
+        {busy ? 'Sending…' : 'Send me a link'}
       </button>
 
       <p className="auth-switch">

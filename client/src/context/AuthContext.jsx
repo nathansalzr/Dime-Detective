@@ -53,8 +53,9 @@ export function AuthProvider({ children }) {
     setUser(data.user);
   }
 
-  async function signup(name, email, password) {
-    const data = await api.post('/auth/signup', { name, email, password });
+  // `token` comes from the link in the sign-up email
+  async function finishSignup(token, name, password) {
+    const data = await api.post('/auth/signup/finish', { token, name, password });
     setUser(data.user);
   }
 
@@ -67,7 +68,7 @@ export function AuthProvider({ children }) {
     }
   }
 
-  return <AuthContext.Provider value={{ user, status, login, signup, logout, updateProfile }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ user, status, login, finishSignup, logout, updateProfile }}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {

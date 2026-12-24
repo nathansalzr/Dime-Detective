@@ -1,20 +1,11 @@
 import LoginAttempt from '../models/LoginAttempt.js';
-import { HttpError } from '../middleware/errors.js';
 import { keyedHash } from './fieldCrypto.js';
+import { passOrWait } from './waits.js';
 
 const FREE_TRIES = 5;
 const FIRST_WAIT_MS = 30_000;
 const LONGEST_WAIT_MS = 15 * 60_000;
 const FORGET_MS = 24 * 60 * 60_000;
-
-const DUPLICATE_KEY = 11000;
-
-export function tooManyAttempts(waitMs) {
-  const seconds = Math.max(1, Math.ceil(waitMs / 1000));
-  const minutes = Math.ceil(seconds / 60);
-  const wait = seconds <= 60 ? `${seconds} second${seconds === 1 ? '' : 's'}` : `${minutes} minutes`;
-  return new HttpError(429, `Too many attempts. Try again in ${wait}.`, { retryAfter: seconds });
-}
 
 // Call before checking a password. It counts the try first and forgets it if the password
 // was right (clearAttempts): counting afterwards would let many guesses sent at the same
@@ -29,21 +20,7 @@ export async function countAttempt(key) {
     { $set: { waitUntil: { $cond: [{ $lt: ['$fails', FREE_TRIES] }, new Date(0), { $add: [now, wait] }] } } },
   ];
 
-  // One database step, so tries that arrive together are counted one after the other.
-  // While a wait is running nothing matches, the upsert tries to add a second record for
-  // the same account, and MongoDB refuses it. Two first tries at once can do that too, so
-  // look at the record, and try again if there is no wait.
-  for (;;) {
-    try {
-      await LoginAttempt.updateOne({ _id, waitUntil: { $lte: now } }, update, { upsert: true, updatePipeline: true });
-      return;
-    } catch (err) {
-      if (err.code !== DUPLICATE_KEY) throw err;
-      const current = await LoginAttempt.findById(_id);
-      const waitMs = current ? current.waitUntil - now : 0;
-      if (waitMs > 0) throw tooManyAttempts(waitMs);
-    }
-  }
+  await passOrWait(LoginAttempt, _id, 'waitUntil', now, update);
 }
 
 export const clearAttempts = (key) => LoginAttempt.deleteOne({ _id: keyedHash(key) });

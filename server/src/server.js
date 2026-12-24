@@ -6,8 +6,10 @@ import { fileURLToPath } from 'node:url';
 import { loadEnv } from './config/env.js';
 import { createSessionStore } from './config/session.js';
 import { startOptions } from './config/start.js';
-import { connectDB, disconnectDB } from './config/db.js';
+import { connectDB, createIndexes, disconnectDB } from './config/db.js';
 import { createApp } from './app.js';
+import { jobsDone } from './services/background.js';
+import { createMailer } from './services/email.js';
 import { checkUsers } from './services/encryptUsers.js';
 import { useKeys } from './services/fieldCrypto.js';
 import { isLeakedPassword } from './services/passwordCheck.js';
@@ -24,9 +26,12 @@ async function main() {
   useKeys(env);
   const connection = await connectDB(env.mongodbUri);
   await checkUsers();
+  await createIndexes();
 
   const sessionStore = createSessionStore(connection.getClient());
-  const app = createApp({ ...options.app, sessionStore, isLeakedPassword });
+  // without a key, development prints emails in the terminal; production needs one (env.js)
+  const sendEmail = env.resendApiKey && createMailer({ apiKey: env.resendApiKey, from: env.emailFrom });
+  const app = createApp({ ...options.app, sessionStore, isLeakedPassword, sendEmail });
   const server = app.listen({ port: env.port, host: options.host }, (err) => {
     if (err) {
       console.error('Failed to start server:', err.message);
@@ -37,12 +42,16 @@ async function main() {
 
   // The host sends SIGTERM before it replaces this copy; Ctrl+C sends SIGINT.
   // A second signal changes nothing: the first one is already stopping the server.
+  const finish = async () => {
+    await jobsDone(5000);
+    await disconnectDB();
+  };
   let stopping = false;
   for (const signal of ['SIGTERM', 'SIGINT']) {
     process.on(signal, () => {
       if (stopping) return;
       stopping = true;
-      stopServer(server, disconnectDB).then(
+      stopServer(server, finish).then(
         () => process.exit(0),
         (err) => {
           console.error('Failed to stop cleanly:', err.message);

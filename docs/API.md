@@ -3,7 +3,7 @@
 - All routes live under `/api`. In dev, Vite proxies `/api` to Express on `:5000`.
 - Call them through `api` in [`client/src/api/client.js`](../client/src/api/client.js). It throws `ApiError` with `.status` and `.message` on any non-2xx.
 - Auth uses a session cookie (`dd.sid`, `httpOnly`). The browser sends it automatically; the client never reads or stores it.
-- Every route except `/api/health` (returns `{ "status": "ok" }`), sign-up, login and logout requires a logged-in user. The user always comes from the session, never from the request body or query.
+- Every route except `/api/health` (returns `{ "status": "ok" }`), sign-up, verifying an email, login and logout requires a logged-in user. The user always comes from the session, never from the request body or query.
 - Every answer under `/api` has `Cache-Control: no-store`. In production, `GET` on any other address returns that file from the built client, or the app's page. A missing file under `/assets` is a `404`.
 
 ## Errors
@@ -14,7 +14,7 @@ Always `{ "error": "message" }`. A 500 is always `Internal server error`.
 |--------|---------|
 | `400` | Invalid input; the message says what is wrong |
 | `401` | Not logged in (`{ "error": "Not logged in" }`), or wrong email/password on login |
-| `403` | In production only: a change sent from another site's page |
+| `403` | A wrong invite code, a login before the email is verified, or (in production) a change sent from another site's page |
 | `404` | Not found, including another user's data |
 | `409` | Conflict, e.g. the email already has an account |
 | `429` | Too many attempts. `Retry-After` says how many seconds to wait, and the message says it in words |
@@ -23,21 +23,36 @@ Always `{ "error": "message" }`. A 500 is always `Internal server error`.
 
 A `user` in any response is always `{ "id", "name", "email", "theme" }`. `theme` is the theme saved in Settings (US-10), or `null` if none has been picked yet. The password hash is never returned.
 
-### POST /api/auth/signup
+Signing up takes two steps, so every account has an email its owner can read.
+
+### POST /api/auth/signup/start
 
 | Field | Rules |
 |-------|-------|
+| `email` | valid email, max 254 chars, saved in lowercase |
+| `inviteCode` | required if the server has an `INVITE_CODE`. A wrong one returns `403` |
+
+Returns `202 { "message": "Check your email" }`, the same whether or not the address has an account. The email has a link for the next step, or says that there already is an account. Each address gets one link a minute and five a day, and one place can ask 10 times an hour. After that it's a `429`.
+
+### POST /api/auth/signup/finish
+
+| Field | Rules |
+|-------|-------|
+| `token` | from the link. It works once, for 24 hours, and a newer link replaces it |
 | `name` | required, max 50 chars |
-| `email` | valid email, max 254 chars, saved in lowercase, unique |
 | `password` | at least 15 characters, at most 72 bytes (72 plain letters; accented letters and emoji take more), and not in a known data leak |
 
-Creates the account and logs the user in. Returns `201 { "user": {...} }` and sets the session cookie. An email that already has an account returns `409 { "error": "An account with this email already exists" }`.
+Creates the account with the email the link was sent to, and logs the user in. Returns `201 { "user": {...} }` and sets the session cookie. A link that no longer works returns `400`. If the address got an account in the meantime, it's a `409`. A name or password that is refused doesn't use up the link.
+
+### POST /api/auth/verify
+
+Body: `{ "token" }`, from the link that login sends to an account made before emails were verified. Returns `204`. The user then logs in as usual.
 
 ### POST /api/auth/login
 
-Body: `{ "email", "password" }`. Returns `200 { "user": {...} }` and sets a fresh session cookie. A wrong email or wrong password both return the same `401 { "error": "Invalid email or password" }`.
+Body: `{ "email", "password" }`. Returns `200 { "user": {...} }` and sets a fresh session cookie. A wrong email or wrong password both return the same `401 { "error": "Invalid email or password" }`. The right password for an account whose email isn't verified returns `403`, sends a link and opens no session.
 
-After five wrong passwords in a row, the account has to wait before the next try, and gets a `429` until then: 30 seconds at first, doubling each time up to 15 minutes. It's the same for an email without an account. The right password, after the wait, starts the count again. Login and sign-up together also allow 20 requests per address in 15 minutes.
+After five wrong passwords in a row, the account has to wait before the next try, and gets a `429` until then: 30 seconds at first, doubling each time up to 15 minutes. It's the same for an email without an account. The right password, after the wait, starts the count again. Login, sign-up and verifying together also allow 20 requests per address in 15 minutes.
 
 ### POST /api/auth/logout
 
@@ -48,8 +63,10 @@ Ends the session and clears the cookie. Returns `204` with no body, even if you 
 Returns `200 { "user": {...} }` for the logged-in user, or `401` if not logged in. The client calls this on page load to restore a session after a refresh.
 
 ```sh
-curl -c jar.txt -X POST localhost:5000/api/auth/signup -H 'Content-Type: application/json' \
-  -d '{"name":"Dana","email":"dana@example.com","password":"correct horse battery"}'
+curl -X POST localhost:5000/api/auth/signup/start -H 'Content-Type: application/json' -d '{"email":"dana@example.com"}'
+# in development, the link is printed where the server runs; the token is the part after the #
+curl -c jar.txt -X POST localhost:5000/api/auth/signup/finish -H 'Content-Type: application/json' \
+  -d '{"token":"<token>","name":"Dana","password":"correct horse battery"}'
 curl -b jar.txt localhost:5000/api/auth/me
 ```
 

@@ -13,6 +13,8 @@ const userSchema = new mongoose.Schema(
     // Finds an account by its email. unique builds a MongoDB index, so two accounts can't
     // share an email even if two sign-ups arrive at the same moment.
     emailLookup: { type: String, required: true, unique: true },
+    // Set once the owner has opened a link sent to the address. No login without it.
+    emailVerifiedAt: { type: Date },
     passwordHash: { type: String, required: true },
     // US-10: the theme picked in Settings, so it follows the user to any browser.
     // Not set until they pick one; then the browser's own choice is used.

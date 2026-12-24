@@ -10,9 +10,9 @@ export class ApiError extends Error {
 
 // AuthContext registers a function here. Any 401 from a protected route means the
 // session ended (expired or logged out in another tab), so the app returns to login.
-// That includes the Settings routes (/auth/me, /auth/me/password). Only the two
-// credential checks are skipped: a 401 from login just means a wrong password.
-const CREDENTIAL_CHECKS = ['/auth/login', '/auth/signup'];
+// That includes the Settings routes (/auth/me, /auth/me/password). Only login is
+// skipped: a 401 there just means a wrong password.
+const CREDENTIAL_CHECKS = ['/auth/login'];
 let onUnauthorized = () => {};
 export function setUnauthorizedHandler(handler) {
   onUnauthorized = handler;
