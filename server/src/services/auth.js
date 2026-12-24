@@ -1,6 +1,7 @@
 import bcrypt from 'bcryptjs';
 import User, { THEMES } from '../models/User.js';
 import { HttpError } from '../middleware/errors.js';
+import { encryptField } from './fieldCrypto.js';
 import { clearAttempts, countAttempt } from './loginAttempts.js';
 
 // Each extra round doubles the hashing time. 12 takes a fraction of a second for
@@ -97,7 +98,7 @@ export async function login(body, { limits = true } = {}) {
   // Counted before looking for the account, so an email without one gets the same answers.
   const attempts = limits && address ? `login:${address}` : null;
   if (attempts) await countAttempt(attempts);
-  const user = address ? await User.findOne({ email: address }) : null;
+  const user = address ? await User.findByEmail(address) : null;
 
   const ok = await passwordMatches(typeof password === 'string' ? password : '', user?.passwordHash ?? DUMMY_HASH);
   if (!user || !ok) throw invalidLogin();
@@ -118,7 +119,7 @@ export function findUser(userId) {
 // the body, so a request can't sneak in an email or passwordHash change.
 export async function updateProfile(userId, body) {
   const changes = {};
-  if (body?.name !== undefined) changes.name = cleanName(body.name);
+  if (body?.name !== undefined) changes.nameEncrypted = encryptField(cleanName(body.name), `${userId}:name`);
   if (body?.theme !== undefined) {
     if (!THEMES.includes(body.theme)) throw new HttpError(400, `theme must be one of: ${THEMES.join(', ')}`);
     changes.theme = body.theme;

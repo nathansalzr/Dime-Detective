@@ -35,7 +35,7 @@ describe('POST /api/auth/signup', () => {
   it('stores a bcrypt hash, not the password (US-3 AC1)', async () => {
     await signup(dana);
 
-    const saved = await User.findOne({ email: 'dana@example.com' });
+    const saved = await User.findByEmail('dana@example.com');
     expect(saved.passwordHash).not.toBe(dana.password);
     expect(saved.passwordHash).toMatch(/^\$2[aby]\$12\$/);
     expect(await bcrypt.compare(dana.password, saved.passwordHash)).toBe(true);
@@ -117,7 +117,7 @@ describe('POST /api/auth/login', () => {
 
   it('fails closed when the stored hash is unreadable', async () => {
     await signup(dana);
-    await User.updateOne({ email: dana.email }, { passwordHash: 'corrupted' });
+    await User.updateOne({}, { passwordHash: 'corrupted' });
 
     const res = await login({ email: dana.email, password: dana.password });
     expect(res.status).toBe(401);

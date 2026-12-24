@@ -55,12 +55,15 @@ Browser ──cookie: dd.sid=<random id>──▶ Vite proxy (:5173) ──▶ E
 | In production, a change whose `Origin` isn't this site is refused with `403` | Cross-site request forgery that `sameSite` doesn't cover, such as a page on a sibling subdomain |
 | The password hash is never sent to the browser | Leaking hashes through the API |
 | The session secret lives only in `server/.env` | Forged session cookies (the secret signs them) |
+| Names and emails are encrypted before they are saved. The keys are in the settings, not the database | Someone reading a stolen copy of the database |
 
 ## Reliable programming: failing safely
 - **Fail closed on login:** if the password check itself throws (for example a corrupted hash), the answer is "no match," never "let them in." A test replaces a stored hash with garbage and confirms login is denied with a normal 401, not a crash.
 - **Expected errors handled on purpose:**
   - A duplicate email returns `409 "An account with this email already exists"` instead of a 500. The unique index makes this hold even if two sign-ups arrive at the same moment.
   - A malformed transaction id returns 404 instead of crashing.
+- **Finding an encrypted email:** the same email encrypts differently every time, so login can't search for it. Next to it is `emailLookup`, a hash made with a second key. It's always the same for one email, and useless without the key.
+- **Encrypted values belong to one record:** a value copied to another user's record, or changed at all, is refused.
 - **Counting before checking:** a login is counted first and forgotten if the password was right. Counting afterwards would let many guesses sent at the same moment all through.
 - **A leak check that can't lock anyone out:** if Have I Been Pwned doesn't answer within three seconds, the new password is accepted.
 - **Input limits that match the library:** bcrypt silently ignores anything past 72 bytes of a password, so longer passwords are rejected instead of quietly cut short.

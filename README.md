@@ -142,7 +142,7 @@ erDiagram
 
 | Collection | Index | Why |
 |---|---|---|
-| Users | unique `email` | One account per email, even if two sign-ups arrive together |
+| Users | unique `emailLookup` | One account per email, even if two sign-ups arrive together |
 | Transactions | `userId, date, createdAt` | Newest-first lists and date ranges |
 | Transactions | unique `userId, requestId`, where one exists | A retry or double-click can't save twice |
 | Budgets | unique `userId, category, period`, ignoring capitals | One budget per category and month |
@@ -160,6 +160,7 @@ More in the [data model](docs/data-model.md).
 
 - Passwords are hashed with bcrypt (12 rounds) and never returned. New ones need 15 characters and are checked against known data leaks through [Have I Been Pwned](https://haveibeenpwned.com/Passwords), which only receives five characters of a hash.
 - Repeated wrong passwords make an account wait, from 30 seconds up to 15 minutes. One address gets 20 logins and sign-ups in 15 minutes.
+- Names and emails are encrypted in the database (AES-256-GCM). Amounts, dates and categories are not, because totals and Case Files are computed from them.
 - Login gives the same message, and does the same hashing work, for a wrong email and a wrong password.
 - Sessions live in MongoDB. The browser holds only a signed random id in an `HttpOnly`, `SameSite=Lax` cookie, which is also `Secure` in production. The id is replaced at login, sign-up and password change. A password change logs out every other browser, and a session ends after 30 days at most.
 - The user always comes from the session, never from the request. Someone else's record looks the same as one that doesn't exist (`404`).
@@ -211,10 +212,15 @@ Copy `server/.env.example` to `server/.env` and fill it in:
 |---|---|
 | `MONGODB_URI` | Your MongoDB connection string. A free Atlas cluster works. |
 | `SESSION_SECRET` | A long random string, for example from `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
+| `FIELD_KEY`, `LOOKUP_KEY` | Two more strings made the same way, both different. They encrypt names and emails. For a new database, make your own. If you share a database, everyone needs the same two |
 | `PORT` | `5000`, the port the client expects in development |
 | `NODE_ENV` | `development` |
 
 `CLIENT_ORIGIN` can stay as it is in development. In production it is the site's address, such as `https://example.com`.
+
+Keep a copy of both keys in a password manager. **Without `FIELD_KEY`, names and emails can't be recovered.**
+
+If the database has accounts from before names and emails were encrypted, the server says so and stops. Run `npm run encrypt-users -w server`, which changes nothing and lists what to do first. If others share the database, agree on it with them before going on: older copies of the app stop working with it.
 
 Then start both parts and open `http://localhost:5173`:
 

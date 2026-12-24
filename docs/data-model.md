@@ -9,8 +9,9 @@ erDiagram
     USER ||--o{ INSIGHT_FEEDBACK : owns
     USER {
         ObjectId _id
-        string name "required, max 50"
-        string email "unique, lowercase, max 254"
+        string nameEncrypted "AES-256-GCM"
+        string emailEncrypted "AES-256-GCM"
+        string emailLookup "unique, keyed hash of the email"
         string passwordHash "bcrypt, never returned"
         string theme "optional, one of the 6 theme ids (US-10)"
         date createdAt
@@ -72,7 +73,7 @@ Amounts are positive integer cents (`1250` = $12.50); `type` says income or expe
 The API returns `date` as `YYYY-MM-DD`.
 
 **Indexes**
-- `User`: unique `email`, so two accounts can never share an email.
+- `User`: unique `emailLookup`, so two accounts can never share an email.
 - `Transaction`: `{ userId, date, createdAt }` for the newest-first list.
 - `Transaction`: unique `{ userId, requestId }`, only where `requestId` exists, so a retried add can't create a duplicate.
 - `Budget`: unique `{ userId, category, period }` with a case-insensitive collation, so a user can't have two "Food" budgets for one month.
@@ -94,4 +95,4 @@ A monthly bill also stores `dueDay`, the day of the month it's really due. A bil
 
 Sessions are stored by `connect-mongo` in a `sessions` collection, and MongoDB removes them when they expire. Each holds `userId` and `startedAt` as fields, so a password change can delete all of a user's sessions.
 
-`LoginAttempt` counts wrong passwords in a row for one account: `fails`, `waitUntil` and `expiresAt`. Its `_id` is a SHA-256 hash of the email (or user id, for the current password in Settings), so the address isn't stored as plain text. This isn't encryption: someone with the database could hash a known email and look for it. MongoDB deletes a record a day after the last try.
+`LoginAttempt` counts wrong passwords in a row for one account: `fails`, `waitUntil` and `expiresAt`. Its `_id` is a hash of the email (or user id, for the current password in Settings) made with `LOOKUP_KEY`, so the email can't be found from it without the key. MongoDB deletes a record a day after the last try.

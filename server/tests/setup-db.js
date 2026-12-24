@@ -1,9 +1,12 @@
+import { randomBytes } from 'node:crypto';
 import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
+import { useKeys } from '../src/services/fieldCrypto.js';
 
 let mongod;
 
 export async function connectTestDB() {
+  useKeys({ fieldKey: randomBytes(32), lookupKey: randomBytes(32) });
   mongod = await MongoMemoryServer.create();
   await mongoose.connect(mongod.getUri());
 }

@@ -8,6 +8,8 @@ import { createSessionStore } from './config/session.js';
 import { startOptions } from './config/start.js';
 import { connectDB, disconnectDB } from './config/db.js';
 import { createApp } from './app.js';
+import { checkUsers } from './services/encryptUsers.js';
+import { useKeys } from './services/fieldCrypto.js';
 import { isLeakedPassword } from './services/passwordCheck.js';
 import { stopServer } from './shutdown.js';
 
@@ -19,7 +21,9 @@ async function main() {
   if (options.app.clientDir && !existsSync(join(options.app.clientDir, 'index.html'))) {
     throw new Error('No built client in client/dist. Run "npm run build" first.');
   }
+  useKeys(env);
   const connection = await connectDB(env.mongodbUri);
+  await checkUsers();
 
   const sessionStore = createSessionStore(connection.getClient());
   const app = createApp({ ...options.app, sessionStore, isLeakedPassword });

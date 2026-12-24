@@ -1,7 +1,7 @@
 // The only file that reads process.env. Everything else imports the config
 // object this returns, so a missing variable fails at startup, not mid-request.
 
-const REQUIRED = ['MONGODB_URI', 'SESSION_SECRET'];
+const REQUIRED = ['MONGODB_URI', 'SESSION_SECRET', 'FIELD_KEY', 'LOOKUP_KEY'];
 const NODE_ENVS = ['development', 'test', 'production'];
 const MIN_SECRET_LENGTH = 32;
 
@@ -18,6 +18,11 @@ function cleanPort(value) {
   const port = Number(value);
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('PORT must be a whole number from 1 to 65535');
   return port;
+}
+
+function key(source, name) {
+  if (!/^[0-9a-f]{64}$/i.test(source[name])) throw new Error(`${name} must be 64 characters, 0-9 and a-f (see server/.env.example)`);
+  return Buffer.from(source[name], 'hex');
 }
 
 export function loadEnv(source = process.env) {
@@ -37,12 +42,18 @@ export function loadEnv(source = process.env) {
     throw new Error(`In production, SESSION_SECRET must be at least ${MIN_SECRET_LENGTH} characters`);
   }
 
+  const fieldKey = key(source, 'FIELD_KEY');
+  const lookupKey = key(source, 'LOOKUP_KEY');
+  if (fieldKey.equals(lookupKey)) throw new Error('FIELD_KEY and LOOKUP_KEY must be different');
+
   return Object.freeze({
     nodeEnv,
     production,
     port: cleanPort(source.PORT || 5000),
     mongodbUri: source.MONGODB_URI,
     sessionSecret: source.SESSION_SECRET,
+    fieldKey,
+    lookupKey,
     clientOrigin: production ? publicOrigin(source.CLIENT_ORIGIN) : (source.CLIENT_ORIGIN ?? 'http://localhost:5173'),
   });
 }

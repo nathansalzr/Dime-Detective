@@ -52,6 +52,8 @@ async function serve() {
   const { createApp } = await import('../src/app.js');
   const { createSessionStore } = await import('../src/config/session.js');
   const { signup } = await import('../src/services/auth.js');
+  const { useKeys } = await import('../src/services/fieldCrypto.js');
+  useKeys({ fieldKey: randomBytes(32), lookupKey: randomBytes(32) });
 
   const accounts = demoData(new Date().toISOString().slice(0, 10));
   for (const account of accounts) {

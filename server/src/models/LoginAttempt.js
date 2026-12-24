@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 
-// Wrong passwords in a row for one account (services/loginAttempts.js). The _id is a hash,
-// so no email is stored here.
+// Wrong passwords in a row for one account (services/loginAttempts.js). The _id is a keyed
+// hash, so no email is stored here.
 const loginAttemptSchema = new mongoose.Schema({
   _id: { type: String, required: true },
   fails: { type: Number, required: true },
