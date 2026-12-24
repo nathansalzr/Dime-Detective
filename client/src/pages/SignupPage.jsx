@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate } from 'react-router';
 import { ApiError } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import AuthCard from '../components/AuthCard.jsx';
+import { isGoodLength, PASSWORD_HINT } from '../lib/passwords.js';
 
 // Same basic shape the server checks; the server has the final say (docs/API.md).
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -26,7 +27,7 @@ export default function SignupPage() {
   function validate() {
     if (form.name.trim() === '') return 'Enter your name.';
     if (!EMAIL_PATTERN.test(form.email.trim())) return 'Enter a valid email address.';
-    if (form.password.length < 8) return 'Password must be at least 8 characters.';
+    if (!isGoodLength(form.password)) return 'Password must be 15 to 72 characters.';
     return '';
   }
 
@@ -86,7 +87,7 @@ export default function SignupPage() {
           onChange={update}
         />
         <span id="password-hint" className="field__hint">
-          At least 8 characters.
+          {PASSWORD_HINT}
         </span>
       </div>
 

@@ -117,7 +117,7 @@ Browser (dashboard)                 Express API                                 
 - **Confidentiality:** this is the most sensitive endpoint so far. One call returns a person's whole month: income, spending habits, savings. So the user comes **only** from the server-side session (`req.session.userId`), and the aggregation's `$match` always filters by that user. Test TE-01e seeds another user's $500 expense and proves it never shows up; the logged-out test proves a `401`. TE-05 repeats this check on the release candidate.
 - **Integrity:** the endpoint is read-only and computes from stored transactions; it accepts no amounts from the browser.
 - **Availability / input handling:** bad `month`, `end` or `months` values (including arrays from `?month=a&month=b`) are rejected before any query runs, and the 12-month cap limits how much one request can make the database scan.
-- **Known limitation (project-wide):** login has no rate limit (team decision in Sprint 2), so a guessed password would expose this data too.
+- **Guessed passwords:** one would expose this data too, so repeated guesses have to wait. See [accounts and sessions](auth-and-sessions.md).
 
 ## Tests
 

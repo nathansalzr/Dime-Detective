@@ -71,7 +71,7 @@ Another browser: log in ──► { user: { ..., theme: 'dracula' } } ─► Aut
 - **Confidentiality / access control:** both routes are behind `requireAuth` and use only `req.session.userId`; a test proves updating one account leaves another untouched. Logged out returns `401`.
 - **Integrity:** strict field allow-list and enum on `theme`; non-string values are rejected before any database query.
 - **Authentication:** re-entering the current password for a password change, bcrypt hashing (never storing or returning the plain password), new session id afterwards.
-- **Known limitations:** other browsers already logged in stay logged in after a password change (we don't track every session per user). There's still no rate limit on login (team decision), and the current-password check has the same exposure.
+- **Added in December 2026:** a password change logs out every other browser, and wrong guesses of the current password are limited like logins. See [accounts and sessions](auth-and-sessions.md).
 
 ## Tests
 
@@ -83,4 +83,4 @@ Another browser: log in ──► { user: { ..., theme: 'dracula' } } ─► Aut
 
 ## What's next
 
-- Possible follow-ups: log out other browsers after a password change (store sessions per user), and change email with a confirmation link.
+- Possible follow-up: change email with a confirmation link.

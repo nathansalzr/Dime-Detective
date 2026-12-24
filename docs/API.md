@@ -17,6 +17,7 @@ Always `{ "error": "message" }`. A 500 is always `Internal server error`.
 | `403` | In production only: a change sent from another site's page |
 | `404` | Not found, including another user's data |
 | `409` | Conflict, e.g. the email already has an account |
+| `429` | Too many attempts. `Retry-After` says how many seconds to wait, and the message says it in words |
 
 ## Auth
 
@@ -28,13 +29,15 @@ A `user` in any response is always `{ "id", "name", "email", "theme" }`. `theme`
 |-------|-------|
 | `name` | required, max 50 chars |
 | `email` | valid email, max 254 chars, stored lowercase, unique |
-| `password` | at least 8 characters, at most 72 bytes (72 plain letters; accented letters and emoji take more) |
+| `password` | at least 15 characters, at most 72 bytes (72 plain letters; accented letters and emoji take more), and not in a known data leak |
 
 Creates the account and logs the user in. Returns `201 { "user": {...} }` and sets the session cookie. An email that already has an account returns `409 { "error": "An account with this email already exists" }`.
 
 ### POST /api/auth/login
 
 Body: `{ "email", "password" }`. Returns `200 { "user": {...} }` and sets a fresh session cookie. A wrong email or wrong password both return the same `401 { "error": "Invalid email or password" }`.
+
+After five wrong passwords in a row, the account has to wait before the next try, and gets a `429` until then: 30 seconds at first, doubling each time up to 15 minutes. It's the same for an email without an account. The right password, after the wait, starts the count again. Login and sign-up together also allow 20 requests per address in 15 minutes.
 
 ### POST /api/auth/logout
 
@@ -46,7 +49,7 @@ Returns `200 { "user": {...} }` for the logged-in user, or `401` if not logged i
 
 ```sh
 curl -c jar.txt -X POST localhost:5000/api/auth/signup -H 'Content-Type: application/json' \
-  -d '{"name":"Dana","email":"dana@example.com","password":"correct horse"}'
+  -d '{"name":"Dana","email":"dana@example.com","password":"correct horse battery"}'
 curl -b jar.txt localhost:5000/api/auth/me
 ```
 
@@ -69,9 +72,7 @@ curl -b jar.txt -X PATCH localhost:5000/api/auth/me -H 'Content-Type: applicatio
 
 Settings (US-10): change the password. Body `{ "currentPassword", "newPassword" }`; `newPassword` follows the sign-up rule.
 
-Returns `204`. The session gets a new id (like at login) and the user stays logged in. A missing current password returns `400 { "error": "Enter your current password" }`. A wrong one returns `400 { "error": "Current password is incorrect" }`: a `400`, not a `401`, because `401` means the session ended, and the client sends the user to the login page on a `401` from any route except login and sign-up. Logged out returns `401`.
-
-Known limitation: other browsers already logged in to the account stay logged in after a password change.
+Returns `204`. Every other browser is logged out. This one gets a new session (like at login) and stays logged in. Wrong current passwords are limited like logins. A missing current password returns `400 { "error": "Enter your current password" }`. A wrong one returns `400 { "error": "Current password is incorrect" }`: a `400`, not a `401`, because `401` means the session ended, and the client sends the user to the login page on a `401` from any route except login and sign-up. Logged out returns `401`.
 
 ## Transactions
 
