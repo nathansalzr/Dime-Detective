@@ -46,8 +46,16 @@ export function AuthProvider({ children }) {
   // Settings: change the name and/or theme (PATCH /api/auth/me) and keep the header in sync.
   async function updateProfile(changes) {
     const data = await api.patch('/auth/me', changes);
-    setUser(data.user);
+    // keep our own stage: they may have moved on in the guide while this was being saved
+    setUser((current) => ({ ...data.user, onboarding: current?.onboarding ?? data.user.onboarding }));
     return data.user;
+  }
+
+  // How far the first-run guide got (lib/onboarding.js). The app moves on at once and the save
+  // follows, so a slow or failed one never holds anybody up: at worst a step is shown again.
+  function setOnboarding(stage) {
+    setUser((current) => current && { ...current, onboarding: stage });
+    api.patch('/auth/me', { onboarding: stage }).catch((err) => console.error('Could not save the guide:', err.message));
   }
 
   async function login(email, password) {
@@ -78,7 +86,7 @@ export function AuthProvider({ children }) {
     setUser(null);
   }
 
-  return <AuthContext.Provider value={{ user, status, deleted, login, finishSignup, logout, updateProfile, deleteAccount }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ user, status, deleted, login, finishSignup, logout, updateProfile, setOnboarding, deleteAccount }}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {

@@ -5,6 +5,10 @@ import { decryptField, emailLookup, encryptField } from '../services/fieldCrypto
 // (a test checks this), so an account can only ever store a theme that exists.
 export const THEMES = ['detective', 'light-modern', 'dark-modern', 'monokai', 'solarized-light', 'dracula'];
 
+// Where a new account is in the first-run guide: the setup step or the tour that comes next.
+// Must match client/src/lib/onboarding.js (a test checks this).
+export const ONBOARDING_STAGES = ['look', 'transaction', 'budget', 'bill', 'goal', 'tour', 'done'];
+
 const userSchema = new mongoose.Schema(
   {
     // The database only gets these encrypted. Code uses `name` and `email` (below).
@@ -19,12 +23,14 @@ const userSchema = new mongoose.Schema(
     // US-10: the theme picked in Settings, so it follows the user to any browser.
     // Not set until they pick one; then the browser's own choice is used.
     theme: { type: String, enum: THEMES },
+    // Set at sign-up. Accounts from before the guide don't have it, which counts as done.
+    onboarding: { type: String, enum: ONBOARDING_STAGES },
   },
   {
     timestamps: true,
     toJSON: {
       // only these fields ever leave the server; passwordHash never does
-      transform: ({ id, name, email, theme }) => ({ id, name, email, theme: theme ?? null }),
+      transform: ({ id, name, email, theme, onboarding }) => ({ id, name, email, theme: theme ?? null, onboarding: onboarding ?? 'done' }),
     },
   },
 );

@@ -12,7 +12,8 @@ const errorText = (err, fallback) => (err instanceof ApiError ? err.message : fa
 
 // US-10 Settings: the account's own settings in one place. Profile (name), Appearance
 // (theme, saved to the account so it follows the user to any browser), Security
-// (change password), Session (log out) and Delete account. Each section saves on its own.
+// (change password), Setup and tour (see the first-run guide again), Session (log out) and
+// Delete account. Each section saves on its own.
 export default function SettingsPage() {
   return (
     <div className="page settings">
@@ -20,6 +21,7 @@ export default function SettingsPage() {
       <ProfileSection />
       <AppearanceSection />
       <SecuritySection />
+      <GuideSection />
       <SessionSection />
       <DeleteSection />
     </div>
@@ -222,6 +224,32 @@ function SecuritySection() {
         </div>
       </form>
       <Status status={status} />
+    </section>
+  );
+}
+
+// The first-run guide again (lib/onboarding.js). Layout starts the tour when the stage changes.
+function GuideSection() {
+  const { setOnboarding } = useAuth();
+  const navigate = useNavigate();
+
+  function runSetup() {
+    setOnboarding('look');
+    navigate('/welcome');
+  }
+
+  return (
+    <section className="card" aria-labelledby="guide-heading" data-tour="settings">
+      <h2 id="guide-heading">Setup and tour</h2>
+      <p className="muted">Walk the office again whenever you like. Nothing you already added is removed.</p>
+      <div className="settings__actions" style={{ flexWrap: 'wrap' }}>
+        <button type="button" className="btn btn--primary" onClick={() => setOnboarding('tour')}>
+          Take the tour
+        </button>
+        <button type="button" className="btn btn--ghost" onClick={runSetup}>
+          Run setup again
+        </button>
+      </div>
     </section>
   );
 }

@@ -52,7 +52,7 @@ export default function DashboardPage() {
       </div>
 
       {summary ? (
-        <ul className="stat-grid" aria-label="This month">
+        <ul className="stat-grid" aria-label="This month" data-tour="totals">
           <Stat label="Income" cents={summary.incomeCents} tone="income" />
           <Stat label="Spending" cents={summary.expenseCents} tone="expense" />
           <Stat
@@ -63,7 +63,7 @@ export default function DashboardPage() {
           <Stat label="Net" cents={summary.netCents} tone={summary.netCents < 0 ? 'negative' : 'positive'} />
         </ul>
       ) : (
-        <section className="card overview-loading" aria-label="This month">
+        <section className="card overview-loading" aria-label="This month" data-tour="totals">
           <LoadNotice {...summaryState} />
         </section>
       )}
@@ -71,7 +71,7 @@ export default function DashboardPage() {
       {/* above the charts and short on purpose, so what needs attention comes first */}
       <CaseFilesPanel month={month} />
 
-      <div className="chart-grid">
+      <div className="chart-grid" data-tour="charts">
         {summary && (
           <section className="card chart-card" aria-labelledby="category-heading">
             <h2 id="category-heading">Spending by category</h2>

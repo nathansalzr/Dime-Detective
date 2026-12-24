@@ -17,7 +17,7 @@ export default function CaseFilesPanel({ month }) {
   const clues = state.data?.clues;
 
   return (
-    <section className={`card case-files${clues ? ' case-files--open' : ''}`} aria-labelledby="case-files-heading">
+    <section className={`card case-files${clues ? ' case-files--open' : ''}`} aria-labelledby="case-files-heading" data-tour="case-files">
       <h2 id="case-files-heading">
         <span aria-hidden="true">🔍</span> Case Files
       </h2>

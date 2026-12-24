@@ -15,6 +15,7 @@ erDiagram
         date emailVerifiedAt "needed to log in"
         string passwordHash "bcrypt, never returned"
         string theme "optional, one of the 6 theme ids (US-10)"
+        string onboarding "optional, next stage of the first-run guide; missing means done"
         date createdAt
         date updatedAt
     }

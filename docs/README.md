@@ -21,6 +21,7 @@ Start with the [project README](../README.md) for what the app is and how to run
 | [Case Files: findings and forecast](case-files-studio-walkthrough.md) | Comparing a month with your own history |
 | [Case Files Studio design](case-files-studio-plan.md) | The exact rules, formulas and test cases behind the findings, the forecast and the charts |
 | [Settings](us10-walkthrough.md) | Profile, theme saved to the account, password |
+| [Setup and tour](onboarding-walkthrough.md) | What a new account sees first, and its 3D objects |
 | [Category menu](category-select-walkthrough.md) | How one category keeps one spelling |
 
 ## History

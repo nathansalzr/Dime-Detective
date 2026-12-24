@@ -20,6 +20,7 @@ Built with React 19 and Vite, Express 5, and MongoDB. More than 700 automated te
 | **Recurring bills** | Track weekly, biweekly and monthly bills, split into overdue and upcoming. Marking one paid records the expense and moves the due date. |
 | **Dashboard** | See income, spending, savings and net for the month, spending by category, and the last six months. |
 | **Case Files** | Get clues about your month, each with its reason and the evidence behind it. |
+| **Setup and tour** | Start with five short steps that add your first records, then a tour of every page. Skip it or replay it any time. |
 | **Settings** | Change your name, password and color theme. The theme follows your account to other browsers. |
 
 ### Case Files
