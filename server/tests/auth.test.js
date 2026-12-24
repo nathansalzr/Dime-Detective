@@ -41,6 +41,13 @@ describe('POST /api/auth/signup', () => {
     expect(await bcrypt.compare(dana.password, saved.passwordHash)).toBe(true);
   });
 
+  // The format check used to take 9 seconds on this, and every other request waited.
+  it('rejects a huge email without freezing the server', async () => {
+    const email = `a@${'.'.repeat(99_000)}@`;
+    expect((await signup({ ...dana, email })).status).toBe(400);
+    expect((await login({ email, password: dana.password })).status).toBe(401);
+  });
+
   it('stores the email trimmed and lowercase', async () => {
     const res = await signup({ ...dana, email: '  Dana@Example.COM ' });
 

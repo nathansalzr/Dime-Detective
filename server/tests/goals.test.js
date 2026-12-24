@@ -20,6 +20,13 @@ const addTx = (body, as = agent) =>
 const getGoal = async (as = agent, index = 0) => (await as.get('/api/goals')).body.goals[index];
 
 describe('POST /api/goals', () => {
+  // Every JavaScript object already has properties with these names.
+  it.each(['constructor', '__proto__', 'toString'])('works for a goal named %s', async (name) => {
+    expect((await createGoal({ name })).body.goal).toMatchObject({ name, savedCents: 0, entries: [] });
+    await addTx({ category: name, amount: '25' });
+    expect(await getGoal()).toMatchObject({ name, savedCents: 2500 });
+  });
+
   it('creates a goal with nothing saved yet', async () => {
     const res = await createGoal();
 

@@ -23,7 +23,8 @@ function text(value) {
 
 function cleanEmail(value) {
   const email = text(value).toLowerCase();
-  return EMAIL.test(email) && email.length <= 254 ? email : null;
+  // Length first: the pattern is very slow on a huge value, which would freeze the server.
+  return email.length <= 254 && EMAIL.test(email) ? email : null;
 }
 
 // Fails closed: if the check itself throws (corrupt hash, bad input), the answer

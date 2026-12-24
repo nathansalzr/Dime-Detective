@@ -187,7 +187,7 @@ npm install
 
 ### Try the demo
 
-No account and no database setup. It runs on made-up data in memory, which is gone when you stop it. `npm install` also downloads a MongoDB program for the in-memory database, which the tests use too. Use two terminals, both in the project folder:
+No account and no database setup. It runs on made-up data in memory, which is gone when you stop it. The in-memory database needs a MongoDB program, which is downloaded once, during `npm install` or at the first start. The tests use it too. Use two terminals, both in the project folder:
 
 ```bash
 node server/scripts/demo.js
@@ -232,8 +232,10 @@ On a Mac, AirPlay Receiver may already use port 5000. Turn it off, or change `PO
 ## Known limits
 
 - **Hosting needs two more steps.** The API doesn't serve the built client, and it doesn't yet trust a hosting provider's HTTPS proxy, so login cookies aren't set behind one in production mode.
-- **Login** has no limit on repeated attempts. There is no email verification or password reset, and changing your password doesn't log out other browsers.
+- **Login** has no limit on repeated attempts. There is no email verification or password reset, and changing your password doesn't log out other browsers. A session that stays in use never expires.
 - **No security headers** (such as a content security policy) are set yet.
+- **In development, the API listens on the whole local network,** not just your own computer. Keep the firewall on when you use shared Wi-Fi.
+- **No limit on records per user.** Thousands of old weekly bills would make Case Files slow for everyone.
 - **Transactions** load as one list, without filters or pages.
 - **Goals and bills** can't be edited in the app, only added and deleted.
 - **Budgets** miss an expense whose category has an accented capital letter, such as "CAFÉ". The dashboard counts it correctly.
@@ -248,7 +250,7 @@ What comes next is in the [roadmap](docs/ROADMAP.md).
 Started as a team project for CECS 443, Software Project Management and Testing, at California State University, Long Beach, Fall 2026. It was built in three sprints and developed further afterwards.
 
 - **Nathan Salazar:** project setup and CI, app layout and themes, accounts and sessions, transaction editing, dashboard and reports, Case Files, settings, category menu, 3D charts and the current look
-- **Hugo Dufour:** transaction model and API, budgets
+- **Roman:** transaction model and API, budgets
 - **Albert Vo:** savings goals
 - **Emre Yolcuoglu:** recurring bills
 - **Justin Pongos:** quality checks in Sprint 1

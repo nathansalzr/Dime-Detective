@@ -28,7 +28,8 @@ function cleanLimit(value) {
   return cents;
 }
 
-// Total expenses per category (case-insensitive) in a YYYY-MM month, as { food: 4200 }.
+// Total expenses per category (case-insensitive) in a YYYY-MM month, as a Map: food => 4200.
+// Not a plain object, because names like "constructor" already exist on one.
 async function spentByCategory(userId, period) {
   const start = new Date(`${period}-01T00:00:00Z`);
   const end = new Date(start);
@@ -37,11 +38,11 @@ async function spentByCategory(userId, period) {
     { $match: { userId: new mongoose.Types.ObjectId(userId), type: 'expense', date: { $gte: start, $lt: end } } },
     { $group: { _id: { $toLower: '$category' }, spentCents: { $sum: '$amountCents' } } },
   ]);
-  return Object.fromEntries(rows.map((row) => [row._id, row.spentCents]));
+  return new Map(rows.map((row) => [row._id, row.spentCents]));
 }
 
 const withSpent = (budget, spent) => {
-  const spentCents = spent[budget.category.toLowerCase()] ?? 0;
+  const spentCents = spent.get(budget.category.toLowerCase()) ?? 0;
   return { ...budget.toJSON(), spentCents, remainingCents: budget.limitCents - spentCents, overLimit: spentCents > budget.limitCents };
 };
 

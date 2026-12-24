@@ -23,6 +23,15 @@ const spend = (category, amountCents, date, userId = user.id, type = 'expense') 
   Transaction.create({ userId, category, amountCents, type, date: new Date(date) });
 
 describe('POST /api/budgets', () => {
+  // Every JavaScript object already has properties with these names.
+  it.each(['constructor', '__proto__'])('works for a budget named %s', async (category) => {
+    const res = await agent.post('/api/budgets').send({ category, limit: '100', period: '2026-11' });
+    expect(res.body.budget).toMatchObject({ category, spentCents: 0, remainingCents: 10000, overLimit: false });
+    await spend(category, 2500, '2026-11-02');
+    const list = await agent.get('/api/budgets?period=2026-11');
+    expect(list.body.budgets[0]).toMatchObject({ category, spentCents: 2500, remainingCents: 7500 });
+  });
+
   it('creates a budget with the limit stored in cents', async () => {
     const res = await agent.post('/api/budgets').send({ category: ' Food ', limit: '250.50', period: '2026-11' });
 
