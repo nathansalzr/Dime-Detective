@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api, ApiError } from '../api/client.js';
+import CreateGoalForm from '../components/CreateGoalForm.jsx';
 import GoalProgress from '../components/GoalProgress.jsx';
 import { formatCents } from '../lib/format.js';
 
@@ -187,11 +188,6 @@ export default function GoalsPage() {
   const [goals, setGoals] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
-  const [name, setName] = useState('');
-  const [targetAmount, setTargetAmount] = useState('');
-  const [deadline, setDeadline] = useState('');
-  const [saving, setSaving] = useState(false);
-  const [formError, setFormError] = useState('');
 
   useEffect(() => {
     let ignore = false;
@@ -211,29 +207,13 @@ export default function GoalsPage() {
     };
   }, []);
 
-  async function createGoal(event) {
-    event.preventDefault();
-    setFormError('');
-    setSaving(true);
-    try {
-      const data = await api.post('/goals', { name, targetAmount, deadline });
-      setGoals((current) => [...current, data.goal].sort((a, b) => a.deadline.localeCompare(b.deadline)));
-      setName('');
-      setTargetAmount('');
-      setDeadline('');
-    } catch (err) {
-      setFormError(err.message || 'Could not create this goal.');
-    } finally {
-      setSaving(false);
-    }
-  }
-
   // after an add, take-out or undo, reload so every total comes from the server
   async function refresh() {
     const data = await api.get('/goals');
     setGoals(data.goals);
   }
 
+  const handleAdded = (goal) => setGoals((current) => [...current, goal].sort((a, b) => a.deadline.localeCompare(b.deadline)));
   const handleDeleted = (id) => setGoals((current) => current.filter((goal) => goal.id !== id));
 
   return (
@@ -243,32 +223,9 @@ export default function GoalsPage() {
         <p className="muted">Give your savings a target and watch each contribution move you closer.</p>
       </div>
 
-      <section className="card" aria-labelledby="create-goal-heading">
+      <section className="card" aria-labelledby="create-goal-heading" data-tour="goals">
         <h2 id="create-goal-heading">Create a goal</h2>
-        <form className="goal-create-form" onSubmit={createGoal}>
-          <label className="field">
-            <span className="field__label">Goal name</span>
-            <input className="input" type="text" maxLength="50" placeholder="e.g. Emergency fund" value={name} onChange={(event) => setName(event.target.value)} required />
-          </label>
-          <label className="field">
-            <span className="field__label">Target amount ($)</span>
-            <input className="input" type="number" min="0.01" step="0.01" inputMode="decimal" placeholder="1000.00" value={targetAmount} onChange={(event) => setTargetAmount(event.target.value)} required />
-          </label>
-          <label className="field">
-            <span className="field__label">Deadline</span>
-            <input className="input" type="date" value={deadline} onChange={(event) => setDeadline(event.target.value)} required />
-          </label>
-          <div className="tx-form__wide tx-form__actions">
-            {formError && (
-              <p className="error-text" role="alert">
-                {formError}
-              </p>
-            )}
-            <button className="btn btn--primary" type="submit" disabled={saving}>
-              {saving ? 'Creating…' : 'Create goal'}
-            </button>
-          </div>
-        </form>
+        <CreateGoalForm onAdded={handleAdded} />
       </section>
 
       <section className="page" aria-labelledby="your-goals-heading">

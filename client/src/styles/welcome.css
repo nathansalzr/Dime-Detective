@@ -1,0 +1,176 @@
+/* ---------- the setup of a new account (WelcomePage) ----------
+ * The login page's office at full size: the step's 3D object on one side, its card on the
+ * other. On a phone the object is a short scene above the card. */
+.welcome {
+  position: relative;
+  isolation: isolate;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 34rem);
+  justify-content: center;
+  align-content: start;
+  gap: var(--space-3);
+  overflow: clip; /* a card that is still swinging in must not widen the page */
+  padding: var(--space-3);
+}
+
+/* they stay with the window, so the slats don't stretch with a longer step */
+.welcome .blinds {
+  position: fixed;
+}
+
+.welcome__scene {
+  position: relative;
+  min-width: 0;
+  height: clamp(8rem, 25vh, 14rem);
+}
+
+.welcome__panel {
+  min-width: 0;
+}
+
+.welcome__status {
+  margin: 0;
+}
+
+.welcome__status:not(:empty) {
+  width: fit-content;
+  margin-bottom: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border-left: 4px solid var(--color-income);
+  border-radius: var(--radius-sheet);
+  background: var(--color-surface);
+  color: var(--color-income);
+  font-weight: 600;
+}
+
+.welcome__card > h1 {
+  margin-bottom: var(--space-2);
+  font-size: clamp(2rem, 1.6rem + 1.8vw, 3rem);
+}
+
+.welcome__card > p {
+  margin: 0 0 var(--space-4);
+}
+
+.welcome__card > .error-text,
+.welcome__card > .field__hint {
+  margin: var(--space-3) 0 0;
+}
+
+.welcome__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  color: var(--color-muted);
+  font-weight: 600;
+}
+
+/* one evidence marker per step */
+.welcome__bar {
+  display: flex;
+  gap: var(--space-1);
+  margin: var(--space-3) 0 var(--space-4);
+}
+
+.welcome__mark {
+  flex: 1;
+  height: 0.5rem;
+  background: var(--color-chip);
+  transform: skewX(-24deg);
+}
+
+.welcome__mark--on {
+  background: var(--color-primary);
+}
+
+/* high-contrast mode drops backgrounds */
+@media (forced-colors: active) {
+  .welcome__mark {
+    border: 1px solid;
+  }
+
+  .welcome__mark--on {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+}
+
+.welcome__subhead {
+  margin: var(--space-4) 0 0;
+  font-size: 1.05rem;
+}
+
+.welcome .theme-grid {
+  margin-top: var(--space-2);
+}
+
+.welcome .category-select__new {
+  flex-wrap: wrap;
+}
+
+.welcome .category-select__new .input {
+  flex: 1 1 8rem;
+}
+
+.welcome__nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+/* Next and Skip stay on the right, also when there is no Back */
+.welcome__nav > :last-child {
+  margin-left: auto;
+}
+
+@media (min-width: 60rem) {
+  .welcome {
+    grid-template-columns: minmax(0, 44rem) minmax(0, 31rem);
+    align-content: center;
+    align-items: center;
+    gap: var(--space-5);
+    padding: var(--space-4) var(--space-5);
+  }
+
+  /* stays in view beside a step that is longer than the window */
+  .welcome__scene {
+    position: sticky;
+    top: var(--space-4);
+    align-self: start;
+    height: calc(100vh - 2 * var(--space-4));
+    max-height: 46rem;
+  }
+}
+
+/* The card turns in like a page of the case file, and from the other side when going back.
+   Short, because there is text on it. */
+[data-motion='on'] .welcome__card {
+  animation: welcome-turn 0.5s var(--glide) backwards;
+  transform-origin: right center;
+}
+
+[data-motion='on'] .welcome__card[data-back] {
+  animation-name: welcome-turn-back;
+  transform-origin: left center;
+}
+
+@keyframes welcome-turn {
+  from {
+    opacity: 0;
+    transform: perspective(1300px) translate3d(4rem, 0, -140px) rotateY(-38deg);
+  }
+}
+
+@keyframes welcome-turn-back {
+  from {
+    opacity: 0;
+    transform: perspective(1300px) translate3d(-4rem, 0, -140px) rotateY(38deg);
+  }
+}

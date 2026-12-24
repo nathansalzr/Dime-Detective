@@ -46,7 +46,8 @@ export function AuthProvider({ children }) {
   // Settings: change the name and/or theme (PATCH /api/auth/me) and keep the header in sync.
   async function updateProfile(changes) {
     const data = await api.patch('/auth/me', changes);
-    setUser(data.user);
+    // keep our own stage: they may have moved on in the guide while this was being saved
+    setUser((current) => ({ ...data.user, onboarding: current?.onboarding ?? data.user.onboarding }));
     return data.user;
   }
 

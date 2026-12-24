@@ -37,7 +37,7 @@ function fakeServer({ loggedIn = false, transactionsStatus = 200 } = {}) {
         return json(202, { message: 'Check your email' });
       case '/api/auth/signup/finish':
         if (body.token !== 'good-token') return badLink;
-        user = { id: 'u2', name: body.name, email: 'sam@example.com' };
+        user = { id: 'u2', name: body.name, email: 'sam@example.com', onboarding: 'look' };
         return json(201, { user });
       case '/api/contact':
         return json(200, { email: 'help@example.com' });
@@ -200,13 +200,13 @@ describe('the link from a sign-up email', () => {
     await user.click(screen.getByRole('button', { name: 'Create account' }));
   }
 
-  it('leads to a name and password, then the dashboard', async () => {
+  it('leads to a name and password, then the setup', async () => {
     const fetchMock = fakeServer();
     renderAt('/finish-signup#good-token');
     await fillIn();
 
-    expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument();
-    expect(screen.getByText('Signed in as Sam')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Welcome, Sam' })).toBeInTheDocument();
+    expect(screen.getByTestId('address')).toHaveTextContent(/^\/welcome$/);
     expect(sentTo(fetchMock, '/api/auth/signup/finish')).toEqual([{ token: 'good-token', name: 'Sam', password: 'long enough to pass' }]);
   });
 
@@ -237,7 +237,7 @@ describe('the link from a sign-up email', () => {
     expect(screen.queryByLabelText('Password')).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Log out and continue' }));
     await fillIn();
-    expect(await screen.findByText('Signed in as Sam')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Welcome, Sam' })).toBeInTheDocument();
   });
 
   it('says so when it no longer works', async () => {
@@ -285,6 +285,12 @@ describe('the privacy page', () => {
     renderAt('/dashboard');
     expect(await screen.findByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/privacy');
   });
+});
+
+it('keeps the setup away from an account that is older than it', async () => {
+  fakeServer({ loggedIn: true });
+  renderAt('/welcome');
+  expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument();
 });
 
 it('says goodbye after an account was deleted', async () => {
