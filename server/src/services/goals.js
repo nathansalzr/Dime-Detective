@@ -2,6 +2,8 @@ import mongoose from 'mongoose';
 import Goal from '../models/Goal.js';
 import Transaction from '../models/Transaction.js';
 import { HttpError } from '../middleware/errors.js';
+import { dropIfOwnerGone } from './ownerCheck.js';
+import { checkRoom } from './recordLimit.js';
 import { toCents } from './transactions.js';
 
 function toDate(value) {
@@ -46,8 +48,10 @@ function withSaved(goal, entries = []) {
 
 export async function createGoal(userId, body) {
   const fields = cleanGoal(body);
+  await checkRoom(Goal, userId);
   try {
     const goal = await Goal.create({ userId, ...fields });
+    await dropIfOwnerGone(Goal, goal);
     const byName = await entriesByName(userId, [goal]);
     return withSaved(goal, byName.get(goal.name.toLowerCase()));
   } catch (err) {

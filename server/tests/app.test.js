@@ -21,3 +21,10 @@ describe('unknown routes', () => {
     expect(res.body.error).toMatch(/not found/i);
   });
 });
+
+describe('GET /api/contact', () => {
+  it.each(['help@example.com', undefined])('says who to write to (%s)', async (contactEmail) => {
+    const res = await request(testApp({ contactEmail })).get('/api/contact');
+    expect(res.body).toEqual({ email: contactEmail ?? null });
+  });
+});

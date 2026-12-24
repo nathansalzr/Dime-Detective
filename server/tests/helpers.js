@@ -1,6 +1,7 @@
 import request from 'supertest';
 import session from 'express-session';
 import { createApp } from '../src/app.js';
+import User from '../src/models/User.js';
 import { createToken } from '../src/services/tokens.js';
 
 // The app most tests use: a fixed test secret, the default in-memory session store, and no
@@ -34,4 +35,11 @@ export const productionParts = () => ({
   isLeakedPassword: async () => false,
   sendEmail: async () => {},
   inviteCode: 'test invite code',
+  contactEmail: 'help@example.com',
 });
+
+// Only a user record, for tests that call the services directly. Returns the id.
+export async function savedUser() {
+  count += 1;
+  return (await User.create({ name: 'Test User', email: `saved${count}@example.com`, passwordHash: 'x' })).id;
+}

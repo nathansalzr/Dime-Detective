@@ -10,6 +10,8 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   // 'loading' until /auth/me answers, so a refresh doesn't flash the login page
   const [status, setStatus] = useState('loading');
+  // so ProtectedRoute says goodbye instead of asking for a login
+  const [deleted, setDeleted] = useState(false);
 
   useEffect(() => {
     setUnauthorizedHandler(() => setUser(null));
@@ -50,12 +52,14 @@ export function AuthProvider({ children }) {
 
   async function login(email, password) {
     const data = await api.post('/auth/login', { email, password });
+    setDeleted(false);
     setUser(data.user);
   }
 
   // `token` comes from the link in the sign-up email
   async function finishSignup(token, name, password) {
     const data = await api.post('/auth/signup/finish', { token, name, password });
+    setDeleted(false);
     setUser(data.user);
   }
 
@@ -68,7 +72,13 @@ export function AuthProvider({ children }) {
     }
   }
 
-  return <AuthContext.Provider value={{ user, status, login, finishSignup, logout, updateProfile }}>{children}</AuthContext.Provider>;
+  async function deleteAccount(password) {
+    await api.delete('/auth/me', { password, userId: user.id });
+    setDeleted(true);
+    setUser(null);
+  }
+
+  return <AuthContext.Provider value={{ user, status, deleted, login, finishSignup, logout, updateProfile, deleteAccount }}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {

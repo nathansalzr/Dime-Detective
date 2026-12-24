@@ -259,7 +259,7 @@ Feedback also never changes a figure, only whether and where a finding appears.
 - Indexes: unique `{ userId, findingId }`, and `{ updatedAt: 1 }` with `expireAfterSeconds` of 180 days. Reads also filter by date, because MongoDB removes expired entries with a delay.
 - Saving is an upsert. Retry once on error code 11000, as `bills.js` guards its insert.
 - Limit: about 500 entries per user. After a save, delete the oldest ones past 500. Requests at the same moment can briefly go over, which is harmless.
-- The app has no account deletion today. If one is added, it must delete this collection's rows for the user.
+- The app had no account deletion when this was written. It does now, and it deletes this collection's rows for the user.
 
 ## 5. Generated case files
 

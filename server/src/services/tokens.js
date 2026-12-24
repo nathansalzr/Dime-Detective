@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import AuthToken from '../models/AuthToken.js';
+import { dropIfOwnerGone } from './ownerCheck.js';
 import { decryptField, emailLookup, encryptField } from './fieldCrypto.js';
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -24,6 +25,7 @@ export async function createToken(kind, { email, userId }) {
     emailEncrypted: encryptField(email, owner(_id)),
     expiresAt: new Date(Date.now() + LIFETIME_MS[kind]),
   });
+  if (userId) await dropIfOwnerGone(AuthToken, { _id, userId });
   return token;
 }
 

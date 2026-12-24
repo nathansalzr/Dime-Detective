@@ -94,7 +94,9 @@ export default function Layout() {
           <Outlet />
         </main>
 
-        <footer className="app-footer">API status: {health}</footer>
+        <footer className="app-footer">
+          API status: {health} · <Link to="/privacy">Privacy</Link>
+        </footer>
       </div>
       <MainMenu open={menuOpen} onClose={closeMenu} links={LINKS} userName={user.name} onLogout={handleLogout} />
     </div>

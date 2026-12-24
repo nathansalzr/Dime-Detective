@@ -57,6 +57,13 @@ If it wasn't you, someone can read your email. Secure your email account first, 
 ${siteUrl}/forgot-password`,
 });
 
+export const accountDeletedEmail = (contactEmail) => ({
+  subject: 'Your Dime Detective account was deleted',
+  text: `Your account and everything in it were deleted, using your password. There is nothing left to do.
+
+If it wasn't you, someone knows your password. Change it anywhere else you use it${contactEmail ? `, and write to ${contactEmail}` : ''}.`,
+});
+
 export const verifyEmail = (siteUrl, token) => ({
   subject: 'Verify your email for Dime Detective',
   text: `Open this link to verify your email. Then log in as usual:

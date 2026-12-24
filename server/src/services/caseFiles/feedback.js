@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { HttpError } from '../../middleware/errors.js';
 import InsightFeedback, { FEEDBACK_DAYS, FINDING_ID, VERDICTS } from '../../models/InsightFeedback.js';
+import { dropIfOwnerGone } from '../ownerCheck.js';
 import { addDays, toUtcDate, utcToday } from './dates.js';
 
 export const MAX_ENTRIES = 500; // per user
@@ -74,6 +75,7 @@ export async function saveFeedback(userId, body) {
     if (err.code !== 11000) throw err;
     await save();
   }
+  await dropIfOwnerGone(InsightFeedback, { userId, findingId: id });
   await trim(userId);
   return { feedback: { findingId: id, verdict }, feedbackCount: await countLive(userId) };
 }

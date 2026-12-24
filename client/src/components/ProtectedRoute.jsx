@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 // US-3 AC4: wraps every signed-in page. Logged-out visitors go to /login, which
 // remembers where they were headed and sends them back after logging in.
 export default function ProtectedRoute() {
-  const { user, status } = useAuth();
+  const { user, status, deleted } = useAuth();
   const location = useLocation();
 
   if (status === 'loading') {
@@ -15,6 +15,7 @@ export default function ProtectedRoute() {
     );
   }
 
+  if (!user && deleted) return <Navigate to="/account-deleted" replace />;
   if (!user) {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   }

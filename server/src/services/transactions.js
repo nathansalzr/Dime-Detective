@@ -1,6 +1,8 @@
 import mongoose from 'mongoose';
 import Transaction from '../models/Transaction.js';
 import { HttpError } from '../middleware/errors.js';
+import { dropIfOwnerGone } from './ownerCheck.js';
+import { checkRoom } from './recordLimit.js';
 
 // parsed from the string because float math gives 1.005 * 100 = 100.49999999999999
 export function toCents(amount) {
@@ -71,6 +73,13 @@ const notFound = () => new HttpError(404, 'Transaction not found');
 // Letters, digits and dashes, e.g. a UUID from crypto.randomUUID()
 const REQUEST_ID = /^[A-Za-z0-9-]{8,64}$/;
 
+export async function addTransaction(fields) {
+  await checkRoom(Transaction, fields.userId);
+  const transaction = await Transaction.create(fields);
+  await dropIfOwnerGone(Transaction, transaction);
+  return transaction;
+}
+
 // Returns { transaction, created }. created is false when this requestId was already
 // saved: a slow request that the browser retried, or a double-submit. The first
 // result is returned instead of saving a duplicate that would inflate budget totals.
@@ -79,7 +88,7 @@ export async function createTransaction(userId, body) {
   const { requestId } = body ?? {};
 
   if (requestId === undefined) {
-    return { transaction: await Transaction.create({ userId, ...fields }), created: true };
+    return { transaction: await addTransaction({ userId, ...fields }), created: true };
   }
   if (typeof requestId !== 'string' || !REQUEST_ID.test(requestId)) {
     throw new HttpError(400, 'requestId must be 8 to 64 letters, digits, or dashes');
@@ -89,7 +98,7 @@ export async function createTransaction(userId, body) {
   if (existing) return { transaction: existing, created: false };
 
   try {
-    return { transaction: await Transaction.create({ userId, requestId, ...fields }), created: true };
+    return { transaction: await addTransaction({ userId, requestId, ...fields }), created: true };
   } catch (err) {
     // Two copies arrived at the same moment: both missed findOne, and the unique
     // index rejected the second insert. Hand back the one that won.

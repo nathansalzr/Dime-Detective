@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { api, ApiError } from '../api/client.js';
 import MotionOptions from '../components/MotionOptions.jsx';
 import ThemeOptions from '../components/ThemeOptions.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
+import { errorMessage } from '../lib/errorMessage.js';
 import { isGoodLength, PASSWORD_HINT } from '../lib/passwords.js';
 import { applyTheme, getTheme, loadTheme, saveTheme } from '../lib/themes.js';
 
@@ -11,7 +12,7 @@ const errorText = (err, fallback) => (err instanceof ApiError ? err.message : fa
 
 // US-10 Settings: the account's own settings in one place. Profile (name), Appearance
 // (theme, saved to the account so it follows the user to any browser), Security
-// (change password) and Session (log out). Each section saves on its own.
+// (change password), Session (log out) and Delete account. Each section saves on its own.
 export default function SettingsPage() {
   return (
     <div className="page settings">
@@ -20,6 +21,7 @@ export default function SettingsPage() {
       <AppearanceSection />
       <SecuritySection />
       <SessionSection />
+      <DeleteSection />
     </div>
   );
 }
@@ -243,6 +245,56 @@ function SessionSection() {
       <button type="button" className="btn btn--ghost" onClick={handleLogout}>
         Log out
       </button>
+    </section>
+  );
+}
+
+function DeleteSection() {
+  const { deleteAccount } = useAuth();
+  const [password, setPassword] = useState('');
+  const [status, setStatus] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    if (password === '') return setStatus({ error: 'Enter your password.' });
+    setDeleting(true);
+    setStatus(null);
+    try {
+      await deleteAccount(password); // ProtectedRoute then leaves this page
+    } catch (err) {
+      setStatus({ error: errorMessage(err, 'Something went wrong. Log in again and check whether your account is still there.') });
+      setPassword('');
+      setDeleting(false);
+    }
+  }
+
+  return (
+    <section className="card" aria-labelledby="delete-heading">
+      <h2 id="delete-heading">Delete account</h2>
+      <p className="muted">
+        This deletes your account and everything in it: transactions, budgets, goals, bills and answers. It can’t be undone. See{' '}
+        <Link to="/privacy">Privacy</Link>.
+      </p>
+      <form className="settings__form" onSubmit={handleSubmit} noValidate>
+        <label className="field">
+          <span className="field__label">Your password</span>
+          <input
+            className="input"
+            type="password"
+            name="deletePassword"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            autoComplete="current-password"
+          />
+        </label>
+        <div className="settings__actions">
+          <button type="submit" className="btn btn--danger" disabled={deleting}>
+            {deleting ? 'Deleting…' : 'Delete my account'}
+          </button>
+        </div>
+      </form>
+      <Status status={status} />
     </section>
   );
 }

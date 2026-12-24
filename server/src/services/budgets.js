@@ -2,6 +2,8 @@ import mongoose from 'mongoose';
 import Budget from '../models/Budget.js';
 import Transaction from '../models/Transaction.js';
 import { HttpError } from '../middleware/errors.js';
+import { dropIfOwnerGone } from './ownerCheck.js';
+import { checkRoom } from './recordLimit.js';
 import { toCents } from './transactions.js';
 
 const notFound = () => new HttpError(404, 'Budget not found');
@@ -58,8 +60,10 @@ export async function listBudgets(userId, query) {
 export async function createBudget(userId, body) {
   const input = body ?? {};
   const fields = { category: cleanCategory(input.category), limitCents: cleanLimit(input.limit), period: cleanPeriod(input.period) };
+  await checkRoom(Budget, userId);
   try {
     const budget = await Budget.create({ userId, ...fields });
+    await dropIfOwnerGone(Budget, budget);
     return withSpent(budget, await spentByCategory(userId, fields.period));
   } catch (err) {
     if (err.code === 11000) throw new HttpError(409, `You already have a ${fields.category} budget for ${fields.period}`);

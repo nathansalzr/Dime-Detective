@@ -70,6 +70,7 @@ Browser ──cookie: dd.sid=<random id>──▶ Vite proxy (:5173) ──▶ E
 - **Finding an encrypted email:** the same email encrypts differently every time, so login can't search for it. Next to it is `emailLookup`, a hash made with a second key. It's always the same for one email, and useless without the key.
 - **Encrypted values belong to one record:** a value copied to another user's record, or changed at all, is refused.
 - **Logging out before changing a password:** if the database fails halfway, the old password and the link still work and the person can try again. The other way round, an intruder could stay logged in after the owner changed the password.
+- **Deleting an account in an order that can be repeated:** sessions first, then the records, and the user last. After a failure halfway, the person can log in and try again. A second round catches a login or a save from meanwhile. A request that saves even later checks that its user still exists, and otherwise removes what it saved.
 - **Counting before checking:** a login is counted first and forgotten if the password was right. Counting afterwards would let many guesses sent at the same moment all through.
 - **A leak check that can't lock anyone out:** if Have I Been Pwned doesn't answer within three seconds, the new password is accepted.
 - **Input limits that match the library:** bcrypt silently ignores anything past 72 bytes of a password, so longer passwords are rejected instead of quietly cut short.

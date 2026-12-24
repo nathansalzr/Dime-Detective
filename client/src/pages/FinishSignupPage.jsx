@@ -92,6 +92,14 @@ function SignupForm({ token, busy, setBusy }) {
       <p className="auth-switch">
         Link expired? <Link to="/signup">Ask for a new link</Link>
       </p>
+      <p className="auth-switch">
+        What happens to your data:{' '}
+        {/* a new tab, because leaving this page loses the link from the email */}
+        <Link to="/privacy" target="_blank">
+          Privacy
+        </Link>{' '}
+        (opens in a new tab)
+      </p>
     </AuthCard>
   );
 }
