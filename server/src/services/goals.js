@@ -21,14 +21,13 @@ function cleanGoal(body = {}) {
 }
 
 // The user's transactions whose category matches a goal name, grouped by lowercase name.
+// A Map, because on a plain object names like "constructor" already exist.
 async function entriesByName(userId, goals) {
-  if (goals.length === 0) return {};
+  if (goals.length === 0) return new Map();
   const rows = await Transaction.find({ userId, category: { $in: goals.map((g) => g.name) } })
     .collation({ locale: 'en', strength: 2 })
     .sort({ date: -1, createdAt: -1 });
-  const byName = {};
-  for (const row of rows) (byName[row.category.toLowerCase()] ??= []).push(row);
-  return byName;
+  return Map.groupBy(rows, (row) => row.category.toLowerCase());
 }
 
 // Expenses put money into the goal; income with the same category takes it back out.
@@ -50,7 +49,7 @@ export async function createGoal(userId, body) {
   try {
     const goal = await Goal.create({ userId, ...fields });
     const byName = await entriesByName(userId, [goal]);
-    return withSaved(goal, byName[goal.name.toLowerCase()]);
+    return withSaved(goal, byName.get(goal.name.toLowerCase()));
   } catch (err) {
     if (err.code === 11000) throw new HttpError(409, `You already have a ${fields.name} goal`);
     throw err;
@@ -60,7 +59,7 @@ export async function createGoal(userId, body) {
 export async function listGoals(userId) {
   const goals = await Goal.find({ userId }).sort({ deadline: 1, createdAt: -1 });
   const byName = await entriesByName(userId, goals);
-  return goals.map((goal) => withSaved(goal, byName[goal.name.toLowerCase()]));
+  return goals.map((goal) => withSaved(goal, byName.get(goal.name.toLowerCase())));
 }
 
 export async function deleteGoal(userId, id) {

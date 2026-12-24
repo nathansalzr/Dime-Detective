@@ -10,8 +10,8 @@ How Dime Detective was built, one layer at a time, and what is still open. Each 
 ## What is still open
 
 - **Hosting:** serve the built client from Express, trust the host's HTTPS proxy so login cookies are set, and choose where it runs (Phase 10)
-- **Hardening:** a limit on login attempts, security headers, a content security policy (Phases 3 and 10)
-- **Accounts:** password reset, email verification, logging out other browsers after a password change
+- **Hardening:** a limit on login attempts, security headers, a content security policy, listening only on this computer in development, a limit on records per user (Phases 3 and 10)
+- **Accounts:** password reset, email verification, logging out other browsers after a password change, a maximum session age
 - **Transactions:** filters and pages (Phase 4)
 - **Case Files:** clues for a goal that is nearly done or has stalled (Phase 9)
 - **Budgets:** ignore capitals in every alphabet, as the dashboard already does
