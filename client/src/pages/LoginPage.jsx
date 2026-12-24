@@ -80,6 +80,9 @@ export default function LoginPage() {
       </button>
 
       <p className="auth-switch">
+        <Link to="/forgot-password">Forgot your password?</Link>
+      </p>
+      <p className="auth-switch">
         New here? <Link to="/signup">Create an account</Link>
       </p>
     </AuthCard>

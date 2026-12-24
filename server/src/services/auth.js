@@ -2,11 +2,11 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import User, { THEMES } from '../models/User.js';
 import { HttpError } from '../middleware/errors.js';
-import { alreadyRegisteredEmail, signupEmail, verifyEmail as verifyEmailText } from './email.js';
-import { countEmail } from './emailLimit.js';
+import { alreadyRegisteredEmail, passwordChangedEmail, resetEmail, signupEmail, verifyEmail as verifyEmailText } from './email.js';
+import { clearEmailCount, countEmail } from './emailLimit.js';
 import { encryptField } from './fieldCrypto.js';
 import { clearAttempts, countAttempt } from './loginAttempts.js';
-import { createToken, findToken, useToken } from './tokens.js';
+import { createToken, deleteTokens, findToken, useToken } from './tokens.js';
 
 // Each extra round doubles the hashing time. 12 takes a fraction of a second for
 // one login but makes guessing millions of passwords from a stolen hash very slow.
@@ -69,7 +69,9 @@ async function refuseLeaked(password, isLeakedPassword) {
 }
 
 const neverLeaked = async () => false;
+const noSessions = async () => {};
 
+const loginKey = (email) => `login:${email}`;
 const badLink = () => new HttpError(400, 'This link has expired or was already used. Ask for a new one.');
 
 // Compares hashes, which always have the same length, so the time taken says nothing about
@@ -136,7 +138,7 @@ export async function login(body, { limits = true } = {}) {
   const { email, password } = body ?? {};
   const address = cleanEmail(email);
   // Counted before looking for the account, so an email without one gets the same answers.
-  const attempts = limits && address ? `login:${address}` : null;
+  const attempts = limits && address ? loginKey(address) : null;
   if (attempts) await countAttempt(attempts);
   const user = address ? await User.findByEmail(address) : null;
 
@@ -162,6 +164,64 @@ export async function verifyEmail(body) {
   const link = await useToken('verify', body?.token);
   if (!link) throw badLink();
   await User.updateOne({ _id: link.userId }, { $set: { emailVerifiedAt: new Date() } });
+}
+
+// Forgot password, step 1. As at sign-up, whether there is an account is only looked up
+// after the answer, in sendResetLink.
+export async function checkResetRequest(body, { limits = true } = {}) {
+  const email = cleanEmail(body?.email);
+  if (!email) throw new HttpError(400, 'email must be a valid email address');
+  if (limits) await countEmail('reset', email);
+  return email;
+}
+
+export async function sendResetLink(email, { sendEmail, siteUrl }) {
+  const user = await User.findByEmail(email);
+  if (!user) return;
+  await sendEmail({ to: email, ...resetEmail(siteUrl, await createToken('reset', { email, userId: user._id })) });
+}
+
+// Call after a new password is saved. The password has changed whatever happens here, so a
+// failure is only logged.
+async function tidyUp(user, endSessions, ...more) {
+  const { email } = user;
+  const results = await Promise.allSettled([
+    endSessions(user.id), // again, for a session opened since the first time
+    deleteTokens('reset', email), // a link asked for earlier must not undo this
+    clearEmailCount('reset', email), // so nobody can stop the owner from asking for a new one
+    ...more,
+  ]);
+  for (const { reason } of results) if (reason) console.error('After a password change:', reason.message);
+}
+
+// Step 2, from the link. The link was sent to the address, so it also proves the email.
+//
+// Everyone is logged out before anything changes. If that fails, the old password and the
+// link still work and the person can try again. The other way round, a failure would leave
+// an intruder logged in after the owner had changed the password.
+export async function resetPassword(body, { isLeakedPassword = neverLeaked, endSessions = noSessions } = {}) {
+  const { token, password } = body ?? {};
+  const found = await findToken('reset', token);
+  if (!found) throw badLink();
+  checkNewPassword(password);
+  await refuseLeaked(password, isLeakedPassword);
+  const passwordHash = await bcrypt.hash(password, ROUNDS);
+  await endSessions(String(found.userId));
+
+  const link = await useToken('reset', token);
+  if (!link) throw badLink();
+  const user = await User.findByIdAndUpdate(
+    link.userId,
+    { $set: { passwordHash, emailVerifiedAt: new Date() } },
+    { returnDocument: 'after' },
+  );
+  if (!user) throw badLink();
+  await tidyUp(user, endSessions, clearAttempts(loginKey(link.email)));
+  return user;
+}
+
+export async function sendPasswordChanged(user, { sendEmail, siteUrl }) {
+  await sendEmail({ to: user.email, ...passwordChangedEmail(siteUrl) });
 }
 
 // Is the password this user was just checked with still the one on the account?
@@ -191,7 +251,11 @@ export async function updateProfile(userId, body) {
 // at a logged-in computer that was left unlocked can't lock the owner out. A wrong one is
 // a 400, not a 401: 401 means "your session ended" in this API, and the client sends the
 // user to the login page on a 401 from this route. A typo shouldn't log anyone out.
-export async function changePassword(userId, body, { limits = true, isLeakedPassword = neverLeaked } = {}) {
+export async function changePassword(
+  userId,
+  body,
+  { limits = true, isLeakedPassword = neverLeaked, endSessions = noSessions } = {},
+) {
   const { currentPassword, newPassword } = body ?? {};
   if (typeof currentPassword !== 'string' || currentPassword === '') throw new HttpError(400, 'Enter your current password');
   checkNewPassword(newPassword);
@@ -205,12 +269,15 @@ export async function changePassword(userId, body, { limits = true, isLeakedPass
   await refuseLeaked(newPassword, isLeakedPassword);
 
   // Only if the password is still the one checked above: of two changes at once, one wins.
+  // Logs everyone out first, for the reason given at resetPassword.
   const passwordHash = await bcrypt.hash(newPassword, ROUNDS);
+  await endSessions(userId);
   const changed = await User.findOneAndUpdate(
     { _id: user._id, passwordHash: user.passwordHash },
     { $set: { passwordHash } },
     { returnDocument: 'after' },
   );
   if (!changed) throw incorrect;
+  await tidyUp(changed, endSessions);
   return changed;
 }

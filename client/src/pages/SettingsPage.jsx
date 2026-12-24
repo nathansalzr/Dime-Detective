@@ -173,10 +173,24 @@ function SecuritySection() {
     <section className="card" aria-labelledby="security-heading">
       <h2 id="security-heading">Security</h2>
       <form className="settings__form" onSubmit={save} noValidate>
-        <label className="field">
-          <span className="field__label">Current password</span>
-          <input className="input" type="password" name="currentPassword" value={form.currentPassword} onChange={update} autoComplete="current-password" />
-        </label>
+        <div className="field">
+          <label className="field__label" htmlFor="settings-current-password">
+            Current password
+          </label>
+          <input
+            id="settings-current-password"
+            className="input"
+            type="password"
+            name="currentPassword"
+            value={form.currentPassword}
+            onChange={update}
+            autoComplete="current-password"
+            aria-describedby="forgot-hint"
+          />
+          <span className="field__hint" id="forgot-hint">
+            Forgot it? Log out, then choose “Forgot your password?” on the login page.
+          </span>
+        </div>
         <div className="field">
           <label className="field__label" htmlFor="settings-new-password">
             New password

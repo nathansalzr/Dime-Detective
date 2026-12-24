@@ -11,8 +11,9 @@ import { useLinkToken } from '../lib/useLinkToken.js';
 // For accounts from before emails were verified: login sends a link that opens this page.
 // Like at sign-up, only the button uses the link.
 export default function VerifyEmailPage() {
-  const { user } = useAuth();
+  const { user, status } = useAuth();
   const token = useLinkToken();
+  if (status === 'loading') return <AuthCard />; // until it's known whether someone is logged in
   if (user && token) return <LoggedInNotice />;
   return <VerifyForm key={token} token={token} />;
 }

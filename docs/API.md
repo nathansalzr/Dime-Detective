@@ -3,7 +3,7 @@
 - All routes live under `/api`. In dev, Vite proxies `/api` to Express on `:5000`.
 - Call them through `api` in [`client/src/api/client.js`](../client/src/api/client.js). It throws `ApiError` with `.status` and `.message` on any non-2xx.
 - Auth uses a session cookie (`dd.sid`, `httpOnly`). The browser sends it automatically; the client never reads or stores it.
-- Every route except `/api/health` (returns `{ "status": "ok" }`), sign-up, verifying an email, login and logout requires a logged-in user. The user always comes from the session, never from the request body or query.
+- Every route except `/api/health` (returns `{ "status": "ok" }`), sign-up, verifying an email, resetting a password, login and logout requires a logged-in user. The user always comes from the session, never from the request body or query.
 - Every answer under `/api` has `Cache-Control: no-store`. In production, `GET` on any other address returns that file from the built client, or the app's page. A missing file under `/assets` is a `404`.
 
 ## Errors
@@ -52,7 +52,15 @@ Body: `{ "token" }`, from the link that login sends to an account made before em
 
 Body: `{ "email", "password" }`. Returns `200 { "user": {...} }` and sets a fresh session cookie. A wrong email or wrong password both return the same `401 { "error": "Invalid email or password" }`. The right password for an account whose email isn't verified returns `403`, sends a link and opens no session.
 
-After five wrong passwords in a row, the account has to wait before the next try, and gets a `429` until then: 30 seconds at first, doubling each time up to 15 minutes. It's the same for an email without an account. The right password, after the wait, starts the count again. Login, sign-up and verifying together also allow 20 requests per address in 15 minutes.
+After five wrong passwords in a row, the account has to wait before the next try, and gets a `429` until then: 30 seconds at first, doubling each time up to 15 minutes. It's the same for an email without an account. The right password, after the wait, starts the count again. Login, sign-up, verifying and resetting together also allow 20 requests per address in 15 minutes.
+
+### POST /api/auth/password/forgot
+
+Body: `{ "email" }`. Returns `202 { "message": "Check your email" }`, the same whether or not the address has an account. If it has one, it gets a link. It has the same limits as `signup/start`: one a minute and five a day for each address, counted separately from sign-up, and ten requests an hour from one place, counted together with it.
+
+### POST /api/auth/password/reset
+
+Body: `{ "token", "password" }`. The token is from the link and works once, for 30 minutes. The password follows the sign-up rules, and one that is refused doesn't use up the link. Returns `204`, logs out every browser and ends any wait after wrong passwords. The user then logs in. A link that no longer works returns `400`.
 
 ### POST /api/auth/logout
 
@@ -89,7 +97,7 @@ curl -b jar.txt -X PATCH localhost:5000/api/auth/me -H 'Content-Type: applicatio
 
 Settings (US-10): change the password. Body `{ "currentPassword", "newPassword" }`; `newPassword` follows the sign-up rule.
 
-Returns `204`. Every other browser is logged out. This one gets a new session (like at login) and stays logged in. Wrong current passwords are limited like logins. A missing current password returns `400 { "error": "Enter your current password" }`. A wrong one returns `400 { "error": "Current password is incorrect" }`: a `400`, not a `401`, because `401` means the session ended, and the client sends the user to the login page on a `401` from any route except login and sign-up. Logged out returns `401`.
+Returns `204`. Every other browser is logged out, and password reset links sent earlier stop working. This one gets a new session (like at login) and stays logged in. Wrong current passwords are limited like logins. A missing current password returns `400 { "error": "Enter your current password" }`. A wrong one returns `400 { "error": "Current password is incorrect" }`: a `400`, not a `401`, because `401` means the session ended, and the client sends the user to the login page on a `401` from any route except login and sign-up. Logged out returns `401`.
 
 ## Transactions
 

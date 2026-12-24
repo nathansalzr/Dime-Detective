@@ -3,17 +3,19 @@ import { Link, useNavigate } from 'react-router';
 import { useAuth } from '../context/AuthContext.jsx';
 import AuthCard from '../components/AuthCard.jsx';
 import LoggedInNotice from '../components/LoggedInNotice.jsx';
+import PasswordInput from '../components/PasswordInput.jsx';
 import { errorMessage } from '../lib/errorMessage.js';
-import { isGoodLength, PASSWORD_HINT } from '../lib/passwords.js';
+import { isGoodLength } from '../lib/passwords.js';
 import { useLinkToken } from '../lib/useLinkToken.js';
 
 // US-3 (T15) AC1, step 2: the link from the sign-up email opens this page. The link is only
 // used up by the button, because some mail programs open links by themselves.
 export default function FinishSignupPage() {
-  const { user } = useAuth();
+  const { user, status } = useAuth();
   const token = useLinkToken();
   const [busy, setBusy] = useState(false);
 
+  if (status === 'loading') return <AuthCard />; // until it's known whether someone is logged in
   if (!token) {
     return (
       <AuthCard>
@@ -75,25 +77,7 @@ function SignupForm({ token, busy, setBusy }) {
         <input className="input" name="name" autoComplete="name" maxLength={50} value={form.name} onChange={update} />
       </label>
 
-      {/* the hint sits outside the <label> so it isn't read twice as part of the field's name */}
-      <div className="field">
-        <label className="field__label" htmlFor="signup-password">
-          Password
-        </label>
-        <input
-          id="signup-password"
-          className="input"
-          type="password"
-          name="password"
-          autoComplete="new-password"
-          aria-describedby="password-hint"
-          value={form.password}
-          onChange={update}
-        />
-        <span id="password-hint" className="field__hint">
-          {PASSWORD_HINT}
-        </span>
-      </div>
+      <PasswordInput id="signup-password" label="Password" name="password" hint value={form.password} onChange={update} />
 
       {error && (
         <p className="error-text" role="alert">

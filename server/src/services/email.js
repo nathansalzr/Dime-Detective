@@ -39,6 +39,24 @@ ${siteUrl}/login
 If it wasn't you, ignore this email. Nothing has changed.`,
 });
 
+export const resetEmail = (siteUrl, token) => ({
+  subject: 'Choose a new Dime Detective password',
+  text: `Open this link to choose a new password:
+
+${siteUrl}/reset-password#${token}
+
+It works once, for 30 minutes. If you didn't ask for it, ignore this email. Your password stays the same.`,
+});
+
+export const passwordChangedEmail = (siteUrl) => ({
+  subject: 'Your Dime Detective password was changed',
+  text: `Your password was changed with a link sent to this address, and every browser was logged out.
+
+If it wasn't you, someone can read your email. Secure your email account first, then choose a new password here:
+
+${siteUrl}/forgot-password`,
+});
+
 export const verifyEmail = (siteUrl, token) => ({
   subject: 'Verify your email for Dime Detective',
   text: `Open this link to verify your email. Then log in as usual:
