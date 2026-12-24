@@ -92,7 +92,9 @@ A bill stores only its *next* due date. Paying it writes a normal expense transa
 
 A monthly bill also stores `dueDay`, the day of the month it's really due. A bill due the 31st is moved to Feb 28 in February; `dueDay` brings it back to Mar 31 instead of leaving it on the 28th. It's set from the due date when the bill is created, and reset whenever the due date or frequency is edited.
 
-`InsightFeedback` holds what a user answered on a Case Files finding (Useful or Dismiss). Findings themselves are never stored: they are computed on each request. The `subject` in a `findingId` is the first 16 hex characters of a SHA-256 hash that includes the user's id, so no category, note or amount is stored as plain text and the same category gives two users different ids. This is not encryption: someone with the database could guess short words and check them. A user keeps about 500 answers at most; saving another deletes the oldest. The app has no account deletion today. If one is added, it must delete this collection's rows for the user.
+`InsightFeedback` holds what a user answered on a Case Files finding (Useful or Dismiss). Findings themselves are never stored: they are computed on each request. The `subject` in a `findingId` is the first 16 hex characters of a SHA-256 hash that includes the user's id, so no category, note or amount is stored as plain text and the same category gives two users different ids. This is not encryption: someone with the database could guess short words and check them. A user keeps about 500 answers at most; saving another deletes the oldest. Deleting an account deletes them too.
+
+**Deleting an account** removes every record with the user's `userId` from every model that has that field, so a new model is covered as long as it uses the same name. It also removes the sessions and email links, and the user last.
 
 Sessions are stored by `connect-mongo` in a `sessions` collection, and MongoDB removes them when they expire. Each holds `userId` and `startedAt` as fields, so a password change can delete all of a user's sessions.
 

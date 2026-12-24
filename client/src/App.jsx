@@ -2,12 +2,14 @@ import { Navigate, Route, Routes } from 'react-router';
 import { AuthProvider } from './context/AuthContext.jsx';
 import Layout from './components/Layout.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
+import AccountDeletedPage from './pages/AccountDeletedPage.jsx';
 import BillsPage from './pages/BillsPage.jsx';
 import BudgetsPage from './pages/BudgetsPage.jsx';
 import DashboardPage from './pages/DashboardPage.jsx';
 import FinishSignupPage from './pages/FinishSignupPage.jsx';
 import ForgotPasswordPage from './pages/ForgotPasswordPage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
+import PrivacyPage from './pages/PrivacyPage.jsx';
 import ResetPasswordPage from './pages/ResetPasswordPage.jsx';
 import SignupPage from './pages/SignupPage.jsx';
 import TransactionsPage from './pages/TransactionsPage.jsx';
@@ -16,7 +18,7 @@ import SettingsPage from './pages/SettingsPage.jsx';
 import VerifyEmailPage from './pages/VerifyEmailPage.jsx';
 
 // URL → page map. Pages inside <ProtectedRoute> need a logged-in user and get the
-// header/footer from <Layout>; login, sign-up and the pages that email links open don't.
+// header/footer from <Layout>; the others don't.
 export default function App() {
   return (
     <AuthProvider>
@@ -27,6 +29,8 @@ export default function App() {
         <Route path="/verify-email" element={<VerifyEmailPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
+        <Route path="/account-deleted" element={<AccountDeletedPage />} />
+        <Route path="/privacy" element={<PrivacyPage />} />
         <Route element={<ProtectedRoute />}>
           <Route element={<Layout />}>
             <Route path="/dashboard" element={<DashboardPage />} />

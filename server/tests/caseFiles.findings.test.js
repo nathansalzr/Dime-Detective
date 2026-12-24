@@ -1,5 +1,4 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import mongoose from 'mongoose';
 import Bill from '../src/models/Bill.js';
 import Budget from '../src/models/Budget.js';
 import Goal from '../src/models/Goal.js';
@@ -9,7 +8,7 @@ import { findingId, saveFeedback } from '../src/services/caseFiles/feedback.js';
 import { getFindings } from '../src/services/caseFiles/index.js';
 import { getSummary } from '../src/services/reports.js';
 import { clearTestDB, closeTestDB, connectTestDB } from './setup-db.js';
-import { signedInAgent, testApp } from './helpers.js';
+import { savedUser, signedInAgent, testApp } from './helpers.js';
 import { SIX_MONTHS, bill, day, refund, tracked, tx, valueOf } from './caseFiles.helpers.js';
 
 // The whole path: database, detectors, feedback, order and wording.
@@ -17,8 +16,8 @@ import { SIX_MONTHS, bill, day, refund, tracked, tx, valueOf } from './caseFiles
 let user;
 
 beforeAll(connectTestDB);
-beforeEach(() => {
-  user = new mongoose.Types.ObjectId().toString();
+beforeEach(async () => {
+  user = await savedUser();
 });
 afterEach(clearTestDB);
 afterAll(closeTestDB);

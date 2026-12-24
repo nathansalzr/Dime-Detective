@@ -3,7 +3,7 @@
 - All routes live under `/api`. In dev, Vite proxies `/api` to Express on `:5000`.
 - Call them through `api` in [`client/src/api/client.js`](../client/src/api/client.js). It throws `ApiError` with `.status` and `.message` on any non-2xx.
 - Auth uses a session cookie (`dd.sid`, `httpOnly`). The browser sends it automatically; the client never reads or stores it.
-- Every route except `/api/health` (returns `{ "status": "ok" }`), sign-up, verifying an email, resetting a password, login and logout requires a logged-in user. The user always comes from the session, never from the request body or query.
+- Every route except `/api/health` (returns `{ "status": "ok" }`), `/api/contact` (returns `{ "email" }`, the address on the privacy page, or `null`), sign-up, verifying an email, resetting a password, login and logout requires a logged-in user. The user always comes from the session, never from the request body or query.
 - Every answer under `/api` has `Cache-Control: no-store`. In production, `GET` on any other address returns that file from the built client, or the app's page. A missing file under `/assets` is a `404`.
 
 ## Errors
@@ -98,6 +98,14 @@ curl -b jar.txt -X PATCH localhost:5000/api/auth/me -H 'Content-Type: applicatio
 Settings (US-10): change the password. Body `{ "currentPassword", "newPassword" }`; `newPassword` follows the sign-up rule.
 
 Returns `204`. Every other browser is logged out, and password reset links sent earlier stop working. This one gets a new session (like at login) and stays logged in. Wrong current passwords are limited like logins. A missing current password returns `400 { "error": "Enter your current password" }`. A wrong one returns `400 { "error": "Current password is incorrect" }`: a `400`, not a `401`, because `401` means the session ended, and the client sends the user to the login page on a `401` from any route except login and sign-up. Logged out returns `401`.
+
+### DELETE /api/auth/me
+
+Deletes the account, everything in it and all its sessions. Body `{ "password", "userId" }`. `userId` is optional: if it isn't the logged-in user, nothing is deleted (`400`), which protects someone in an old tab. Returns `204`, clears the cookie and tells the owner by email. A missing or wrong password returns `400` and deletes nothing, and wrong ones are limited together with the password change. After a `500`, log in and try again: the account itself is deleted last.
+
+## Limits on records
+
+A user can have up to 10,000 transactions, 200 bills, 200 goals and 1,000 budgets. Adding one more returns `400`, for example `{ "error": "You can have up to 200 bills. Delete some to add more." }`. Paying a bill adds a transaction, so it counts too.
 
 ## Transactions
 

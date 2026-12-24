@@ -11,7 +11,7 @@ const json = (status, body) => ({ ok: status < 400, status, json: async () => bo
 
 // Fake API for the settings routes. `failTheme` makes saving a theme fail;
 // `passwordError` makes the password change answer 400 with that message.
-function fakeApi({ user = dana, failTheme = false, passwordError, expired = false, holdTheme = false } = {}) {
+function fakeApi({ user = dana, failTheme = false, passwordError, expired = false, holdTheme = false, deleteError } = {}) {
   let current = { ...user };
   const fetchMock = vi.fn(async (url, options = {}) => {
     const body = options.body ? JSON.parse(options.body) : {};
@@ -23,6 +23,7 @@ function fakeApi({ user = dana, failTheme = false, passwordError, expired = fals
       current = { ...current, ...body };
       return json(200, { user: current });
     }
+    if (url === '/api/auth/me' && options.method === 'DELETE') return deleteError ? json(deleteError === 'crash' ? 500 : 400, { error: deleteError }) : { ok: true, status: 204, json: async () => null };
     if (url === '/api/auth/me/password') return passwordError ? json(400, { error: passwordError }) : { ok: true, status: 204, json: async () => null };
     if (url === '/api/auth/logout') return { ok: true, status: 204, json: async () => null };
     return json(404, { error: 'not found' });
@@ -43,6 +44,7 @@ async function renderPage() {
             <Route path="/settings" element={<SettingsPage />} />
           </Route>
           <Route path="/login" element={<h1>Log in</h1>} />
+          <Route path="/account-deleted" element={<h1>Account deleted</h1>} />
         </Routes>
       </AuthProvider>
     </MemoryRouter>,
@@ -67,6 +69,49 @@ describe('SettingsPage (US-10)', () => {
     expect(screen.getByLabelText('Name')).toHaveValue('Dana');
     expect(screen.getByLabelText('Email')).toHaveValue('dana@example.com');
     expect(screen.getByLabelText('Email')).toHaveAttribute('readonly');
+  });
+
+  describe('Delete account', () => {
+    const section = () => within(screen.getByRole('region', { name: 'Delete account' }));
+
+    async function remove(password) {
+      if (password) await userEvent.type(section().getByLabelText('Your password'), password);
+      await userEvent.click(section().getByRole('button', { name: 'Delete my account' }));
+    }
+
+    it('asks for the password, deletes, and says so', async () => {
+      const fetchMock = fakeApi();
+      await renderPage();
+      expect(section().getByText(/can’t be undone/)).toBeInTheDocument();
+      await remove('correct horse battery');
+
+      expect(await screen.findByRole('heading', { name: 'Account deleted' })).toBeInTheDocument();
+      const [[, options]] = calls(fetchMock, '/api/auth/me', 'DELETE');
+      expect(JSON.parse(options.body)).toEqual({ password: 'correct horse battery', userId: 'u1' });
+    });
+
+    it('sends nothing without a password', async () => {
+      const fetchMock = fakeApi();
+      await renderPage();
+      await remove('');
+      expect(section().getByRole('alert')).toHaveTextContent('Enter your password.');
+      expect(calls(fetchMock, '/api/auth/me', 'DELETE')).toEqual([]);
+    });
+
+    it('says what to do after a failure on the server', async () => {
+      fakeApi({ deleteError: 'crash' });
+      await renderPage();
+      await remove('correct horse battery');
+      expect(await section().findByRole('alert')).toHaveTextContent('Something went wrong. Log in again and check whether your account is still there.');
+    });
+
+    it('stays on the page after a wrong password, with the field cleared', async () => {
+      fakeApi({ deleteError: 'Password is incorrect' });
+      await renderPage();
+      await remove('not my password');
+      expect(await section().findByRole('alert')).toHaveTextContent('Password is incorrect');
+      expect(section().getByLabelText('Your password')).toHaveValue('');
+    });
   });
 
   describe('Profile', () => {

@@ -2,6 +2,7 @@ import { SESSION_COOKIE } from '../config/session.js';
 import { HttpError } from '../middleware/errors.js';
 import * as service from '../services/auth.js';
 import { inBackground } from '../services/background.js';
+import { deleteAccount, sendAccountDeleted } from '../services/deleteAccount.js';
 
 // express-session uses callbacks; these wrap them so the controller can await.
 const regenerate = (req) => new Promise((resolve, reject) => req.session.regenerate((err) => (err ? reject(err) : resolve())));
@@ -98,6 +99,15 @@ export async function changePassword(req, res) {
   }
   await startSessionIfCurrent(req, user, notLoggedIn);
   res.status(204).end();
+}
+
+export async function deleteMe(req, res) {
+  const email = await deleteAccount(req.session.userId, req.body, withSessions(req));
+  // its record is gone already, so a failure here doesn't matter
+  await destroy(req).catch((err) => console.error('After deleting an account:', err.message));
+  res.clearCookie(SESSION_COOKIE);
+  res.status(204).end();
+  inBackground(() => sendAccountDeleted(email, req.app.locals));
 }
 
 export async function me(req, res) {

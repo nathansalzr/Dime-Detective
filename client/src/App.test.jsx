@@ -39,6 +39,8 @@ function fakeServer({ loggedIn = false, transactionsStatus = 200 } = {}) {
         if (body.token !== 'good-token') return badLink;
         user = { id: 'u2', name: body.name, email: 'sam@example.com' };
         return json(201, { user });
+      case '/api/contact':
+        return json(200, { email: 'help@example.com' });
       case '/api/auth/password/forgot':
         return json(202, { message: 'Check your email' });
       case '/api/auth/password/reset':
@@ -250,6 +252,51 @@ describe('the link from a sign-up email', () => {
     expect(await screen.findByText(/link is not complete/)).toBeInTheDocument();
     expect(screen.queryByLabelText('Name')).not.toBeInTheDocument();
   });
+});
+
+describe('the privacy page', () => {
+  it.each([false, true])('opens whether or not someone is logged in (%s)', async (loggedIn) => {
+    fakeServer({ loggedIn });
+    renderAt('/privacy');
+    expect(await screen.findByRole('heading', { name: 'Privacy', level: 1 })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'help@example.com' })).toHaveAttribute('href', 'mailto:help@example.com');
+    expect(screen.getByText(/about 8 days/)).toBeInTheDocument();
+    expect(screen.getByText(/not encrypted by the app/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back to the app' })).toHaveAttribute('href', '/');
+  });
+
+  it('starts at the top, with the keyboard there too', async () => {
+    fakeServer({ loggedIn: true });
+    renderAt('/dashboard');
+    const link = await screen.findByRole('link', { name: 'Privacy' });
+    document.documentElement.scrollTop = 500;
+    await userEvent.click(link);
+    expect(await screen.findByRole('heading', { name: 'Privacy', level: 1 })).toHaveFocus();
+    expect(document.documentElement.scrollTop).toBe(0);
+  });
+
+  it.each(['/signup', '/finish-signup#good-token'])('is linked from %s', async (path) => {
+    renderAt(path);
+    expect(await screen.findByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/privacy');
+  });
+
+  it('is linked from every page of the app', async () => {
+    fakeServer({ loggedIn: true });
+    renderAt('/dashboard');
+    expect(await screen.findByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/privacy');
+  });
+});
+
+it('says goodbye after an account was deleted', async () => {
+  renderAt('/account-deleted');
+  expect(await screen.findByText(/Your account was deleted/)).toHaveFocus();
+  expect(screen.getByRole('link', { name: 'Back to login' })).toHaveAttribute('href', '/login');
+});
+
+it('never tells someone who is logged in that their account was deleted', async () => {
+  fakeServer({ loggedIn: true });
+  renderAt('/account-deleted');
+  expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument();
 });
 
 describe('a forgotten password', () => {

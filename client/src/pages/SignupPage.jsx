@@ -119,6 +119,9 @@ export default function SignupPage() {
       <p className="auth-switch">
         Already have an account? <Link to="/login">Log in</Link>
       </p>
+      <p className="auth-switch">
+        What happens to your data: <Link to="/privacy">Privacy</Link>
+      </p>
     </AuthCard>
   );
 }

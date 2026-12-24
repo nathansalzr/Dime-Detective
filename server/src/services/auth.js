@@ -247,25 +247,32 @@ export async function updateProfile(userId, body) {
   return User.findByIdAndUpdate(userId, { $set: changes }, { returnDocument: 'after', runValidators: true });
 }
 
-// US-10 Settings: change the password. The current password is checked first, so someone
-// at a logged-in computer that was left unlocked can't lock the owner out. A wrong one is
-// a 400, not a 401: 401 means "your session ended" in this API, and the client sends the
-// user to the login page on a 401 from this route. A typo shouldn't log anyone out.
+// Asks for the password again before something serious, in case someone else is at a
+// computer that was left logged in. A wrong one is a 400, not a 401: 401 means "your session
+// ended" in this API, and the client then goes to the login page. A typo shouldn't log
+// anyone out.
+export async function checkOwnPassword(userId, password, { limits = true, missing, incorrect }) {
+  if (typeof password !== 'string' || password === '') throw new HttpError(400, missing);
+  const attempts = `password:${userId}`;
+  if (limits) await countAttempt(attempts);
+  const user = await User.findById(userId);
+  if (!user || !(await passwordMatches(password, user.passwordHash))) throw new HttpError(400, incorrect);
+  if (limits) await clearAttempts(attempts);
+  return user;
+}
+
+// US-10 Settings: change the password.
 export async function changePassword(
   userId,
   body,
   { limits = true, isLeakedPassword = neverLeaked, endSessions = noSessions } = {},
 ) {
   const { currentPassword, newPassword } = body ?? {};
-  if (typeof currentPassword !== 'string' || currentPassword === '') throw new HttpError(400, 'Enter your current password');
+  const missing = 'Enter your current password';
+  const incorrect = 'Current password is incorrect';
+  if (typeof currentPassword !== 'string' || currentPassword === '') throw new HttpError(400, missing);
   checkNewPassword(newPassword);
-
-  const attempts = `password:${userId}`;
-  if (limits) await countAttempt(attempts);
-  const user = await User.findById(userId);
-  const incorrect = new HttpError(400, 'Current password is incorrect');
-  if (!user || !(await passwordMatches(currentPassword, user.passwordHash))) throw incorrect;
-  if (limits) await clearAttempts(attempts);
+  const user = await checkOwnPassword(userId, currentPassword, { limits, missing, incorrect });
   await refuseLeaked(newPassword, isLeakedPassword);
 
   // Only if the password is still the one checked above: of two changes at once, one wins.
@@ -277,7 +284,7 @@ export async function changePassword(
     { $set: { passwordHash } },
     { returnDocument: 'after' },
   );
-  if (!changed) throw incorrect;
+  if (!changed) throw new HttpError(400, incorrect);
   await tidyUp(changed, endSessions);
   return changed;
 }

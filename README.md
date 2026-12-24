@@ -166,6 +166,7 @@ More in the [data model](docs/data-model.md).
 - Names and emails are encrypted in the database (AES-256-GCM). Amounts, dates and categories are not, because totals and Case Files are computed from them.
 - Login gives the same message, and does the same hashing work, for a wrong email and a wrong password.
 - Sessions live in MongoDB. The browser holds only a signed random id in an `HttpOnly`, `SameSite=Lax` cookie, which is also `Secure` in production. The id is replaced at login, sign-up and password change. A password change logs out every other browser, and a session ends after 30 days at most.
+- Deleting an account asks for the password and removes everything in it. A privacy page says what is stored and who handles it.
 - The user always comes from the session, never from the request. Someone else's record looks the same as one that doesn't exist (`404`).
 - In production, a change sent from another site's page is refused, and login cookies travel only over HTTPS.
 - Security headers limit the page to this site's own scripts, styles and data (a content security policy), and keep it out of other sites' frames. API answers are never cached.
@@ -219,7 +220,7 @@ Copy `server/.env.example` to `server/.env` and fill it in:
 | `PORT` | `5000`, the port the client expects in development |
 | `NODE_ENV` | `development` |
 
-Emails need nothing in development: sign-up links are printed in the terminal where the server runs. To send real ones, set `RESEND_API_KEY` and `EMAIL_FROM` for [Resend](https://resend.com). If `INVITE_CODE` is set, people need it to sign up. Production needs all three.
+Emails need nothing in development: sign-up links are printed in the terminal where the server runs. To send real ones, set `RESEND_API_KEY` and `EMAIL_FROM` for [Resend](https://resend.com). If `INVITE_CODE` is set, people need it to sign up. `CONTACT_EMAIL` is shown on the privacy page. Production needs all four.
 
 `CLIENT_ORIGIN` can stay as it is in development. In production it is the site's address, such as `https://example.com`.
 
@@ -247,8 +248,7 @@ On a Mac, AirPlay Receiver may already use port 5000. Turn it off, or change `PO
 ## Known limits
 
 - **Not online yet.** `railway.json` describes the build and start for Railway. In production mode the API serves the built client and works behind a host's HTTPS proxy, but it has only been tried on one computer.
-- **No limit on records per user.** Thousands of old weekly bills would make Case Files slow for everyone.
-- **Transactions** load as one list, without filters or pages.
+- **Transactions** load as one list, without filters or pages, up to the limit of 10,000 per user.
 - **Goals and bills** can't be edited in the app, only added and deleted.
 - **Budgets** miss an expense whose category has an accented capital letter, such as "CAFÉ". The dashboard counts it correctly.
 - **Bills** use the UTC date, so on an evening in the Americas a bill can already show as overdue, and a payment can get the next day's date.

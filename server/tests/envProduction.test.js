@@ -14,6 +14,7 @@ describe('loadEnv in production', () => {
     RESEND_API_KEY: 're_test',
     EMAIL_FROM: 'Dime Detective <hello@mail.dime.example>',
     INVITE_CODE: 'a good long code',
+    CONTACT_EMAIL: 'help@dime.example',
   };
 
   it('is off unless NODE_ENV says so', () => {
@@ -24,7 +25,7 @@ describe('loadEnv in production', () => {
     expect(loadEnv(good)).toMatchObject({ production: true, clientOrigin: 'https://dime.example' });
   });
 
-  it.each(['RESEND_API_KEY', 'EMAIL_FROM', 'INVITE_CODE'])('refuses to start without %s', (name) => {
+  it.each(['RESEND_API_KEY', 'EMAIL_FROM', 'INVITE_CODE', 'CONTACT_EMAIL'])('refuses to start without %s', (name) => {
     expect(() => loadEnv({ ...good, [name]: '' })).toThrow(name);
     expect(loadEnv({ ...good, [name]: '', NODE_ENV: 'development', RESEND_API_KEY: '' }).production).toBe(false);
   });
@@ -34,6 +35,8 @@ describe('loadEnv in production', () => {
     ['RESEND_API_KEY', 're_se\ncret'],
     ['EMAIL_FROM', ' '],
     ['EMAIL_FROM', 'Dime Detective'],
+    ['CONTACT_EMAIL', 'Dime Detective'],
+    ['CONTACT_EMAIL', 'Dime Detective <help@dime.example>'],
   ])('refuses %s as %j, without printing it', (name, value) => {
     const start = () => loadEnv({ ...good, [name]: value });
     expect(start).toThrow(name);
@@ -112,8 +115,8 @@ describe('loadEnv, anywhere', () => {
 });
 
 describe('startOptions', () => {
-  const env = { sessionSecret: 'secret', clientOrigin: 'https://dime.example', inviteCode: 'a good long code' };
-  const always = { sessionSecret: 'secret', siteUrl: 'https://dime.example', inviteCode: 'a good long code' };
+  const env = { sessionSecret: 'secret', clientOrigin: 'https://dime.example', inviteCode: 'a good long code', contactEmail: 'help@dime.example' };
+  const always = { sessionSecret: 'secret', siteUrl: 'https://dime.example', inviteCode: 'a good long code', contactEmail: 'help@dime.example' };
 
   it('turns every protection on in production, and listens for the host', () => {
     expect(startOptions({ ...env, production: true }, '/dist')).toEqual({

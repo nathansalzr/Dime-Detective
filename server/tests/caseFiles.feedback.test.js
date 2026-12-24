@@ -4,7 +4,7 @@ import request from 'supertest';
 import InsightFeedback from '../src/models/InsightFeedback.js';
 import { findingId, readFeedback, saveFeedback } from '../src/services/caseFiles/feedback.js';
 import { clearTestDB, closeTestDB, connectTestDB } from './setup-db.js';
-import { signedInAgent, testApp } from './helpers.js';
+import { savedUser, signedInAgent, testApp } from './helpers.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const today = new Date().toISOString().slice(0, 10);
@@ -85,7 +85,7 @@ describe('factor', () => {
 
 describe('stored data', () => {
   it('holds only the agreed fields and expires after 180 days', async () => {
-    const user = newUser();
+    const user = await savedUser();
     await saveFeedback(user, { findingId: idFor(user), verdict: 'dismiss', note: 'extra', amountCents: 5 });
 
     const [row] = await InsightFeedback.collection.find().toArray();
@@ -98,7 +98,7 @@ describe('stored data', () => {
   });
 
   it('keeps the newest 500 per user', async () => {
-    const [user, other] = [newUser(), newUser()];
+    const [user, other] = [await savedUser(), newUser()];
     const row = (owner, i) => {
       const at = new Date(Date.now() - (600 - i) * 1000);
       return { userId: new mongoose.Types.ObjectId(owner), findingId: idFor(owner, `n${i}`), verdict: 'dismiss', createdAt: at, updatedAt: at };

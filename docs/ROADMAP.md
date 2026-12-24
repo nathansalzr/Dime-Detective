@@ -10,7 +10,6 @@ How Dime Detective was built, one layer at a time, and what is still open. Each 
 ## What is still open
 
 - **Hosting:** put it online. The server is ready for a host (Phase 10)
-- **Hardening:** a limit on records per user (Phase 10)
 - **Accounts:** a second login step (authenticator app)
 - **Transactions:** filters and pages (Phase 4)
 - **Case Files:** clues for a goal that is nearly done or has stalled (Phase 9)

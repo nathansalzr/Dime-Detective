@@ -2,7 +2,9 @@ import mongoose from 'mongoose';
 import Bill from '../models/Bill.js';
 import Transaction from '../models/Transaction.js';
 import { HttpError } from '../middleware/errors.js';
-import { toCents } from './transactions.js';
+import { dropIfOwnerGone } from './ownerCheck.js';
+import { checkRoom } from './recordLimit.js';
+import { addTransaction, toCents } from './transactions.js';
 import { FREQUENCIES, nextDueDate } from './recurrence.js';
 
 const notFound = () => new HttpError(404, 'Bill not found');
@@ -79,14 +81,16 @@ export async function listBills(userId) {
 export async function createBill(userId, body) {
   const input = body ?? {};
   const dueDate = checkDueDate(input.dueDate);
-  const bill = await Bill.create({
-    userId,
+  const fields = {
     name: checkName(input.name),
     amountCents: checkAmount(input.amount),
     dueDate,
     dueDay: dueDate.getUTCDate(),
     frequency: checkFrequency(input.frequency),
-  });
+  };
+  await checkRoom(Bill, userId);
+  const bill = await Bill.create({ userId, ...fields });
+  await dropIfOwnerGone(Bill, bill);
   return toJson(bill);
 }
 
@@ -131,7 +135,7 @@ export async function payBill(userId, id, body) {
 
   let transaction;
   try {
-    transaction = await Transaction.create({
+    transaction = await addTransaction({
       userId,
       requestId,
       amountCents: bill.amountCents,

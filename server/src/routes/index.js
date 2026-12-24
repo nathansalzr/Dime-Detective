@@ -15,6 +15,11 @@ router.get('/health', (req, res) => {
   res.json({ status: 'ok' });
 });
 
+// Who the privacy page says to write to.
+router.get('/contact', (req, res) => {
+  res.json({ email: req.app.locals.contactEmail ?? null });
+});
+
 router.use('/auth', authRouter);
 router.use('/transactions', transactionsRouter);
 router.use('/goals', goalsRouter);
