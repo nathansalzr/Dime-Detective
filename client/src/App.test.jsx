@@ -24,7 +24,7 @@ function fakeServer({ loggedIn = false, transactionsStatus = 200 } = {}) {
       case '/api/auth/me':
         return user ? json(200, { user }) : json(401, { error: 'Not logged in' });
       case '/api/auth/login':
-        if (body.email === dana.email && body.password === 'correct horse') {
+        if (body.email === dana.email && body.password === 'correct horse battery') {
           user = dana;
           return json(200, { user });
         }
@@ -77,7 +77,7 @@ describe('when logged out (US-3 AC4)', () => {
 describe('logging in (US-3 AC2)', () => {
   it('goes to the dashboard with the right email and password', async () => {
     renderAt('/login');
-    await fillLogin('dana@example.com', 'correct horse');
+    await fillLogin('dana@example.com', 'correct horse battery');
 
     expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument();
     expect(screen.getByText('Signed in as Dana')).toBeInTheDocument();
@@ -102,14 +102,14 @@ describe('logging in (US-3 AC2)', () => {
 
   it('returns to the page the user first asked for', async () => {
     renderAt('/transactions');
-    await fillLogin('dana@example.com', 'correct horse');
+    await fillLogin('dana@example.com', 'correct horse battery');
 
     expect(await screen.findByRole('heading', { name: 'Transactions', level: 1 })).toBeInTheDocument();
   });
 });
 
 describe('signing up (US-3 AC1)', () => {
-  async function fillSignup({ name = 'Sam', email = 'sam@example.com', password = 'long enough' } = {}) {
+  async function fillSignup({ name = 'Sam', email = 'sam@example.com', password = 'long enough to pass' } = {}) {
     const user = userEvent.setup();
     if (name) await user.type(await screen.findByLabelText('Name'), name);
     if (email) await user.type(screen.getByLabelText('Email'), email);
@@ -137,7 +137,7 @@ describe('signing up (US-3 AC1)', () => {
     renderAt('/signup');
     await fillSignup({ password: 'short' });
 
-    expect(screen.getByRole('alert')).toHaveTextContent('Password must be at least 8 characters.');
+    expect(screen.getByRole('alert')).toHaveTextContent('Password must be 15 to 72 characters.');
     expect(calledWith(fetchMock, '/api/auth/signup')).toBe(false);
   });
 

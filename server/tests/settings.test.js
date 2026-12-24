@@ -13,7 +13,7 @@ let user;
 
 beforeAll(connectTestDB);
 beforeEach(async () => {
-  ({ agent, user } = await signedInAgent(app, { password: 'correct horse' }));
+  ({ agent, user } = await signedInAgent(app, { password: 'correct horse battery' }));
 });
 afterEach(clearTestDB);
 afterAll(closeTestDB);
@@ -37,7 +37,7 @@ describe('PATCH /api/auth/me', () => {
     await agent.patch('/api/auth/me').send({ theme: 'monokai' });
     const otherBrowser = request.agent(app);
 
-    const res = await otherBrowser.post('/api/auth/login').send({ email: user.email, password: 'correct horse' });
+    const res = await otherBrowser.post('/api/auth/login').send({ email: user.email, password: 'correct horse battery' });
 
     expect(res.body.user.theme).toBe('monokai');
   });
@@ -115,57 +115,57 @@ describe('POST /api/auth/me/password', () => {
   const change = (body, as = agent) => as.post('/api/auth/me/password').send(body);
 
   it('changes the password: the old one stops working and the new one works', async () => {
-    const res = await change({ currentPassword: 'correct horse', newPassword: 'battery staple' });
+    const res = await change({ currentPassword: 'correct horse battery', newPassword: 'battery staple correct' });
 
     expect(res.status).toBe(204);
-    const oldLogin = await request(app).post('/api/auth/login').send({ email: user.email, password: 'correct horse' });
-    const newLogin = await request(app).post('/api/auth/login').send({ email: user.email, password: 'battery staple' });
+    const oldLogin = await request(app).post('/api/auth/login').send({ email: user.email, password: 'correct horse battery' });
+    const newLogin = await request(app).post('/api/auth/login').send({ email: user.email, password: 'battery staple correct' });
     expect(oldLogin.status).toBe(401);
     expect(newLogin.status).toBe(200);
   });
 
   it('stores only a bcrypt hash of the new password', async () => {
-    await change({ currentPassword: 'correct horse', newPassword: 'battery staple' });
+    await change({ currentPassword: 'correct horse battery', newPassword: 'battery staple correct' });
 
     const saved = await User.findById(user.id);
-    expect(saved.passwordHash).not.toContain('battery staple');
-    expect(await bcrypt.compare('battery staple', saved.passwordHash)).toBe(true);
+    expect(saved.passwordHash).not.toContain('battery staple correct');
+    expect(await bcrypt.compare('battery staple correct', saved.passwordHash)).toBe(true);
   });
 
   it('keeps the user logged in after the change', async () => {
-    await change({ currentPassword: 'correct horse', newPassword: 'battery staple' });
+    await change({ currentPassword: 'correct horse battery', newPassword: 'battery staple correct' });
 
     expect((await agent.get('/api/auth/me')).status).toBe(200);
   });
 
   it('a wrong current password is a 400 (not 401, which would log the user out) and changes nothing', async () => {
-    const res = await change({ currentPassword: 'wrong password', newPassword: 'battery staple' });
+    const res = await change({ currentPassword: 'wrong password', newPassword: 'battery staple correct' });
 
     expect(res.status).toBe(400);
     expect(res.body.error).toBe('Current password is incorrect');
-    const login = await request(app).post('/api/auth/login').send({ email: user.email, password: 'correct horse' });
+    const login = await request(app).post('/api/auth/login').send({ email: user.email, password: 'correct horse battery' });
     expect(login.status).toBe(200);
   });
 
   it('applies the sign-up rules to the new password', async () => {
-    for (const newPassword of ['short', 'x'.repeat(73), 42, undefined]) {
-      const res = await change({ currentPassword: 'correct horse', newPassword });
+    for (const newPassword of ['x'.repeat(14), 'x'.repeat(73), 42, undefined]) {
+      const res = await change({ currentPassword: 'correct horse battery', newPassword });
 
       expect(res.status).toBe(400);
-      expect(res.body.error).toMatch(/password must be 8 to 72 characters/);
+      expect(res.body.error).toMatch(/password must be 15 to 72 characters/);
     }
   });
 
   it('a missing or non-text current password is rejected', async () => {
     for (const currentPassword of [undefined, '', { $ne: null }]) {
-      const res = await change({ currentPassword, newPassword: 'battery staple' });
+      const res = await change({ currentPassword, newPassword: 'battery staple correct' });
 
       expect(res.status).toBe(400);
     }
   });
 
   it('returns 401 when logged out', async () => {
-    const res = await change({ currentPassword: 'correct horse', newPassword: 'battery staple' }, request(app));
+    const res = await change({ currentPassword: 'correct horse battery', newPassword: 'battery staple correct' }, request(app));
 
     expect(res.status).toBe(401);
   });

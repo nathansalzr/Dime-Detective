@@ -24,7 +24,7 @@ Browser ──cookie: dd.sid=<random id>──▶ Vite proxy (:5173) ──▶ E
 | Package | What it does | Why we need it |
 |---|---|---|
 | `express-session` | Gives every logged-in browser a session. The server stores who you are; the browser only gets a signed, random session ID in a cookie. | Lets every later request say who you are. Logging out just deletes the server's record, which ends the session immediately. |
-| `connect-mongo` | Stores those session records in a `sessions` collection in our MongoDB Atlas database. MongoDB deletes each one automatically when it expires (one week). | The default store keeps sessions in server memory. Every restart would log everyone out, and memory use keeps growing. |
+| `connect-mongo` | Stores those session records in a `sessions` collection in our MongoDB Atlas database. MongoDB deletes each one automatically when it expires (a week without use). The browser's cookie lasts a week from the login. | The default store keeps sessions in server memory. Every restart would log everyone out, and memory use keeps growing. |
 | `bcryptjs` | Turns a password into a salted, one-way hash, slowly on purpose (12 rounds). | If the database ever leaked, attackers would get hashes, not passwords, and every guess would be expensive. Pure JavaScript, so it installs the same way on Windows and macOS. |
 
 - **Why sessions instead of JWT tokens:** sessions are simpler to get right for a single web app, logout really ends the session (a JWT stays valid until it expires), and the cookie can be `httpOnly` so page scripts can never read it.
@@ -48,6 +48,9 @@ Browser ──cookie: dd.sid=<random id>──▶ Vite proxy (:5173) ──▶ E
 | The same message, "Invalid email or password," for a wrong email or a wrong password, and both take the same time | User enumeration: an attacker can't learn which emails have accounts |
 | A brand-new session ID at every login, sign-up and password change | Session fixation: an ID planted before login is thrown away, not upgraded |
 | Cookie is `httpOnly`, `sameSite: lax`, and `secure` in production | Cookie theft through XSS, cross-site request forgery, sending the cookie over plain HTTP |
+| After five wrong passwords, an account waits 30 seconds, then twice as long each time, up to 15 minutes. One address gets 20 logins and sign-ups in 15 minutes | Guessing one account's password, and trying one common password on many accounts |
+| New passwords have at least 15 characters and aren't in a known leak. Only five characters of a hash are sent to check | Easy guesses, and passwords stolen from other sites |
+| A password change logs out every other browser, and no session lasts longer than 30 days | Someone staying logged in with a stolen password or session |
 | Only plain strings accepted for email and password | NoSQL injection, e.g. `{"$gt": ""}` in the email field |
 | In production, a change whose `Origin` isn't this site is refused with `403` | Cross-site request forgery that `sameSite` doesn't cover, such as a page on a sibling subdomain |
 | The password hash is never sent to the browser | Leaking hashes through the API |
@@ -58,6 +61,8 @@ Browser ──cookie: dd.sid=<random id>──▶ Vite proxy (:5173) ──▶ E
 - **Expected errors handled on purpose:**
   - A duplicate email returns `409 "An account with this email already exists"` instead of a 500. The unique index makes this hold even if two sign-ups arrive at the same moment.
   - A malformed transaction id returns 404 instead of crashing.
+- **Counting before checking:** a login is counted first and forgotten if the password was right. Counting afterwards would let many guesses sent at the same moment all through.
+- **A leak check that can't lock anyone out:** if Have I Been Pwned doesn't answer within three seconds, the new password is accepted.
 - **Input limits that match the library:** bcrypt silently ignores anything past 72 bytes of a password, so longer passwords are rejected instead of quietly cut short.
 
 ## Edit and delete (US-4)
@@ -95,7 +100,8 @@ Browser ──cookie: dd.sid=<random id>──▶ Vite proxy (:5173) ──▶ E
   - the layout at phone width
 
 ## Known limitations
-- **No login rate limiting.** The team removed it because it interfered with testing, so repeated password guesses aren't slowed down. A limiter that's switched off only in tests is on the [roadmap](ROADMAP.md).
+- **Someone who knows your email can make you wait.** Wrong guesses count against the account, whoever makes them. One wait lasts 15 minutes at most.
+- **The limit per address is counted in memory,** so it starts again when the server restarts, and it needs a single copy of the server.
 - **No password reset or email verification** yet.
 - **If two tabs edit the same transaction,** the last save wins.
 - **`crypto.randomUUID()` only works on HTTPS or localhost.** That's fine for development and the demo. A hosted version needs HTTPS.

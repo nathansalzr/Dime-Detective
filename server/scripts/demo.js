@@ -50,6 +50,7 @@ async function seed(userId, { transactions, bills, goals, budgets }) {
 
 async function serve() {
   const { createApp } = await import('../src/app.js');
+  const { createSessionStore } = await import('../src/config/session.js');
   const { signup } = await import('../src/services/auth.js');
 
   const accounts = demoData(new Date().toISOString().slice(0, 10));
@@ -58,7 +59,10 @@ async function serve() {
     await seed(user.id, account);
   }
 
-  const app = createApp({ sessionSecret: randomBytes(32).toString('hex') });
+  const app = createApp({
+    sessionSecret: randomBytes(32).toString('hex'),
+    sessionStore: createSessionStore(mongoose.connection.getClient()),
+  });
   const server = app.listen(PORT, HOST);
   await new Promise((resolve, reject) => {
     server.once('listening', resolve);

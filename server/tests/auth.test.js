@@ -14,7 +14,7 @@ beforeAll(async () => {
 afterEach(clearTestDB);
 afterAll(closeTestDB);
 
-const dana = { name: 'Dana', email: 'dana@example.com', password: 'correct horse' };
+const dana = { name: 'Dana', email: 'dana@example.com', password: 'correct horse battery' };
 const signup = (body, agent = request(app)) => agent.post('/api/auth/signup').send(body);
 const login = (body, agent = request(app)) => agent.post('/api/auth/login').send(body);
 const sessionCookie = (res) => res.headers['set-cookie']?.find((c) => c.startsWith('dd.sid='));
@@ -68,9 +68,9 @@ describe('POST /api/auth/signup', () => {
     [{ name: 'x'.repeat(51) }, 'name is required (max 50 characters)'],
     [{ email: 'not-an-email' }, 'email must be a valid email address'],
     [{ email: { $gt: '' } }, 'email must be a valid email address'],
-    [{ password: 'short' }, 'password must be 8 to 72 characters'],
-    [{ password: 'x'.repeat(73) }, 'password must be 8 to 72 characters'],
-    [{ password: 12345678 }, 'password must be 8 to 72 characters'],
+    [{ password: 'x'.repeat(14) }, 'password must be 15 to 72 characters'],
+    [{ password: 'x'.repeat(73) }, 'password must be 15 to 72 characters'],
+    [{ password: 123456789012345 }, 'password must be 15 to 72 characters'],
   ])('rejects %j', async (overrides, message) => {
     const res = await signup({ ...dana, ...overrides });
 

@@ -4,6 +4,7 @@ import { api, ApiError } from '../api/client.js';
 import MotionOptions from '../components/MotionOptions.jsx';
 import ThemeOptions from '../components/ThemeOptions.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
+import { isGoodLength, PASSWORD_HINT } from '../lib/passwords.js';
 import { applyTheme, getTheme, loadTheme, saveTheme } from '../lib/themes.js';
 
 const errorText = (err, fallback) => (err instanceof ApiError ? err.message : fallback);
@@ -136,8 +137,6 @@ function AppearanceSection() {
   );
 }
 
-const PASSWORD_BYTES = (value) => new TextEncoder().encode(value).length;
-
 function SecuritySection() {
   const empty = { currentPassword: '', newPassword: '', confirm: '' };
   const [form, setForm] = useState(empty);
@@ -146,10 +145,9 @@ function SecuritySection() {
 
   const update = (event) => setForm((f) => ({ ...f, [event.target.name]: event.target.value }));
 
-  // Same rules as sign-up and the server (8 to 72 characters; bcrypt reads 72 bytes).
   function validate() {
     if (form.currentPassword === '') return 'Enter your current password.';
-    if (form.newPassword.length < 8 || PASSWORD_BYTES(form.newPassword) > 72) return 'New password must be 8 to 72 characters.';
+    if (!isGoodLength(form.newPassword)) return 'New password must be 15 to 72 characters.';
     if (form.newPassword !== form.confirm) return 'The new passwords don’t match.';
     return '';
   }
@@ -163,7 +161,7 @@ function SecuritySection() {
     try {
       await api.post('/auth/me/password', { currentPassword: form.currentPassword, newPassword: form.newPassword });
       setForm(empty); // never leave passwords sitting in the form
-      setStatus({ ok: 'Password changed.' });
+      setStatus({ ok: 'Password changed. Other browsers were logged out.' });
     } catch (err) {
       setStatus({ error: errorText(err, 'Could not change your password. Please try again.') });
     } finally {
@@ -194,7 +192,7 @@ function SecuritySection() {
             aria-describedby="new-password-hint"
           />
           <span className="field__hint" id="new-password-hint">
-            8 to 72 characters.
+            {PASSWORD_HINT}
           </span>
         </div>
         <label className="field">

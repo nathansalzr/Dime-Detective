@@ -3,7 +3,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
+import session from 'express-session';
 import { createApp } from '../src/app.js';
+import { productionParts } from './helpers.js';
 import { clearTestDB, closeTestDB, connectTestDB } from './setup-db.js';
 
 // The app as a host runs it: one address for the pages and the API, behind an HTTPS proxy.
@@ -18,7 +20,7 @@ beforeAll(async () => {
   writeFileSync(join(clientDir, 'index.html'), PAGE);
   writeFileSync(join(clientDir, 'robots.txt'), 'User-agent: *');
   writeFileSync(join(clientDir, 'assets', 'index-abc123.js'), 'export default 1;');
-  app = createApp({ sessionSecret: 'test-secret', production: true, clientOrigin: ORIGIN, clientDir });
+  app = createApp({ ...productionParts(), sessionSecret: 'test-secret', production: true, clientOrigin: ORIGIN, clientDir, limits: false });
   await connectTestDB();
 });
 
@@ -32,7 +34,19 @@ const signup = (email, headers = {}) =>
   request(app)
     .post('/api/auth/signup')
     .set(headers)
-    .send({ name: 'Dana', email, password: 'correct horse' });
+    .send({ name: 'Dana', email, password: 'correct horse battery' });
+
+describe('protections a hosted site must have', () => {
+  it.each(['sessionStore', 'isLeakedPassword'])('refuses to start without %s', (part) => {
+    const parts = { ...productionParts(), [part]: undefined };
+    expect(() => createApp({ ...parts, sessionSecret: 'test-secret', production: true })).toThrow(part);
+  });
+
+  it('refuses a session store that cannot log a user out everywhere', () => {
+    const sessionStore = new session.MemoryStore();
+    expect(() => createApp({ ...productionParts(), sessionStore, sessionSecret: 'test-secret', production: true })).toThrow('sessionStore');
+  });
+});
 
 describe('pages', () => {
   it.each(['/', '/budgets', '/budgets?month=2026-12'])('GET %s returns the app, never cached for later', async (path) => {
@@ -107,7 +121,7 @@ describe('login cookie', () => {
     const dev = createApp({ sessionSecret: 'test-secret' });
     const res = await request(dev)
       .post('/api/auth/signup')
-      .send({ name: 'Dana', email: 'dev@example.com', password: 'correct horse' });
+      .send({ name: 'Dana', email: 'dev@example.com', password: 'correct horse battery' });
     expect(res.headers['set-cookie'][0]).not.toMatch(/Secure/);
   });
 });

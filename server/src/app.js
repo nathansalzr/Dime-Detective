@@ -4,6 +4,7 @@ import { clientRouter } from './routes/client.js';
 import { sessionMiddleware } from './config/session.js';
 import { notFound, errorHandler } from './middleware/errors.js';
 import { noStore, securityHeaders } from './middleware/headers.js';
+import { addressLimit } from './middleware/limits.js';
 import { sameOrigin } from './middleware/sameOrigin.js';
 
 // Builds and returns the Express app. It never connects to the database or
@@ -11,9 +12,25 @@ import { sameOrigin } from './middleware/sameOrigin.js';
 // server.js passes the real session secret and MongoDB session store.
 //   production    behind the host's HTTPS proxy: Secure cookies, HTTPS-only header
 //   clientOrigin  the site's own address; changes sent from any other are refused
+//   limits        slow down repeated passwords; the tests turn this off
+//   isLeakedPassword(password)  refuses new passwords from known leaks; off without it,
+//                 so the demo and the tests never contact another service
 //   clientDir     the built client to serve; without it, only the API answers
-export function createApp({ sessionSecret, sessionStore, production = false, clientOrigin, clientDir } = {}) {
+export function createApp({
+  sessionSecret,
+  sessionStore,
+  production = false,
+  clientOrigin,
+  limits = true,
+  isLeakedPassword,
+  clientDir,
+} = {}) {
+  // A hosted site must not start without these by accident.
+  if (production && !sessionStore?.endAll) throw new Error('In production, sessionStore must come from createSessionStore()');
+  if (production && !isLeakedPassword) throw new Error('In production, isLeakedPassword is required');
+
   const app = express();
+  Object.assign(app.locals, { limits, isLeakedPassword }); // read by controllers/auth.js
 
   // The host ends HTTPS and passes requests on as plain HTTP. This believes its
   // X-Forwarded-Proto, without which the Secure login cookie would never be sent.
@@ -24,6 +41,7 @@ export function createApp({ sessionSecret, sessionStore, production = false, cli
   app.use(securityHeaders({ production }));
   app.use('/api', noStore);
   if (clientOrigin) app.use('/api', sameOrigin(clientOrigin));
+  if (limits) app.use(['/api/auth/login', '/api/auth/signup'], addressLimit({ production }));
   app.use('/api', express.json());
   // Before the routes, so every route can read req.session.
   app.use('/api', sessionMiddleware({ secret: sessionSecret, store: sessionStore, secure: production }));

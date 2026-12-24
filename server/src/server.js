@@ -3,11 +3,12 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import MongoStore from 'connect-mongo';
 import { loadEnv } from './config/env.js';
+import { createSessionStore } from './config/session.js';
 import { startOptions } from './config/start.js';
 import { connectDB, disconnectDB } from './config/db.js';
 import { createApp } from './app.js';
+import { isLeakedPassword } from './services/passwordCheck.js';
 import { stopServer } from './shutdown.js';
 
 const CLIENT_DIST = fileURLToPath(new URL('../../client/dist', import.meta.url));
@@ -20,11 +21,8 @@ async function main() {
   }
   const connection = await connectDB(env.mongodbUri);
 
-  // Sessions live in a "sessions" collection, reusing the Mongoose connection.
-  // MongoDB deletes each one automatically when it expires.
-  const sessionStore = MongoStore.create({ client: connection.getClient() });
-
-  const app = createApp({ ...options.app, sessionStore });
+  const sessionStore = createSessionStore(connection.getClient());
+  const app = createApp({ ...options.app, sessionStore, isLeakedPassword });
   const server = app.listen({ port: env.port, host: options.host }, (err) => {
     if (err) {
       console.error('Failed to start server:', err.message);

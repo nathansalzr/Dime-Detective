@@ -4,7 +4,7 @@ import { nextDueDate } from '../src/services/recurrence.js';
 // demoData(today) returns three accounts. Every date is a YYYY-MM-DD string, and no
 // transaction is dated after `today`, so the demo looks right on any day it is started.
 
-const PASSWORD = 'demo-only-1234'; // only ever used against the in-memory demo database
+const PASSWORD = 'demo-only-password'; // only ever used against the in-memory demo database
 const HISTORY_MONTHS = 8;
 
 const iso = (date) => date.toISOString().slice(0, 10);

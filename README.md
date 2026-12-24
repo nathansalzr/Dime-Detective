@@ -89,7 +89,7 @@ client/src/
   styles/       themes and layout
 server/src/
   routes/ controllers/ services/ models/
-  middleware/   login check, security headers, same-site check, errors
+  middleware/   login check, attempt limits, security headers, errors
   config/       environment, database, session
 server/scripts/ demo.js, the app on made-up data
 docs/           API reference, data model, design notes
@@ -97,7 +97,7 @@ docs/           API reference, data model, design notes
 
 ## Database
 
-Six Mongoose models, all in one MongoDB database. Every record except the user carries a `userId`, and every query filters on it.
+Six Mongoose models hold the app's data, all in one MongoDB database. Every record except the user carries a `userId`, and every query filters on it. A seventh, `LoginAttempt`, counts wrong passwords for a day.
 
 ```mermaid
 erDiagram
@@ -150,6 +150,7 @@ erDiagram
 | Goals | `userId` | Loading one user's goals |
 | Bills | `userId, dueDate` | Soonest first |
 | Feedback | unique `userId, findingId`, and expiry on `updatedAt` | One answer per finding, deleted after 180 days |
+| Login attempts | expiry on `expiresAt` | Forgotten a day after the last try |
 
 - **Bills keep their real day.** A bill due on the 31st moves to February 28 or 29, then back to March 31.
 
@@ -157,9 +158,10 @@ More in the [data model](docs/data-model.md).
 
 ## Security
 
-- Passwords are hashed with bcrypt (12 rounds) and never returned.
+- Passwords are hashed with bcrypt (12 rounds) and never returned. New ones need 15 characters and are checked against known data leaks through [Have I Been Pwned](https://haveibeenpwned.com/Passwords), which only receives five characters of a hash.
+- Repeated wrong passwords make an account wait, from 30 seconds up to 15 minutes. One address gets 20 logins and sign-ups in 15 minutes.
 - Login gives the same message, and does the same hashing work, for a wrong email and a wrong password.
-- Sessions live in MongoDB. The browser holds only a signed random id in an `HttpOnly`, `SameSite=Lax` cookie, which is also `Secure` in production. The id is replaced at login, sign-up and password change.
+- Sessions live in MongoDB. The browser holds only a signed random id in an `HttpOnly`, `SameSite=Lax` cookie, which is also `Secure` in production. The id is replaced at login, sign-up and password change. A password change logs out every other browser, and a session ends after 30 days at most.
 - The user always comes from the session, never from the request. Someone else's record looks the same as one that doesn't exist (`404`).
 - In production, a change sent from another site's page is refused, and login cookies travel only over HTTPS.
 - Security headers limit the page to this site's own scripts, styles and data (a content security policy), and keep it out of other sites' frames. API answers are never cached.
@@ -234,7 +236,7 @@ On a Mac, AirPlay Receiver may already use port 5000. Turn it off, or change `PO
 ## Known limits
 
 - **Not online yet.** `railway.json` describes the build and start for Railway. In production mode the API serves the built client and works behind a host's HTTPS proxy, but it has only been tried on one computer.
-- **Login** has no limit on repeated attempts. There is no email verification or password reset, and changing your password doesn't log out other browsers. A session that stays in use never expires.
+- **Accounts** have no email verification or password reset yet.
 - **No limit on records per user.** Thousands of old weekly bills would make Case Files slow for everyone.
 - **Transactions** load as one list, without filters or pages.
 - **Goals and bills** can't be edited in the app, only added and deleted.

@@ -92,4 +92,6 @@ A monthly bill also stores `dueDay`, the day of the month it's really due. A bil
 
 `InsightFeedback` holds what a user answered on a Case Files finding (Useful or Dismiss). Findings themselves are never stored: they are computed on each request. The `subject` in a `findingId` is the first 16 hex characters of a SHA-256 hash that includes the user's id, so no category, note or amount is stored as plain text and the same category gives two users different ids. This is not encryption: someone with the database could guess short words and check them. A user keeps about 500 answers at most; saving another deletes the oldest. The app has no account deletion today. If one is added, it must delete this collection's rows for the user.
 
-Sessions are stored by `connect-mongo` in a `sessions` collection, and MongoDB removes them when they expire.
+Sessions are stored by `connect-mongo` in a `sessions` collection, and MongoDB removes them when they expire. Each holds `userId` and `startedAt` as fields, so a password change can delete all of a user's sessions.
+
+`LoginAttempt` counts wrong passwords in a row for one account: `fails`, `waitUntil` and `expiresAt`. Its `_id` is a SHA-256 hash of the email (or user id, for the current password in Settings), so the address isn't stored as plain text. This isn't encryption: someone with the database could hash a known email and look for it. MongoDB deletes a record a day after the last try.

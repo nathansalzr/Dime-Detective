@@ -161,7 +161,7 @@ describe('SettingsPage (US-10)', () => {
   });
 
   describe('Security: change password', () => {
-    async function fill(user, { current = 'correct horse', next = 'battery staple', confirm = next } = {}) {
+    async function fill(user, { current = 'correct horse battery', next = 'battery staple correct', confirm = next } = {}) {
       if (current) await user.type(screen.getByLabelText('Current password'), current);
       if (next) await user.type(screen.getByLabelText('New password'), next);
       if (confirm) await user.type(screen.getByLabelText('Confirm new password'), confirm);
@@ -175,10 +175,10 @@ describe('SettingsPage (US-10)', () => {
 
       await fill(user);
 
-      expect(await screen.findByText('Password changed.')).toBeInTheDocument();
+      expect(await screen.findByText('Password changed. Other browsers were logged out.')).toBeInTheDocument();
       expect(JSON.parse(calls(fetchMock, '/api/auth/me/password', 'POST')[0][1].body)).toEqual({
-        currentPassword: 'correct horse',
-        newPassword: 'battery staple',
+        currentPassword: 'correct horse battery',
+        newPassword: 'battery staple correct',
       });
       expect(screen.getByLabelText('Current password')).toHaveValue('');
       expect(screen.getByLabelText('New password')).toHaveValue('');
@@ -186,7 +186,7 @@ describe('SettingsPage (US-10)', () => {
 
     it.each([
       ['passwords that do not match', { confirm: 'battery stapel' }, 'The new passwords don’t match.'],
-      ['a too-short new password', { next: 'short' }, 'New password must be 8 to 72 characters.'],
+      ['a too-short new password', { next: 'fourteen chars' }, 'New password must be 15 to 72 characters.'],
       ['no current password', { current: '' }, 'Enter your current password.'],
     ])('%s: shows an error and sends nothing', async (_name, values, message) => {
       const user = userEvent.setup();

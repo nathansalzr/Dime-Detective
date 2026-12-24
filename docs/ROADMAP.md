@@ -10,8 +10,8 @@ How Dime Detective was built, one layer at a time, and what is still open. Each 
 ## What is still open
 
 - **Hosting:** put it online. The server is ready for a host (Phase 10)
-- **Hardening:** a limit on login attempts, a limit on records per user (Phases 3 and 10)
-- **Accounts:** password reset, email verification, logging out other browsers after a password change, a maximum session age
+- **Hardening:** a limit on records per user (Phase 10)
+- **Accounts:** password reset, email verification
 - **Transactions:** filters and pages (Phase 4)
 - **Case Files:** clues for a goal that is nearly done or has stalled (Phase 9)
 - **Budgets:** ignore capitals in every alphabet, as the dashboard already does
@@ -25,7 +25,7 @@ How Dime Detective was built, one layer at a time, and what is still open. Each 
 | 0 | Project foundation | Sep 23 | Done |
 | 1 | Backend fundamentals + database | Sep 28 | Done, except the request logger |
 | 2 | Data model design | Oct 5 | Done |
-| 3 | Authentication | Oct 12 to Oct 19 | Done, except a limit on login attempts |
+| 3 | Authentication | Oct 12 to Oct 19 | Done |
 | 4 | Transactions API (the ledger) | Oct 19 | Done, except filters and paging |
 | 5 | Frontend foundation | Oct 26 | Done |
 | 6 | Feature slices: budgets, goals, bills | Nov 2 to Nov 16 | Done |
@@ -142,7 +142,7 @@ Design before coding: keep the models in `docs/data-model.md` up to date. The Me
 - [x] `requireAuth` middleware that reads only `req.session.userId`. Never trust a `userId` from the body or query: that's an IDOR hole, where anyone could read anyone's data
 - [x] Cookie: `httpOnly`, `sameSite: 'lax'`, `secure` in production
 - [x] Tests: sign up, log in, `/me`, log out, wrong password, duplicate email, protected route without a cookie returns 401
-- [ ] Login rate limiting: removed in Sprint 2 because it got in the way of testing. It can come back as a limiter that's switched off only in tests
+- [x] Login rate limiting: removed in Sprint 2 because it got in the way of testing. Back since December 2026 as an option of `createApp()` that most tests switch off
 - [ ] Stretch: email verification and password reset; Google sign-in
 
 **Done when:** every new route can be locked with one `requireAuth`, and the auth tests pass.
@@ -256,7 +256,7 @@ Build **"Case Files"**: clues about your money.
 - [x] `secure` cookies in production
 - [x] `helmet` with a content security policy, and a check that changes come from this site
 - [x] A clean stop when the host replaces the server, and `railway.json` with the build, start and health check
-- [ ] Login rate limiting
+- [x] Login rate limiting, longer passwords checked against known leaks, and sessions that end
 - [x] Demo accounts on made-up data (`node server/scripts/demo.js`)
 - [ ] Test coverage report (`vitest --coverage`) for the final deliverable
 - [x] README: screenshots, how to run, architecture diagram
