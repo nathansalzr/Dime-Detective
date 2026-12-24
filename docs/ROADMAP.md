@@ -113,7 +113,7 @@ Design before coding: keep the models in `docs/data-model.md` up to date. The Me
 
 | Model | Key fields | Design notes |
 |---|---|---|
-| `User` | name, email (unique, lowercase), passwordHash, theme | Built (US-3). No arrays of references to other collections; query them by `userId` instead |
+| `User` | nameEncrypted, emailEncrypted, emailLookup (unique), passwordHash, theme | Built (US-3). No arrays of references to other collections; query them by `userId` instead |
 | `Transaction` | userId, date, **amountCents** (int), **type** (`income`/`expense`), category, note, requestId | Built (US-1, US-4). Integer cents, always positive, with a `type` instead of mixed signs |
 | `Budget` | userId, category, limitCents, period (`YYYY-MM`) | Built (US-5). Don't store a running `amountSpent` (it drifts out of sync); compute spent from transactions |
 | `Goal` | userId, name, targetCents, deadline | Built (US-6). Use a real deadline date, not a duration + unit. Don't store a saved amount: compute it from transactions whose category matches the goal name, like Budget |
@@ -121,7 +121,7 @@ Design before coding: keep the models in `docs/data-model.md` up to date. The Me
 | `InsightFeedback` | userId, findingId, verdict | Built (Case Files findings). Expires after 180 days |
 
 - [x] Transaction and User models in `server/src/models/`
-- [x] Indexes: `{ userId, date, createdAt }` on Transaction, unique `email` on User, unique `{ userId, requestId }` on Transaction
+- [x] Indexes: `{ userId, date, createdAt }` on Transaction, unique `emailLookup` on User, unique `{ userId, requestId }` on Transaction
 - [x] Budget model, with unique `{ userId, category, period }`
 - [x] Goal model
 - [x] Bill model (US-7)

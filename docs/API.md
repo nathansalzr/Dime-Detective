@@ -28,7 +28,7 @@ A `user` in any response is always `{ "id", "name", "email", "theme" }`. `theme`
 | Field | Rules |
 |-------|-------|
 | `name` | required, max 50 chars |
-| `email` | valid email, max 254 chars, stored lowercase, unique |
+| `email` | valid email, max 254 chars, saved in lowercase, unique |
 | `password` | at least 15 characters, at most 72 bytes (72 plain letters; accented letters and emoji take more), and not in a known data leak |
 
 Creates the account and logs the user in. Returns `201 { "user": {...} }` and sets the session cookie. An email that already has an account returns `409 { "error": "An account with this email already exists" }`.

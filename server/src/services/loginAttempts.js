@@ -1,6 +1,6 @@
-import { createHash } from 'node:crypto';
 import LoginAttempt from '../models/LoginAttempt.js';
 import { HttpError } from '../middleware/errors.js';
+import { keyedHash } from './fieldCrypto.js';
 
 const FREE_TRIES = 5;
 const FIRST_WAIT_MS = 30_000;
@@ -16,14 +16,12 @@ export function tooManyAttempts(waitMs) {
   return new HttpError(429, `Too many attempts. Try again in ${wait}.`, { retryAfter: seconds });
 }
 
-const hash = (key) => createHash('sha256').update(key).digest('hex');
-
 // Call before checking a password. It counts the try first and forgets it if the password
 // was right (clearAttempts): counting afterwards would let many guesses sent at the same
 // moment all through. From the fifth try on, each one starts a wait: 30 seconds, then
 // twice as long each time, up to 15 minutes. `key` says whose password it is.
 export async function countAttempt(key) {
-  const _id = hash(key);
+  const _id = keyedHash(key);
   const now = new Date();
   const wait = { $min: [{ $multiply: [FIRST_WAIT_MS, { $pow: [2, { $subtract: ['$fails', FREE_TRIES] }] }] }, LONGEST_WAIT_MS] };
   const update = [
@@ -48,4 +46,4 @@ export async function countAttempt(key) {
   }
 }
 
-export const clearAttempts = (key) => LoginAttempt.deleteOne({ _id: hash(key) });
+export const clearAttempts = (key) => LoginAttempt.deleteOne({ _id: keyedHash(key) });

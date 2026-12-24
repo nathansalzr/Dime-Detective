@@ -8,11 +8,13 @@ describe('loadEnv in production', () => {
     NODE_ENV: 'production',
     MONGODB_URI: 'mongodb://x',
     SESSION_SECRET: 'a'.repeat(32),
+    FIELD_KEY: 'a'.repeat(64),
+    LOOKUP_KEY: 'b'.repeat(64),
     CLIENT_ORIGIN: 'https://dime.example',
   };
 
   it('is off unless NODE_ENV says so', () => {
-    expect(loadEnv({ MONGODB_URI: 'mongodb://x', SESSION_SECRET: 's' }).production).toBe(false);
+    expect(loadEnv({ ...good, NODE_ENV: undefined }).production).toBe(false);
   });
 
   it('accepts complete settings', () => {
@@ -43,7 +45,7 @@ describe('loadEnv in production', () => {
 });
 
 describe('loadEnv, anywhere', () => {
-  const base = { MONGODB_URI: 'mongodb://x', SESSION_SECRET: 's' };
+  const base = { MONGODB_URI: 'mongodb://x', SESSION_SECRET: 's', FIELD_KEY: 'a'.repeat(64), LOOKUP_KEY: 'b'.repeat(64) };
 
   it.each(['Production', 'prod', 'production '])('refuses NODE_ENV "%s" instead of quietly running as development', (value) => {
     expect(() => loadEnv({ ...base, NODE_ENV: value })).toThrow(/NODE_ENV/);
@@ -51,6 +53,29 @@ describe('loadEnv, anywhere', () => {
 
   it.each(['abc', '-1', '0', '80.5', '99999'])('refuses PORT %s', (value) => {
     expect(() => loadEnv({ ...base, PORT: value })).toThrow(/PORT/);
+  });
+
+  it('reads the encryption keys as 32 bytes each', () => {
+    const env = loadEnv(base);
+    expect(env.fieldKey).toEqual(Buffer.alloc(32, 0xaa));
+    expect(env.lookupKey).toEqual(Buffer.alloc(32, 0xbb));
+  });
+
+  it.each(['too-short-value', 'z'.repeat(64), 'a'.repeat(63)])('refuses the key %s without printing it', (value) => {
+    for (const name of ['FIELD_KEY', 'LOOKUP_KEY']) {
+      let message = '';
+      try {
+        loadEnv({ ...base, [name]: value });
+      } catch (err) {
+        message = err.message;
+      }
+      expect(message).toContain(name);
+      expect(message).not.toContain(value);
+    }
+  });
+
+  it('refuses one key used for both', () => {
+    expect(() => loadEnv({ ...base, LOOKUP_KEY: base.FIELD_KEY.toUpperCase() })).toThrow(/different/);
   });
 
   it('treats empty values as not set', () => {
