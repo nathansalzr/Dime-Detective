@@ -60,6 +60,40 @@ describe('PATCH /api/auth/me', () => {
     expect(clientThemes.map((t) => t.id)).toEqual(THEMES);
   });
 
+  it('a new account starts the guide, and the stage it reached is kept on the account', async () => {
+    expect((await agent.get('/api/auth/me')).body.user.onboarding).toBe('look');
+
+    const res = await agent.patch('/api/auth/me').send({ onboarding: 'tour' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.user.onboarding).toBe('tour');
+    expect((await agent.get('/api/auth/me')).body.user.onboarding).toBe('tour');
+  });
+
+  it('an account from before the guide counts as done and still works', async () => {
+    await User.updateOne({ _id: user.id }, { $unset: { onboarding: 1 } });
+
+    expect((await agent.get('/api/auth/me')).body.user.onboarding).toBe('done');
+    expect((await agent.patch('/api/auth/me').send({ name: 'Dana' })).body.user).toMatchObject({ name: 'Dana', onboarding: 'done' });
+  });
+
+  it('only stages of the guide are accepted', async () => {
+    for (const onboarding of ['', 'LOOK', 'finished', null, 3, { $ne: null }]) {
+      const res = await agent.patch('/api/auth/me').send({ onboarding });
+
+      expect(res.status, JSON.stringify(onboarding)).toBe(400);
+      expect(res.body.error).toMatch(/onboarding/);
+    }
+  });
+
+  it('the server stages match the ones the client uses', async () => {
+    const { ONBOARDING_STAGES } = await import('../src/models/User.js');
+    const clientFile = new URL('../../client/src/lib/onboarding.js', import.meta.url).href;
+    const { ONBOARDING_STAGES: clientStages } = await import(/* @vite-ignore */ clientFile);
+
+    expect(clientStages).toEqual(ONBOARDING_STAGES);
+  });
+
   it('updates the name with the same rules as sign-up, trimmed', async () => {
     const res = await agent.patch('/api/auth/me').send({ name: '  Dana  ' });
 

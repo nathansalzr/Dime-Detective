@@ -21,7 +21,7 @@ Always `{ "error": "message" }`. A 500 is always `Internal server error`.
 
 ## Auth
 
-A `user` in any response is always `{ "id", "name", "email", "theme" }`. `theme` is the theme saved in Settings (US-10), or `null` if none has been picked yet. The password hash is never returned.
+A `user` in any response is always `{ "id", "name", "email", "theme", "onboarding" }`. `theme` is the theme saved in Settings (US-10), or `null` if none has been picked yet. `onboarding` is the stage of the first-run guide that comes next, or `done`. The password hash is never returned.
 
 Signing up takes two steps, so every account has an email its owner can read.
 
@@ -80,14 +80,15 @@ curl -b jar.txt localhost:5000/api/auth/me
 
 ### PATCH /api/auth/me
 
-Settings (US-10): change the logged-in user's name and/or theme. Send either or both; nothing else in the body is read (an `email` or `passwordHash` sent here is ignored).
+Settings (US-10): change the logged-in user's name and/or theme. The first-run guide saves its stage here too. Send any of them; nothing else in the body is read (an `email` or `passwordHash` sent here is ignored).
 
 | Field | Rules |
 |-------|-------|
 | `name` | same as sign-up: required if sent, max 50 chars, trimmed |
 | `theme` | one of `detective`, `light-modern`, `dark-modern`, `monokai`, `solarized-light`, `dracula` |
+| `onboarding` | one of `look`, `transaction`, `budget`, `bill`, `goal`, `tour`, `done` |
 
-Returns `200 { "user": {...} }`. A bad value returns `400` naming the field; a body with neither field returns `400 { "error": "Send a name or a theme to update" }`. Logged out returns `401`.
+Returns `200 { "user": {...} }`. A bad value returns `400` naming the field; a body with none of them returns `400 { "error": "Send a name, a theme or an onboarding stage to update" }`. Logged out returns `401`.
 
 ```sh
 curl -b jar.txt -X PATCH localhost:5000/api/auth/me -H 'Content-Type: application/json' -d '{"theme":"dracula"}'
