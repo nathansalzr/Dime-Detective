@@ -49,6 +49,7 @@ Browser ──cookie: dd.sid=<random id>──▶ Vite proxy (:5173) ──▶ E
 | A brand-new session ID at every login, sign-up and password change | Session fixation: an ID planted before login is thrown away, not upgraded |
 | Cookie is `httpOnly`, `sameSite: lax`, and `secure` in production | Cookie theft through XSS, cross-site request forgery, sending the cookie over plain HTTP |
 | Only plain strings accepted for email and password | NoSQL injection, e.g. `{"$gt": ""}` in the email field |
+| In production, a change whose `Origin` isn't this site is refused with `403` | Cross-site request forgery that `sameSite` doesn't cover, such as a page on a sibling subdomain |
 | The password hash is never sent to the browser | Leaking hashes through the API |
 | The session secret lives only in `server/.env` | Forged session cookies (the secret signs them) |
 

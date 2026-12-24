@@ -2,6 +2,23 @@
 // object this returns, so a missing variable fails at startup, not mid-request.
 
 const REQUIRED = ['MONGODB_URI', 'SESSION_SECRET'];
+const NODE_ENVS = ['development', 'test', 'production'];
+const MIN_SECRET_LENGTH = 32;
+
+// The site's address as browsers send it in Origin: https, the host, and nothing after it.
+function publicOrigin(value) {
+  const url = URL.canParse(value ?? '') ? new URL(value) : null;
+  if (url?.protocol !== 'https:' || url.href !== `${url.origin}/`) {
+    throw new Error('In production, CLIENT_ORIGIN must be the full address of the site, like https://example.com');
+  }
+  return url.origin;
+}
+
+function cleanPort(value) {
+  const port = Number(value);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('PORT must be a whole number from 1 to 65535');
+  return port;
+}
 
 export function loadEnv(source = process.env) {
   const missing = REQUIRED.filter((name) => !source[name]);
@@ -12,11 +29,20 @@ export function loadEnv(source = process.env) {
     );
   }
 
+  // A typo here would quietly turn every production protection off, so it stops the start.
+  const nodeEnv = source.NODE_ENV || 'development';
+  if (!NODE_ENVS.includes(nodeEnv)) throw new Error(`NODE_ENV must be one of: ${NODE_ENVS.join(', ')}`);
+  const production = nodeEnv === 'production';
+  if (production && source.SESSION_SECRET.length < MIN_SECRET_LENGTH) {
+    throw new Error(`In production, SESSION_SECRET must be at least ${MIN_SECRET_LENGTH} characters`);
+  }
+
   return Object.freeze({
-    nodeEnv: source.NODE_ENV ?? 'development',
-    port: Number(source.PORT ?? 5000),
+    nodeEnv,
+    production,
+    port: cleanPort(source.PORT || 5000),
     mongodbUri: source.MONGODB_URI,
     sessionSecret: source.SESSION_SECRET,
-    clientOrigin: source.CLIENT_ORIGIN ?? 'http://localhost:5173',
+    clientOrigin: production ? publicOrigin(source.CLIENT_ORIGIN) : (source.CLIENT_ORIGIN ?? 'http://localhost:5173'),
   });
 }

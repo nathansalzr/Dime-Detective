@@ -89,7 +89,7 @@ client/src/
   styles/       themes and layout
 server/src/
   routes/ controllers/ services/ models/
-  middleware/   login check, error handling
+  middleware/   login check, security headers, same-site check, errors
   config/       environment, database, session
 server/scripts/ demo.js, the app on made-up data
 docs/           API reference, data model, design notes
@@ -161,6 +161,8 @@ More in the [data model](docs/data-model.md).
 - Login gives the same message, and does the same hashing work, for a wrong email and a wrong password.
 - Sessions live in MongoDB. The browser holds only a signed random id in an `HttpOnly`, `SameSite=Lax` cookie, which is also `Secure` in production. The id is replaced at login, sign-up and password change.
 - The user always comes from the session, never from the request. Someone else's record looks the same as one that doesn't exist (`404`).
+- In production, a change sent from another site's page is refused, and login cookies travel only over HTTPS.
+- Security headers limit the page to this site's own scripts, styles and data (a content security policy), and keep it out of other sites' frames. API answers are never cached.
 - Input is checked for type and format before it reaches a query, so an object such as `{ "$gt": "" }` can't be used to change one.
 - Unexpected errors return a generic message without internal details.
 
@@ -210,7 +212,7 @@ Copy `server/.env.example` to `server/.env` and fill it in:
 | `PORT` | `5000`, the port the client expects in development |
 | `NODE_ENV` | `development` |
 
-`CLIENT_ORIGIN` in the example file isn't used yet and can stay as it is.
+`CLIENT_ORIGIN` can stay as it is in development. In production it is the site's address, such as `https://example.com`.
 
 Then start both parts and open `http://localhost:5173`:
 
@@ -231,10 +233,8 @@ On a Mac, AirPlay Receiver may already use port 5000. Turn it off, or change `PO
 
 ## Known limits
 
-- **Hosting needs two more steps.** The API doesn't serve the built client, and it doesn't yet trust a hosting provider's HTTPS proxy, so login cookies aren't set behind one in production mode.
+- **Not online yet.** `railway.json` describes the build and start for Railway. In production mode the API serves the built client and works behind a host's HTTPS proxy, but it has only been tried on one computer.
 - **Login** has no limit on repeated attempts. There is no email verification or password reset, and changing your password doesn't log out other browsers. A session that stays in use never expires.
-- **No security headers** (such as a content security policy) are set yet.
-- **In development, the API listens on the whole local network,** not just your own computer. Keep the firewall on when you use shared Wi-Fi.
 - **No limit on records per user.** Thousands of old weekly bills would make Case Files slow for everyone.
 - **Transactions** load as one list, without filters or pages.
 - **Goals and bills** can't be edited in the app, only added and deleted.

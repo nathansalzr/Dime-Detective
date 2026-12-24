@@ -9,8 +9,8 @@ How Dime Detective was built, one layer at a time, and what is still open. Each 
 
 ## What is still open
 
-- **Hosting:** serve the built client from Express, trust the host's HTTPS proxy so login cookies are set, and choose where it runs (Phase 10)
-- **Hardening:** a limit on login attempts, security headers, a content security policy, listening only on this computer in development, a limit on records per user (Phases 3 and 10)
+- **Hosting:** put it online. The server is ready for a host (Phase 10)
+- **Hardening:** a limit on login attempts, a limit on records per user (Phases 3 and 10)
 - **Accounts:** password reset, email verification, logging out other browsers after a password change, a maximum session age
 - **Transactions:** filters and pages (Phase 4)
 - **Case Files:** clues for a goal that is nearly done or has stalled (Phase 9)
@@ -249,12 +249,14 @@ Build **"Case Files"**: clues about your money.
 
 **Learn:** production builds, separate environments, hosting, security basics.
 
-- [ ] Express serves `client/dist` in production (one origin, so session cookies just work)
-- [ ] `trust proxy`, so the `secure` login cookie is set behind the host's HTTPS proxy
+- [x] Express serves `client/dist` in production (one origin, so session cookies just work)
+- [x] `trust proxy`, so the `secure` login cookie is set behind the host's HTTPS proxy
 - [ ] Deploy to a host such as Render or Railway
 - [ ] Production env vars set in the host's dashboard, never in git
 - [x] `secure` cookies in production
-- [ ] `helmet`, login rate limiting
+- [x] `helmet` with a content security policy, and a check that changes come from this site
+- [x] A clean stop when the host replaces the server, and `railway.json` with the build, start and health check
+- [ ] Login rate limiting
 - [x] Demo accounts on made-up data (`node server/scripts/demo.js`)
 - [ ] Test coverage report (`vitest --coverage`) for the final deliverable
 - [x] README: screenshots, how to run, architecture diagram
