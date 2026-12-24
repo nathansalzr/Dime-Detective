@@ -1,11 +1,13 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, useLocation, useNavigate } from 'react-router';
 import App from './App.jsx';
 
 const dana = { id: 'u1', name: 'Dana', email: 'dana@example.com' };
 const json = (status, body) => ({ ok: status < 400, status, json: async () => body });
+
+const badLink = json(400, { error: 'This link has expired or was already used. Ask for a new one.' });
 
 // A tiny fake API that remembers whether someone is logged in, so tests never need
 // a running server. `loggedIn` sets the starting state (like a saved cookie).
@@ -28,11 +30,17 @@ function fakeServer({ loggedIn = false, transactionsStatus = 200 } = {}) {
           user = dana;
           return json(200, { user });
         }
+        if (body.email === 'unverified@example.com') return json(403, { error: 'Verify your email first. Check your inbox for a link.' });
         return json(401, { error: 'Invalid email or password' });
-      case '/api/auth/signup':
-        if (body.email === 'taken@example.com') return json(409, { error: 'An account with this email already exists' });
-        user = { id: 'u2', name: body.name, email: body.email };
+      case '/api/auth/signup/start':
+        if (body.inviteCode === 'wrong') return json(403, { error: "That invite code isn't right" });
+        return json(202, { message: 'Check your email' });
+      case '/api/auth/signup/finish':
+        if (body.token !== 'good-token') return badLink;
+        user = { id: 'u2', name: body.name, email: 'sam@example.com' };
         return json(201, { user });
+      case '/api/auth/verify':
+        return body.token === 'good-token' ? { ok: true, status: 204, json: async () => null } : badLink;
       case '/api/auth/logout':
         user = null;
         return { ok: true, status: 204, json: async () => null };
@@ -47,14 +55,28 @@ function fakeServer({ loggedIn = false, transactionsStatus = 200 } = {}) {
   return fetchMock;
 }
 
+// Shows the address bar, so a test can check it.
+function Address() {
+  const { pathname, hash } = useLocation();
+  const navigate = useNavigate();
+  return (
+    <>
+      <output data-testid="address">{pathname + hash}</output>
+      <button onClick={() => navigate(`${pathname}#second-token`)}>open another link</button>
+    </>
+  );
+}
+
 function renderAt(path) {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <App />
+      <Address />
     </MemoryRouter>,
   );
 }
 
+const sentTo = (fetchMock, url) => fetchMock.mock.calls.filter(([u]) => u === url).map(([, options]) => JSON.parse(options.body));
 const calledWith = (fetchMock, url) => fetchMock.mock.calls.some(([u]) => u === url);
 
 async function fillLogin(email, password) {
@@ -109,42 +131,159 @@ describe('logging in (US-3 AC2)', () => {
 });
 
 describe('signing up (US-3 AC1)', () => {
-  async function fillSignup({ name = 'Sam', email = 'sam@example.com', password = 'long enough to pass' } = {}) {
+  async function askForLink({ email = 'sam@example.com', code = 'the code' } = {}) {
     const user = userEvent.setup();
-    if (name) await user.type(await screen.findByLabelText('Name'), name);
-    if (email) await user.type(screen.getByLabelText('Email'), email);
-    if (password) await user.type(screen.getByLabelText('Password'), password);
-    await user.click(screen.getByRole('button', { name: 'Create account' }));
+    if (email) await user.type(await screen.findByLabelText('Email'), email);
+    if (code) await user.type(screen.getByLabelText('Invite code'), code);
+    await user.click(screen.getByRole('button', { name: 'Send me a link' }));
+    return user;
   }
 
-  it('creates the account and lands on the dashboard', async () => {
-    renderAt('/signup');
-    await fillSignup();
-
-    expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument();
-    expect(screen.getByText('Signed in as Sam')).toBeInTheDocument();
-  });
-
-  it('shows the server message when the email is taken', async () => {
-    renderAt('/signup');
-    await fillSignup({ email: 'taken@example.com' });
-
-    expect(await screen.findByRole('alert')).toHaveTextContent('An account with this email already exists');
-  });
-
-  it('rejects a short password without calling the API', async () => {
+  it('asks for an email first, and says to check it', async () => {
     const fetchMock = fakeServer();
     renderAt('/signup');
-    await fillSignup({ password: 'short' });
+    await askForLink();
 
-    expect(screen.getByRole('alert')).toHaveTextContent('Password must be 15 to 72 characters.');
-    expect(calledWith(fetchMock, '/api/auth/signup')).toBe(false);
+    expect(await screen.findByRole('heading', { name: 'Check your email' })).toHaveFocus();
+    expect(screen.getByText(/sam@example\.com/)).toBeInTheDocument();
+    expect(sentTo(fetchMock, '/api/auth/signup/start')).toEqual([{ email: 'sam@example.com', inviteCode: 'the code' }]);
+  });
+
+  it('can send the link again', async () => {
+    const fetchMock = fakeServer();
+    renderAt('/signup');
+    const user = await askForLink();
+    await user.click(await screen.findByRole('button', { name: 'Send it again' }));
+
+    expect(await screen.findByText('Sent again.')).toBeInTheDocument();
+    expect(sentTo(fetchMock, '/api/auth/signup/start')).toHaveLength(2);
+  });
+
+  it('can go back to fix a mistyped address', async () => {
+    renderAt('/signup');
+    const user = await askForLink();
+    await user.click(await screen.findByRole('button', { name: 'Use a different address' }));
+    expect(screen.getByLabelText('Email')).toHaveValue('sam@example.com');
+  });
+
+  it("shows the server's message for a wrong invite code", async () => {
+    renderAt('/signup');
+    await askForLink({ code: 'wrong' });
+    expect(await screen.findByRole('alert')).toHaveTextContent("That invite code isn't right");
+  });
+
+  it('refuses something that is not an email without calling the API', async () => {
+    const fetchMock = fakeServer();
+    renderAt('/signup');
+    await askForLink({ email: 'sam' });
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter a valid email address.');
+    expect(calledWith(fetchMock, '/api/auth/signup/start')).toBe(false);
   });
 
   it('links between login and sign-up', async () => {
     renderAt('/login');
     await userEvent.click(await screen.findByRole('link', { name: 'Create an account' }));
-    expect(screen.getByRole('button', { name: 'Create account' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Send me a link' })).toBeInTheDocument();
+  });
+});
+
+describe('the link from a sign-up email', () => {
+  async function fillIn({ name = 'Sam', password = 'long enough to pass' } = {}) {
+    const user = userEvent.setup();
+    if (name) await user.type(await screen.findByLabelText('Name'), name);
+    if (password) await user.type(screen.getByLabelText('Password'), password);
+    await user.click(screen.getByRole('button', { name: 'Create account' }));
+  }
+
+  it('leads to a name and password, then the dashboard', async () => {
+    const fetchMock = fakeServer();
+    renderAt('/finish-signup#good-token');
+    await fillIn();
+
+    expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument();
+    expect(screen.getByText('Signed in as Sam')).toBeInTheDocument();
+    expect(sentTo(fetchMock, '/api/auth/signup/finish')).toEqual([{ token: 'good-token', name: 'Sam', password: 'long enough to pass' }]);
+  });
+
+  it('disappears from the address bar, and is not used until the button is pressed', async () => {
+    const fetchMock = fakeServer();
+    renderAt('/finish-signup#good-token');
+    await screen.findByLabelText('Name');
+    expect(screen.getByTestId('address')).toHaveTextContent(/^\/finish-signup$/);
+    expect(calledWith(fetchMock, '/api/auth/signup/finish')).toBe(false);
+  });
+
+  it.each([
+    ['a short password', { password: 'short' }, 'Password must be 15 to 72 characters.'],
+    ['no name', { name: '' }, 'Enter your name.'],
+  ])('stops %s without calling the API', async (_what, form, message) => {
+    const fetchMock = fakeServer();
+    renderAt('/finish-signup#good-token');
+    await screen.findByLabelText('Name');
+    await fillIn(form);
+    expect(screen.getByRole('alert')).toHaveTextContent(message);
+    expect(calledWith(fetchMock, '/api/auth/signup/finish')).toBe(false);
+  });
+
+  it('warns someone who is logged in, and carries on after logging out', async () => {
+    fakeServer({ loggedIn: true });
+    renderAt('/finish-signup#good-token');
+    expect(await screen.findByText(/logged in as Dana/)).toBeInTheDocument();
+    expect(screen.queryByLabelText('Password')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Log out and continue' }));
+    await fillIn();
+    expect(await screen.findByText('Signed in as Sam')).toBeInTheDocument();
+  });
+
+  it('says so when it no longer works', async () => {
+    renderAt('/finish-signup#old-token');
+    await fillIn();
+    expect(await screen.findByRole('alert')).toHaveTextContent('This link has expired or was already used.');
+    expect(screen.getByRole('link', { name: 'Ask for a new link' })).toHaveAttribute('href', '/signup');
+  });
+
+  it('explains an address without a link in it', async () => {
+    renderAt('/finish-signup');
+    expect(await screen.findByText(/link is not complete/)).toBeInTheDocument();
+    expect(screen.queryByLabelText('Name')).not.toBeInTheDocument();
+  });
+});
+
+describe('the link that verifies an older account', () => {
+  it('is only used when the button is pressed, and then leads to login', async () => {
+    const fetchMock = fakeServer();
+    renderAt('/verify-email#good-token');
+    const button = await screen.findByRole('button', { name: 'Verify my email' });
+    expect(calledWith(fetchMock, '/api/auth/verify')).toBe(false);
+
+    await userEvent.click(button);
+    expect(await screen.findByText('Your email is verified.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Log in' })).toHaveAttribute('href', '/login');
+    expect(sentTo(fetchMock, '/api/auth/verify')).toEqual([{ token: 'good-token' }]);
+  });
+
+  it('says so when it no longer works', async () => {
+    renderAt('/verify-email#old-token');
+    await userEvent.click(await screen.findByRole('button', { name: 'Verify my email' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('This link has expired or was already used.');
+  });
+
+  it('starts fresh when a second link is opened in the same tab', async () => {
+    const fetchMock = fakeServer();
+    renderAt('/verify-email#good-token');
+    await userEvent.click(await screen.findByRole('button', { name: 'Verify my email' }));
+    await screen.findByText('Your email is verified.');
+
+    await userEvent.click(screen.getByRole('button', { name: 'open another link' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Verify my email' }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(sentTo(fetchMock, '/api/auth/verify')).toEqual([{ token: 'good-token' }, { token: 'second-token' }]);
+  });
+
+  it('login passes on the message that a link was sent', async () => {
+    renderAt('/login');
+    await fillLogin('unverified@example.com', 'correct horse battery');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Verify your email first. Check your inbox for a link.');
   });
 });
 

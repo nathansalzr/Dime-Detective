@@ -12,6 +12,7 @@ erDiagram
         string nameEncrypted "AES-256-GCM"
         string emailEncrypted "AES-256-GCM"
         string emailLookup "unique, keyed hash of the email"
+        date emailVerifiedAt "needed to log in"
         string passwordHash "bcrypt, never returned"
         string theme "optional, one of the 6 theme ids (US-10)"
         date createdAt
@@ -96,3 +97,5 @@ A monthly bill also stores `dueDay`, the day of the month it's really due. A bil
 Sessions are stored by `connect-mongo` in a `sessions` collection, and MongoDB removes them when they expire. Each holds `userId` and `startedAt` as fields, so a password change can delete all of a user's sessions.
 
 `LoginAttempt` counts wrong passwords in a row for one account: `fails`, `waitUntil` and `expiresAt`. Its `_id` is a hash of the email (or user id, for the current password in Settings) made with `LOOKUP_KEY`, so the email can't be found from it without the key. MongoDB deletes a record a day after the last try.
+
+`AuthToken` holds one link sent by email: `kind` (`signup` or `verify`), the encrypted email and `expiresAt`. Its `_id` is a hash of the secret in the link, so a copy of the database holds no working links. `EmailCount` limits how many links one address gets.

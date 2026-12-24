@@ -123,11 +123,11 @@ describe('wrong passwords for one account', () => {
 
 describe('attempts from one address', () => {
   const from = (ip) => ({ 'X-Real-IP': ip, 'X-Forwarded-Proto': 'https' });
-  // Empty sign-ups count like logins but are refused at once, so these tests stay fast.
-  const attempt = (app, ip) => request(app).post('/api/auth/signup').set(from(ip)).send({});
+  // Empty links count like logins but are refused at once, so these tests stay fast.
+  const attempt = (app, ip) => request(app).post('/api/auth/verify').set(from(ip)).send({});
   const twenty = (app, ip) => tryTimes(20, (i) => attempt(app, typeof ip === 'function' ? ip(i) : ip));
 
-  it('stops the 21st login or sign-up in 15 minutes, whichever account it is for', async () => {
+  it('stops the 21st login or used link in 15 minutes, whichever account it is for', async () => {
     const app = limitedApp({ production: true, ...productionParts() });
     expect(new Set(statuses(await twenty(app, '203.0.113.7')))).toEqual(new Set([400]));
 

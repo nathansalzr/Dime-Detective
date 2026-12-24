@@ -1,8 +1,12 @@
+import { createHash, timingSafeEqual } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import User, { THEMES } from '../models/User.js';
 import { HttpError } from '../middleware/errors.js';
+import { alreadyRegisteredEmail, signupEmail, verifyEmail as verifyEmailText } from './email.js';
+import { countEmail } from './emailLimit.js';
 import { encryptField } from './fieldCrypto.js';
 import { clearAttempts, countAttempt } from './loginAttempts.js';
+import { createToken, findToken, useToken } from './tokens.js';
 
 // Each extra round doubles the hashing time. 12 takes a fraction of a second for
 // one login but makes guessing millions of passwords from a stolen hash very slow.
@@ -12,7 +16,9 @@ const ROUNDS = 12;
 const MIN_PASSWORD_LENGTH = 15;
 // bcrypt only uses the first 72 bytes of a password and ignores the rest
 const MAX_PASSWORD_BYTES = 72;
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Also refuses the characters of forms like `a<dana@example.com>`. Those reach the same inbox
+// as the plain address, so they would get around the limits and make a second account.
+const EMAIL = /^[^\s@<>()[\]\\,;:"\p{Cc}]+@[^\s@<>()[\]\\,;:"\p{Cc}]+\.[^\s@<>()[\]\\,;:"\p{Cc}]+$/u;
 
 // Compared against when the email doesn't exist, so a wrong email takes as long
 // as a wrong password and response times don't reveal which emails have accounts.
@@ -64,21 +70,55 @@ async function refuseLeaked(password, isLeakedPassword) {
 
 const neverLeaked = async () => false;
 
-export async function signup(body, { isLeakedPassword = neverLeaked } = {}) {
-  const { name, email, password } = body ?? {};
+const badLink = () => new HttpError(400, 'This link has expired or was already used. Ask for a new one.');
 
-  const validName = cleanName(name);
-  const address = cleanEmail(email);
-  if (!address) {
-    throw new HttpError(400, 'email must be a valid email address');
+// Compares hashes, which always have the same length, so the time taken says nothing about
+// how much of a guess was right.
+function sameText(a, b) {
+  const digest = (value) => createHash('sha256').update(value).digest();
+  return timingSafeEqual(digest(a), digest(b));
+}
+
+// Signing up, step 1: the email. Nothing here may depend on whether the address already
+// has an account; that is only looked up after the answer, in sendSignupLink.
+export async function checkSignupRequest(body, { inviteCode, limits = true } = {}) {
+  if (inviteCode && !sameText(text(body?.inviteCode), inviteCode)) {
+    throw new HttpError(403, "That invite code isn't right");
   }
+  const email = cleanEmail(body?.email);
+  if (!email) throw new HttpError(400, 'email must be a valid email address');
+  if (limits) await countEmail('signup', email);
+  return email;
+}
+
+export async function sendSignupLink(email, { sendEmail, siteUrl }) {
+  const message = (await User.findByEmail(email))
+    ? alreadyRegisteredEmail(siteUrl)
+    : signupEmail(siteUrl, await createToken('signup', { email }));
+  await sendEmail({ to: email, ...message });
+}
+
+// Step 2, from the link: the name and password. Everything that can be refused is checked
+// before the link is used up.
+export async function finishSignup(body, { isLeakedPassword = neverLeaked } = {}) {
+  const { token, name, password } = body ?? {};
+  if (!(await findToken('signup', token))) throw badLink();
+  const validName = cleanName(name);
   checkNewPassword(password);
   await refuseLeaked(password, isLeakedPassword);
 
+  const link = await useToken('signup', token);
+  if (!link) throw badLink();
+  return addUser({ name: validName, email: link.email, password });
+}
+
+// Saves an account whose email is known to be real. Also used by the demo.
+export async function addUser({ name, email, password }) {
   try {
     return await User.create({
-      name: validName,
-      email: address,
+      name,
+      email,
+      emailVerifiedAt: new Date(),
       passwordHash: await bcrypt.hash(password, ROUNDS),
     });
   } catch (err) {
@@ -104,6 +144,24 @@ export async function login(body, { limits = true } = {}) {
   if (!user || !ok) throw invalidLogin();
   if (attempts) await clearAttempts(attempts);
   return user;
+}
+
+// For an account from before emails were verified. Called after a right password.
+export async function sendVerifyLink(user, { sendEmail, siteUrl, limits = true }) {
+  try {
+    if (limits) await countEmail('verify', user.email);
+  } catch (err) {
+    if (err.status === 429) return; // a link was sent just now
+    throw err;
+  }
+  const token = await createToken('verify', { email: user.email, userId: user._id });
+  await sendEmail({ to: user.email, ...verifyEmailText(siteUrl, token) });
+}
+
+export async function verifyEmail(body) {
+  const link = await useToken('verify', body?.token);
+  if (!link) throw badLink();
+  await User.updateOne({ _id: link.userId }, { $set: { emailVerifiedAt: new Date() } });
 }
 
 // Is the password this user was just checked with still the one on the account?

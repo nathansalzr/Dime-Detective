@@ -281,6 +281,10 @@ a {
   width: 100%;
 }
 
+.btn--block + .btn--block {
+  margin-top: var(--space-2);
+}
+
 /* ---------- dashboard ---------- */
 .feature-grid {
   list-style: none;
@@ -616,7 +620,7 @@ a {
   min-height: 100vh;
   display: grid;
   align-items: center;
-  overflow: hidden;
+  overflow: clip; /* not hidden: focusing a field could then scroll the page sideways */
   padding: var(--space-3);
 }
 

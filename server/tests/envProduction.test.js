@@ -11,6 +11,9 @@ describe('loadEnv in production', () => {
     FIELD_KEY: 'a'.repeat(64),
     LOOKUP_KEY: 'b'.repeat(64),
     CLIENT_ORIGIN: 'https://dime.example',
+    RESEND_API_KEY: 're_test',
+    EMAIL_FROM: 'Dime Detective <hello@mail.dime.example>',
+    INVITE_CODE: 'a good long code',
   };
 
   it('is off unless NODE_ENV says so', () => {
@@ -19,6 +22,26 @@ describe('loadEnv in production', () => {
 
   it('accepts complete settings', () => {
     expect(loadEnv(good)).toMatchObject({ production: true, clientOrigin: 'https://dime.example' });
+  });
+
+  it.each(['RESEND_API_KEY', 'EMAIL_FROM', 'INVITE_CODE'])('refuses to start without %s', (name) => {
+    expect(() => loadEnv({ ...good, [name]: '' })).toThrow(name);
+    expect(loadEnv({ ...good, [name]: '', NODE_ENV: 'development', RESEND_API_KEY: '' }).production).toBe(false);
+  });
+
+  it.each([
+    ['RESEND_API_KEY', '  '],
+    ['RESEND_API_KEY', 're_se\ncret'],
+    ['EMAIL_FROM', ' '],
+    ['EMAIL_FROM', 'Dime Detective'],
+  ])('refuses %s as %j, without printing it', (name, value) => {
+    const start = () => loadEnv({ ...good, [name]: value });
+    expect(start).toThrow(name);
+    expect(start).not.toThrow(/cret/);
+  });
+
+  it('refuses an invite code that is easy to guess', () => {
+    expect(() => loadEnv({ ...good, INVITE_CODE: 'short' })).toThrow(/INVITE_CODE.*10/);
   });
 
   it('reads the origin the way a browser sends it', () => {
@@ -78,25 +101,31 @@ describe('loadEnv, anywhere', () => {
     expect(() => loadEnv({ ...base, LOOKUP_KEY: base.FIELD_KEY.toUpperCase() })).toThrow(/different/);
   });
 
+  it('starts links in emails with a clean address in development', () => {
+    expect(loadEnv({ ...base, CLIENT_ORIGIN: 'http://localhost:5173/' }).clientOrigin).toBe('http://localhost:5173');
+    expect(loadEnv({ ...base, CLIENT_ORIGIN: '' }).clientOrigin).toBe('http://localhost:5173');
+  });
+
   it('treats empty values as not set', () => {
     expect(loadEnv({ ...base, NODE_ENV: '', PORT: '' })).toMatchObject({ nodeEnv: 'development', port: 5000 });
   });
 });
 
 describe('startOptions', () => {
-  const env = { sessionSecret: 'secret', clientOrigin: 'https://dime.example' };
+  const env = { sessionSecret: 'secret', clientOrigin: 'https://dime.example', inviteCode: 'a good long code' };
+  const always = { sessionSecret: 'secret', siteUrl: 'https://dime.example', inviteCode: 'a good long code' };
 
   it('turns every protection on in production, and listens for the host', () => {
     expect(startOptions({ ...env, production: true }, '/dist')).toEqual({
       host: undefined,
-      app: { sessionSecret: 'secret', production: true, clientOrigin: 'https://dime.example', clientDir: '/dist' },
+      app: { ...always, production: true, clientOrigin: 'https://dime.example', clientDir: '/dist' },
     });
   });
 
   it('listens only on this computer in development, and leaves the pages to Vite', () => {
     expect(startOptions({ ...env, production: false }, '/dist')).toEqual({
       host: 'localhost',
-      app: { sessionSecret: 'secret', production: false, clientOrigin: undefined, clientDir: undefined },
+      app: { ...always, production: false, clientOrigin: undefined, clientDir: undefined },
     });
   });
 });

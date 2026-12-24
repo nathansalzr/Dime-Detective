@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import session from 'express-session';
 import { createApp } from '../src/app.js';
-import { productionParts } from './helpers.js';
+import { productionParts, signUp } from './helpers.js';
 import { clearTestDB, closeTestDB, connectTestDB } from './setup-db.js';
 
 // The app as a host runs it: one address for the pages and the API, behind an HTTPS proxy.
@@ -31,13 +31,10 @@ afterAll(async () => {
 });
 
 const signup = (email, headers = {}) =>
-  request(app)
-    .post('/api/auth/signup')
-    .set(headers)
-    .send({ name: 'Dana', email, password: 'correct horse battery' });
+  signUp(app, { name: 'Dana', email, password: 'correct horse battery' }, { headers });
 
 describe('protections a hosted site must have', () => {
-  it.each(['sessionStore', 'isLeakedPassword'])('refuses to start without %s', (part) => {
+  it.each(['sessionStore', 'isLeakedPassword', 'sendEmail', 'inviteCode'])('refuses to start without %s', (part) => {
     const parts = { ...productionParts(), [part]: undefined };
     expect(() => createApp({ ...parts, sessionSecret: 'test-secret', production: true })).toThrow(part);
   });
@@ -119,9 +116,7 @@ describe('login cookie', () => {
 
   it('works without a proxy in development', async () => {
     const dev = createApp({ sessionSecret: 'test-secret' });
-    const res = await request(dev)
-      .post('/api/auth/signup')
-      .send({ name: 'Dana', email: 'dev@example.com', password: 'correct horse battery' });
+    const res = await signUp(dev, { name: 'Dana', email: 'dev@example.com', password: 'correct horse battery' });
     expect(res.headers['set-cookie'][0]).not.toMatch(/Secure/);
   });
 });

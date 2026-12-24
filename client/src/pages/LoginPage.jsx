@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
-import { ApiError } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import AuthCard from '../components/AuthCard.jsx';
+import { errorMessage } from '../lib/errorMessage.js';
 
 // US-3 (T15) AC2: log in with email and password. A wrong email or password shows
 // the server's message; success goes to the page the user was trying to open.
@@ -37,7 +37,7 @@ export default function LoginPage() {
       await login(form.email.trim(), form.password);
       navigate(destination, { replace: true });
     } catch (err) {
-      setError(err instanceof ApiError && err.status < 500 ? err.message : 'Could not log in. Please try again.');
+      setError(errorMessage(err, 'Could not log in. Please try again.'));
       setBusy(false);
     }
   }

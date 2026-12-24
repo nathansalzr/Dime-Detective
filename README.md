@@ -97,7 +97,7 @@ docs/           API reference, data model, design notes
 
 ## Database
 
-Six Mongoose models hold the app's data, all in one MongoDB database. Every record except the user carries a `userId`, and every query filters on it. A seventh, `LoginAttempt`, counts wrong passwords for a day.
+Six Mongoose models hold the app's data, all in one MongoDB database. Every record except the user carries a `userId`, and every query filters on it. Three small ones support logging in: `LoginAttempt` counts wrong passwords, `AuthToken` holds hashed email links and `EmailCount` limits how many are sent.
 
 ```mermaid
 erDiagram
@@ -151,6 +151,7 @@ erDiagram
 | Bills | `userId, dueDate` | Soonest first |
 | Feedback | unique `userId, findingId`, and expiry on `updatedAt` | One answer per finding, deleted after 180 days |
 | Login attempts | expiry on `expiresAt` | Forgotten a day after the last try |
+| Email links and counts | expiry on `expiresAt` and `dayEnds` | Deleted once they no longer count |
 
 - **Bills keep their real day.** A bill due on the 31st moves to February 28 or 29, then back to March 31.
 
@@ -159,7 +160,8 @@ More in the [data model](docs/data-model.md).
 ## Security
 
 - Passwords are hashed with bcrypt (12 rounds) and never returned. New ones need 15 characters and are checked against known data leaks through [Have I Been Pwned](https://haveibeenpwned.com/Passwords), which only receives five characters of a hash.
-- Repeated wrong passwords make an account wait, from 30 seconds up to 15 minutes. One address gets 20 logins and sign-ups in 15 minutes.
+- Repeated wrong passwords make an account wait, from 30 seconds up to 15 minutes. One address gets 20 logins and sign-ups in 15 minutes, and links by email are limited too.
+- Signing up starts with an email. The link in it works once, for 24 hours, and the name and password come after it. The page never says whether an address has an account.
 - Names and emails are encrypted in the database (AES-256-GCM). Amounts, dates and categories are not, because totals and Case Files are computed from them.
 - Login gives the same message, and does the same hashing work, for a wrong email and a wrong password.
 - Sessions live in MongoDB. The browser holds only a signed random id in an `HttpOnly`, `SameSite=Lax` cookie, which is also `Secure` in production. The id is replaced at login, sign-up and password change. A password change logs out every other browser, and a session ends after 30 days at most.
@@ -216,6 +218,8 @@ Copy `server/.env.example` to `server/.env` and fill it in:
 | `PORT` | `5000`, the port the client expects in development |
 | `NODE_ENV` | `development` |
 
+Emails need nothing in development: sign-up links are printed in the terminal where the server runs. To send real ones, set `RESEND_API_KEY` and `EMAIL_FROM` for [Resend](https://resend.com). If `INVITE_CODE` is set, people need it to sign up. Production needs all three.
+
 `CLIENT_ORIGIN` can stay as it is in development. In production it is the site's address, such as `https://example.com`.
 
 Keep a copy of both keys in a password manager. **Without `FIELD_KEY`, names and emails can't be recovered.**
@@ -242,7 +246,7 @@ On a Mac, AirPlay Receiver may already use port 5000. Turn it off, or change `PO
 ## Known limits
 
 - **Not online yet.** `railway.json` describes the build and start for Railway. In production mode the API serves the built client and works behind a host's HTTPS proxy, but it has only been tried on one computer.
-- **Accounts** have no email verification or password reset yet.
+- **Accounts** have no password reset yet.
 - **No limit on records per user.** Thousands of old weekly bills would make Case Files slow for everyone.
 - **Transactions** load as one list, without filters or pages.
 - **Goals and bills** can't be edited in the app, only added and deleted.

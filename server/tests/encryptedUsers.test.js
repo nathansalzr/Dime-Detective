@@ -6,12 +6,12 @@ import LoginAttempt from '../src/models/LoginAttempt.js';
 import User from '../src/models/User.js';
 import { checkUsers, encryptUsers } from '../src/services/encryptUsers.js';
 import { useKeys } from '../src/services/fieldCrypto.js';
-import { testApp } from './helpers.js';
+import { signUp, testApp } from './helpers.js';
 import { clearTestDB, closeTestDB, connectTestDB } from './setup-db.js';
 
 const app = testApp();
 const dana = { name: 'Dana Detective', email: 'dana@example.com', password: 'correct horse battery' };
-const signup = (body = dana) => request(app).post('/api/auth/signup').send(body);
+const signup = (body = dana) => signUp(app, body);
 const login = (email = dana.email) => request(app).post('/api/auth/login').send({ email, password: dana.password });
 const users = () => mongoose.connection.collection('users');
 const everything = async () => JSON.stringify(await users().find().toArray());
@@ -32,7 +32,7 @@ describe('a saved account', () => {
 
   it('still shows neither after a new name is saved', async () => {
     const agent = request.agent(app);
-    await agent.post('/api/auth/signup').send(dana);
+    await signUp(app, dana, { agent });
     const res = await agent.patch('/api/auth/me').send({ name: 'Sam Sleuth' });
     expect(res.body.user.name).toBe('Sam Sleuth');
     expect((await agent.get('/api/auth/me')).body.user.name).toBe('Sam Sleuth');

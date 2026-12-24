@@ -43,6 +43,9 @@ it('asks first, converts once, and only then lets the server start', async () =>
   const refused = await run('src/server.js');
   expect(refused.code).toBe(1);
   expect(refused.output).toContain('encrypt-users');
+  // refusing must not leave anything behind that gets in the way of older copies of the app
+  expect((await users.indexes()).map((index) => index.name)).toEqual(['_id_', 'email_1']);
+  expect(await users.conn.db.listCollections().toArray()).toHaveLength(1);
 
   const asked = await run('scripts/encrypt-users.js');
   expect(asked.code).toBe(0);

@@ -51,19 +51,20 @@ async function seed(userId, { transactions, bills, goals, budgets }) {
 async function serve() {
   const { createApp } = await import('../src/app.js');
   const { createSessionStore } = await import('../src/config/session.js');
-  const { signup } = await import('../src/services/auth.js');
+  const { addUser } = await import('../src/services/auth.js');
   const { useKeys } = await import('../src/services/fieldCrypto.js');
   useKeys({ fieldKey: randomBytes(32), lookupKey: randomBytes(32) });
 
   const accounts = demoData(new Date().toISOString().slice(0, 10));
   for (const account of accounts) {
-    const user = await signup(account);
+    const user = await addUser(account);
     await seed(user.id, account);
   }
 
   const app = createApp({
     sessionSecret: randomBytes(32).toString('hex'),
     sessionStore: createSessionStore(mongoose.connection.getClient()),
+    siteUrl: 'http://127.0.0.1:5273',
   });
   const server = app.listen(PORT, HOST);
   await new Promise((resolve, reject) => {
