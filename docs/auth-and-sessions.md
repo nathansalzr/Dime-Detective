@@ -57,6 +57,7 @@ Browser ──cookie: dd.sid=<random id>──▶ Vite proxy (:5173) ──▶ E
 | The password hash is never sent to the browser | Leaking hashes through the API |
 | The session secret lives only in `server/.env` | Forged session cookies (the secret signs them) |
 | Sign-up answers the same, and before looking, whether or not the address has an account. The email tells only its owner | Finding out who uses the app |
+| In production, asking for a link needs a passed bot check, and all sign-ups together get 60 emails a day | Bots using up the day's emails, or sending ours to strangers. Password resets keep working when sign-ups run out |
 | Email links work once, expire, and are stored only as a hash | Using a link twice, or one from a stolen database |
 | Names and emails are encrypted before they are saved. The keys are in the settings, not the database | Someone reading a stolen copy of the database |
 

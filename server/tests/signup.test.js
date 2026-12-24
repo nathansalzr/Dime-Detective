@@ -4,6 +4,7 @@ import request from 'supertest';
 import AuthToken from '../src/models/AuthToken.js';
 import User from '../src/models/User.js';
 import { jobsDone } from '../src/services/background.js';
+import { countSignupToday } from '../src/services/emailLimit.js';
 import { createToken } from '../src/services/tokens.js';
 import { signUp, testApp } from './helpers.js';
 import { clearTestDB, closeTestDB, connectTestDB } from './setup-db.js';
@@ -263,6 +264,30 @@ describe('limits on emails', () => {
     await waiting.updateMany({}, { $set: { nextAt: new Date(0), dayEnds: new Date(0) } }); // the next day
     expect((await start(dana.email, to)).status).toBe(202);
     expect((await waiting.findOne()).count).toBe(1);
+  });
+
+  // The email service sends 100 a day. The rest is kept for resets and other messages.
+  it('stops sign-ups for the day at 60, says so, and still sends resets', async () => {
+    await signUp(app, dana);
+    const results = await Promise.allSettled(Array.from({ length: 70 }, () => countSignupToday()));
+    expect(results.filter(({ status }) => status === 'fulfilled')).toHaveLength(60);
+
+    const to = limited();
+    const full = await start('new@example.com', to);
+    expect(full.status).toBe(503);
+    expect(full.body.error).toBe('Too many people signed up today. Please try again tomorrow.');
+    expect(Number(full.headers['retry-after'])).toBeGreaterThan(0);
+    await noEmail();
+
+    expect((await request(to).post('/api/auth/password/forgot').send({ email: dana.email })).status).toBe(202);
+    expect((await nextEmail()).to).toBe(dana.email);
+  });
+
+  it('starts again at midnight UTC, when the email service does', async () => {
+    const evening = new Date('2026-12-23T23:59:00Z');
+    for (let i = 0; i < 60; i += 1) await countSignupToday(evening);
+    await expect(countSignupToday(evening)).rejects.toMatchObject({ status: 503, retryAfter: 60 });
+    await expect(countSignupToday(new Date('2026-12-24T00:00:00Z'))).resolves.toBeUndefined();
   });
 
   it('answers ten requests an hour from one place', async () => {

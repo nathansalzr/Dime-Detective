@@ -45,7 +45,7 @@ export default function PrivacyPage() {
               <li>For up to a day: links we email you, and counts of wrong passwords and emails sent.</li>
               <li>Your internet address, in memory only and for up to an hour, to limit repeated attempts.</li>
             </ul>
-            <p>The only cookie keeps you logged in. There are no ads and no trackers, and your data is not sold.</p>
+            <p>The only cookie we set keeps you logged in. There are no ads and no trackers, and your data is not sold.</p>
           </section>
 
           <section className="card">
@@ -54,6 +54,10 @@ export default function PrivacyPage() {
               <li>Railway runs the app, so everything you send passes through it. It can also see your internet address.</li>
               <li>MongoDB Atlas stores the database.</li>
               <li>Resend sends our emails, so it sees your address and the emails.</li>
+              <li>
+                Cloudflare checks that a person, not a bot, is signing up or asking for a new password. On those two pages it sees your internet
+                address and technical details about your browser, but not what you type.
+              </li>
               <li>
                 Have I Been Pwned checks whether a new password is in a known leak. It gets five characters of a hash, never the password or who
                 you are.

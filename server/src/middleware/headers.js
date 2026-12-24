@@ -1,15 +1,18 @@
 import helmet from 'helmet';
+import { BOT_CHECK_ORIGIN } from '../services/botCheck.js';
 
 // Tells the browser what this site may do. The policy only allows files from this address,
 // so a script that somehow got into a page could neither load nor send data elsewhere.
+// The one exception is the bot check, which is a script and a frame from Cloudflare.
 // Built pages have no inline scripts or styles; if one is ever added, it will be blocked.
-export function securityHeaders({ production }) {
+export function securityHeaders({ production, botCheck }) {
   return helmet({
     contentSecurityPolicy: {
       useDefaults: false,
       directives: {
         defaultSrc: ["'self'"],
-        scriptSrc: ["'self'"],
+        scriptSrc: botCheck ? ["'self'", BOT_CHECK_ORIGIN] : ["'self'"],
+        frameSrc: [botCheck ? BOT_CHECK_ORIGIN : "'none'"],
         styleSrc: ["'self'"],
         imgSrc: ["'self'", 'data:'],
         fontSrc: ["'self'"],

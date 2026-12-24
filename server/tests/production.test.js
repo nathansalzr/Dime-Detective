@@ -34,7 +34,7 @@ const signup = (email, headers = {}) =>
   signUp(app, { name: 'Dana', email, password: 'correct horse battery' }, { headers });
 
 describe('protections a hosted site must have', () => {
-  it.each(['sessionStore', 'isLeakedPassword', 'sendEmail', 'contactEmail'])('refuses to start without %s', (part) => {
+  it.each(['sessionStore', 'isLeakedPassword', 'sendEmail', 'botCheck', 'contactEmail'])('refuses to start without %s', (part) => {
     const parts = { ...productionParts(), [part]: undefined };
     expect(() => createApp({ ...parts, sessionSecret: 'test-secret', production: true })).toThrow(part);
   });
@@ -132,14 +132,20 @@ describe('headers', () => {
     );
     expect(policy).toMatchObject({
       'default-src': "'self'",
-      'script-src': "'self'",
+      'script-src': "'self' https://challenges.cloudflare.com",
+      'frame-src': 'https://challenges.cloudflare.com',
       'style-src': "'self'",
       'connect-src': "'self'",
       'object-src': "'none'",
       'frame-ancestors': "'none'",
       'base-uri': "'none'",
     });
-    expect(headers['content-security-policy']).not.toMatch(/unsafe|https:/);
+    expect(headers['content-security-policy']).not.toMatch(/unsafe/);
+  });
+
+  it('allows no other address at all without the bot check', async () => {
+    const { headers } = await request(createApp({ sessionSecret: 'test-secret' })).get('/api/health');
+    expect(headers['content-security-policy']).not.toMatch(/https:/);
   });
 
   it('sets the usual protections and hides Express', async () => {

@@ -162,6 +162,7 @@ More in the [data model](docs/data-model.md).
 
 - Passwords are hashed with bcrypt (12 rounds) and never returned. New ones need 15 characters and are checked against known data leaks through [Have I Been Pwned](https://haveibeenpwned.com/Passwords), which only receives five characters of a hash.
 - Repeated wrong passwords make an account wait, from 30 seconds up to 15 minutes. One address gets 20 logins and sign-ups in 15 minutes, and links by email are limited too.
+- In production, asking for a link by email needs a passed [Cloudflare Turnstile](https://www.cloudflare.com/application-services/products/turnstile/) check, so bots can't easily use up the emails. Sign-ups can use 60 of the 100 a day; the rest is kept for password resets and other messages.
 - Signing up starts with an email. The link in it works once, for 24 hours, and the name and password come after it. The page never says whether an address has an account.
 - A forgotten password is replaced through a link by email that works once, for 30 minutes. It logs out every browser.
 - Names and emails are encrypted in the database (AES-256-GCM). Amounts, dates and categories are not, because totals and Case Files are computed from them.
@@ -170,7 +171,7 @@ More in the [data model](docs/data-model.md).
 - Deleting an account asks for the password and removes everything in it. A privacy page says what is stored and who handles it.
 - The user always comes from the session, never from the request. Someone else's record looks the same as one that doesn't exist (`404`).
 - In production, a change sent from another site's page is refused, and login cookies travel only over HTTPS.
-- Security headers limit the page to this site's own scripts, styles and data (a content security policy), and keep it out of other sites' frames. API answers are never cached.
+- Security headers limit the page to this site's own scripts, styles and data, plus the bot check (a content security policy), and keep it out of other sites' frames. API answers are never cached.
 - Input is checked for type and format before it reaches a query, so an object such as `{ "$gt": "" }` can't be used to change one.
 - Unexpected errors return a generic message without internal details.
 
@@ -221,7 +222,7 @@ Copy `server/.env.example` to `server/.env` and fill it in:
 | `PORT` | `5000`, the port the client expects in development |
 | `NODE_ENV` | `development` |
 
-Emails need nothing in development: sign-up links are printed in the terminal where the server runs. To send real ones, set `RESEND_API_KEY` and `EMAIL_FROM` for [Resend](https://resend.com). `CONTACT_EMAIL` is shown on the privacy page. Production needs all three.
+Emails need nothing in development: sign-up links are printed in the terminal where the server runs. To send real ones, set `RESEND_API_KEY` and `EMAIL_FROM` for [Resend](https://resend.com). `CONTACT_EMAIL` is shown on the privacy page. `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` turn on the bot check. Production needs all five.
 
 `CLIENT_ORIGIN` can stay as it is in development. In production it is the site's address, such as `https://example.com`.
 

@@ -3,7 +3,9 @@
 
 const REQUIRED = ['MONGODB_URI', 'SESSION_SECRET', 'FIELD_KEY', 'LOOKUP_KEY'];
 const NODE_ENVS = ['development', 'test', 'production'];
-const PRODUCTION_ONLY = ['RESEND_API_KEY', 'EMAIL_FROM', 'CONTACT_EMAIL'];
+const PRODUCTION_ONLY = ['RESEND_API_KEY', 'EMAIL_FROM', 'CONTACT_EMAIL', 'TURNSTILE_SITE_KEY', 'TURNSTILE_SECRET_KEY'];
+// Cloudflare's published test keys, which work anywhere and let everyone through.
+const TURNSTILE_TEST_KEY = /^[123]x0{10}/;
 const MIN_SECRET_LENGTH = 32;
 
 // The site's address as browsers send it in Origin: https, the host, and nothing after it.
@@ -50,6 +52,14 @@ export function loadEnv(source = process.env) {
   if (/\s/.test(resendApiKey ?? '')) throw new Error('RESEND_API_KEY must not contain spaces or line breaks');
   if (resendApiKey && !trimmed('EMAIL_FROM')?.includes('@')) throw new Error('EMAIL_FROM must be the address emails come from');
 
+  const turnstile = { siteKey: trimmed('TURNSTILE_SITE_KEY'), secretKey: trimmed('TURNSTILE_SECRET_KEY') };
+  if (Boolean(turnstile.siteKey) !== Boolean(turnstile.secretKey)) {
+    throw new Error(`The bot check also needs ${turnstile.siteKey ? 'TURNSTILE_SECRET_KEY' : 'TURNSTILE_SITE_KEY'}`);
+  }
+  for (const [name, value] of [['TURNSTILE_SITE_KEY', turnstile.siteKey], ['TURNSTILE_SECRET_KEY', turnstile.secretKey]]) {
+    if (production && TURNSTILE_TEST_KEY.test(value)) throw new Error(`In production, ${name} can't be one of Cloudflare's test keys`);
+  }
+
   const contactEmail = trimmed('CONTACT_EMAIL');
   if (contactEmail && !/^[^\s@<>]+@[^\s@<>]+$/.test(contactEmail)) throw new Error('CONTACT_EMAIL must be only an email address');
 
@@ -67,6 +77,7 @@ export function loadEnv(source = process.env) {
     lookupKey,
     resendApiKey,
     emailFrom: trimmed('EMAIL_FROM'),
+    turnstile: turnstile.siteKey ? turnstile : undefined, // without it there is no bot check
     contactEmail,
     clientOrigin: production ? publicOrigin(source.CLIENT_ORIGIN) : (trimmed('CLIENT_ORIGIN') ?? 'http://localhost:5173').replace(/\/$/, ''),
   });

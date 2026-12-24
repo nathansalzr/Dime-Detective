@@ -3,6 +3,8 @@ import { Link, Navigate } from 'react-router';
 import { api } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import AuthCard from '../components/AuthCard.jsx';
+import BotCheck from '../components/BotCheck.jsx';
+import { STILL_CHECKING, useBotCheck } from '../hooks/useBotCheck.js';
 import { errorMessage } from '../lib/errorMessage.js';
 import { focusOnShow } from '../lib/focusOnShow.js';
 
@@ -13,6 +15,7 @@ export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
   const [status, setStatus] = useState('ready'); // ready, busy or sent
+  const botCheck = useBotCheck();
 
   if (user) return <Navigate to="/settings" replace />; // it says to log out first if the password is forgotten
 
@@ -22,15 +25,20 @@ export default function ForgotPasswordPage() {
       setError('Enter your email.');
       return;
     }
+    if (botCheck.waiting) {
+      setError(STILL_CHECKING);
+      return;
+    }
 
     setStatus('busy');
     setError('');
     try {
-      await api.post('/auth/password/forgot', { email: email.trim() });
+      await api.post('/auth/password/forgot', { email: email.trim(), botToken: botCheck.token });
       setStatus('sent');
     } catch (err) {
       setError(errorMessage(err, 'Could not send the link. Please try again.'));
       setStatus('ready');
+      botCheck.restart();
     }
   }
 
@@ -64,6 +72,7 @@ export default function ForgotPasswordPage() {
           onChange={(event) => setEmail(event.target.value)}
         />
       </label>
+      <BotCheck {...botCheck.widget} />
       {error && (
         <p className="error-text" role="alert">
           {error}

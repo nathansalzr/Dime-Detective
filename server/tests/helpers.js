@@ -34,6 +34,7 @@ export const productionParts = () => ({
   sessionStore: Object.assign(new session.MemoryStore(), { endAll: async () => {} }),
   isLeakedPassword: async () => false,
   sendEmail: async () => {},
+  botCheck: { siteKey: 'site-key', verify: async () => {} },
   contactEmail: 'help@example.com',
 });
 
