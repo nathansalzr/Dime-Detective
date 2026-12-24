@@ -4,6 +4,7 @@
 - Call them through `api` in [`client/src/api/client.js`](../client/src/api/client.js). It throws `ApiError` with `.status` and `.message` on any non-2xx.
 - Auth uses a session cookie (`dd.sid`, `httpOnly`). The browser sends it automatically; the client never reads or stores it.
 - Every route except `/api/health` (returns `{ "status": "ok" }`), sign-up, login and logout requires a logged-in user. The user always comes from the session, never from the request body or query.
+- Every answer under `/api` has `Cache-Control: no-store`. In production, `GET` on any other address returns that file from the built client, or the app's page. A missing file under `/assets` is a `404`.
 
 ## Errors
 
@@ -13,6 +14,7 @@ Always `{ "error": "message" }`. A 500 is always `Internal server error`.
 |--------|---------|
 | `400` | Invalid input; the message says what is wrong |
 | `401` | Not logged in (`{ "error": "Not logged in" }`), or wrong email/password on login |
+| `403` | In production only: a change sent from another site's page |
 | `404` | Not found, including another user's data |
 | `409` | Conflict, e.g. the email already has an account |
 

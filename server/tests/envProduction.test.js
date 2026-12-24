@@ -1,0 +1,77 @@
+import { describe, it, expect } from 'vitest';
+import { loadEnv } from '../src/config/env.js';
+import { startOptions } from '../src/config/start.js';
+
+// Settings that would be unsafe on a public site stop the server from starting.
+describe('loadEnv in production', () => {
+  const good = {
+    NODE_ENV: 'production',
+    MONGODB_URI: 'mongodb://x',
+    SESSION_SECRET: 'a'.repeat(32),
+    CLIENT_ORIGIN: 'https://dime.example',
+  };
+
+  it('is off unless NODE_ENV says so', () => {
+    expect(loadEnv({ MONGODB_URI: 'mongodb://x', SESSION_SECRET: 's' }).production).toBe(false);
+  });
+
+  it('accepts complete settings', () => {
+    expect(loadEnv(good)).toMatchObject({ production: true, clientOrigin: 'https://dime.example' });
+  });
+
+  it('reads the origin the way a browser sends it', () => {
+    expect(loadEnv({ ...good, CLIENT_ORIGIN: 'https://Dime.example/' }).clientOrigin).toBe('https://dime.example');
+  });
+
+  it('refuses a short session secret without printing it', () => {
+    let message = '';
+    try {
+      loadEnv({ ...good, SESSION_SECRET: 'too-short-value' });
+    } catch (err) {
+      message = err.message;
+    }
+    expect(message).toMatch(/SESSION_SECRET.*32/);
+    expect(message).not.toContain('too-short-value');
+  });
+
+  it.each([undefined, '', 'http://dime.example', 'dime.example', 'https://dime.example/app'])(
+    'refuses %s as CLIENT_ORIGIN',
+    (value) => {
+      expect(() => loadEnv({ ...good, CLIENT_ORIGIN: value })).toThrow(/CLIENT_ORIGIN/);
+    },
+  );
+});
+
+describe('loadEnv, anywhere', () => {
+  const base = { MONGODB_URI: 'mongodb://x', SESSION_SECRET: 's' };
+
+  it.each(['Production', 'prod', 'production '])('refuses NODE_ENV "%s" instead of quietly running as development', (value) => {
+    expect(() => loadEnv({ ...base, NODE_ENV: value })).toThrow(/NODE_ENV/);
+  });
+
+  it.each(['abc', '-1', '0', '80.5', '99999'])('refuses PORT %s', (value) => {
+    expect(() => loadEnv({ ...base, PORT: value })).toThrow(/PORT/);
+  });
+
+  it('treats empty values as not set', () => {
+    expect(loadEnv({ ...base, NODE_ENV: '', PORT: '' })).toMatchObject({ nodeEnv: 'development', port: 5000 });
+  });
+});
+
+describe('startOptions', () => {
+  const env = { sessionSecret: 'secret', clientOrigin: 'https://dime.example' };
+
+  it('turns every protection on in production, and listens for the host', () => {
+    expect(startOptions({ ...env, production: true }, '/dist')).toEqual({
+      host: undefined,
+      app: { sessionSecret: 'secret', production: true, clientOrigin: 'https://dime.example', clientDir: '/dist' },
+    });
+  });
+
+  it('listens only on this computer in development, and leaves the pages to Vite', () => {
+    expect(startOptions({ ...env, production: false }, '/dist')).toEqual({
+      host: 'localhost',
+      app: { sessionSecret: 'secret', production: false, clientOrigin: undefined, clientDir: undefined },
+    });
+  });
+});
