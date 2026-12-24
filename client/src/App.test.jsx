@@ -11,7 +11,7 @@ const badLink = json(400, { error: 'This link has expired or was already used. A
 
 // A tiny fake API that remembers whether someone is logged in, so tests never need
 // a running server. `loggedIn` sets the starting state (like a saved cookie).
-function fakeServer({ loggedIn = false, transactionsStatus = 200 } = {}) {
+function fakeServer({ loggedIn = false, transactionsStatus = 200, siteKey = null } = {}) {
   let user = loggedIn ? dana : null;
   const fetchMock = vi.fn(async (url, options = {}) => {
     const body = options.body ? JSON.parse(options.body) : {};
@@ -39,6 +39,8 @@ function fakeServer({ loggedIn = false, transactionsStatus = 200 } = {}) {
         if (body.token !== 'good-token') return badLink;
         user = { id: 'u2', name: body.name, email: 'sam@example.com' };
         return json(201, { user });
+      case '/api/bot-check':
+        return json(200, { siteKey });
       case '/api/contact':
         return json(200, { email: 'help@example.com' });
       case '/api/auth/password/forgot':

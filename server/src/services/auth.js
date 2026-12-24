@@ -2,7 +2,7 @@ import bcrypt from 'bcryptjs';
 import User, { THEMES } from '../models/User.js';
 import { HttpError } from '../middleware/errors.js';
 import { alreadyRegisteredEmail, passwordChangedEmail, resetEmail, signupEmail, verifyEmail as verifyEmailText } from './email.js';
-import { clearEmailCount, countEmail } from './emailLimit.js';
+import { clearEmailCount, countEmail, countSignupToday } from './emailLimit.js';
 import { encryptField } from './fieldCrypto.js';
 import { clearAttempts, countAttempt } from './loginAttempts.js';
 import { createToken, deleteTokens, findToken, useToken } from './tokens.js';
@@ -73,12 +73,24 @@ const noSessions = async () => {};
 const loginKey = (email) => `login:${email}`;
 const badLink = () => new HttpError(400, 'This link has expired or was already used. Ask for a new one.');
 
-// Signing up, step 1: the email. Nothing here may depend on whether the address already
-// has an account; that is only looked up after the answer, in sendSignupLink.
-export async function checkSignupRequest(body, { limits = true } = {}) {
+// For both requests that send an email to whatever address was typed. The check works only
+// once, so a mistyped address doesn't use it up. It comes before any counting: a bot could
+// otherwise use up someone's emails for the day.
+async function checkEmailRequest(body, botCheck) {
   const email = cleanEmail(body?.email);
   if (!email) throw new HttpError(400, 'email must be a valid email address');
-  if (limits) await countEmail('signup', email);
+  await botCheck?.verify(body.botToken);
+  return email;
+}
+
+// Signing up, step 1: the email. Nothing here may depend on whether the address already
+// has an account; that is only looked up after the answer, in sendSignupLink.
+export async function checkSignupRequest(body, { limits = true, botCheck } = {}) {
+  const email = await checkEmailRequest(body, botCheck);
+  if (limits) {
+    await countEmail('signup', email);
+    await countSignupToday();
+  }
   return email;
 }
 
@@ -157,9 +169,8 @@ export async function verifyEmail(body) {
 
 // Forgot password, step 1. As at sign-up, whether there is an account is only looked up
 // after the answer, in sendResetLink.
-export async function checkResetRequest(body, { limits = true } = {}) {
-  const email = cleanEmail(body?.email);
-  if (!email) throw new HttpError(400, 'email must be a valid email address');
+export async function checkResetRequest(body, { limits = true, botCheck } = {}) {
+  const email = await checkEmailRequest(body, botCheck);
   if (limits) await countEmail('reset', email);
   return email;
 }

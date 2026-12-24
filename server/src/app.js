@@ -17,6 +17,8 @@ import { printEmail } from './services/email.js';
 //   isLeakedPassword(password)  refuses new passwords from known leaks; off without it,
 //                 so the demo and the tests never contact another service
 //   sendEmail({ to, subject, text })  without it, emails are printed in the terminal
+//   botCheck      { siteKey, verify(token) } from services/botCheck.js, asked before an email
+//                 is sent to a typed address; off without it
 //   siteUrl       the start of every link in an email
 //   clientDir     the built client to serve; without it, only the API answers
 export function createApp({
@@ -27,19 +29,20 @@ export function createApp({
   limits = true,
   isLeakedPassword,
   sendEmail,
+  botCheck,
   siteUrl = 'http://localhost:5173',
   contactEmail,
   clientDir,
 } = {}) {
   // A hosted site must not start without these by accident.
   if (production && !sessionStore?.endAll) throw new Error('In production, sessionStore must come from createSessionStore()');
-  for (const [name, value] of Object.entries({ isLeakedPassword, sendEmail, contactEmail })) {
+  for (const [name, value] of Object.entries({ isLeakedPassword, sendEmail, botCheck, contactEmail })) {
     if (production && !value) throw new Error(`In production, ${name} is required`);
   }
 
   const app = express();
   // read by controllers/auth.js and routes/index.js
-  Object.assign(app.locals, { limits, isLeakedPassword, sendEmail: sendEmail ?? printEmail, siteUrl, contactEmail });
+  Object.assign(app.locals, { limits, isLeakedPassword, sendEmail: sendEmail ?? printEmail, botCheck, siteUrl, contactEmail });
 
   // The host ends HTTPS and passes requests on as plain HTTP. This believes its
   // X-Forwarded-Proto, without which the Secure login cookie would never be sent.
@@ -47,7 +50,7 @@ export function createApp({
   if (production) app.set('trust proxy', 1);
 
   // Middleware runs top to bottom for every request.
-  app.use(securityHeaders({ production }));
+  app.use(securityHeaders({ production, botCheck: Boolean(botCheck) }));
   app.use('/api', noStore);
   if (clientOrigin) app.use('/api', sameOrigin(clientOrigin));
   if (limits) {

@@ -632,6 +632,12 @@ a {
   justify-self: end;
 }
 
+/* As high as Cloudflare's box, so nothing jumps when it appears. */
+.bot-check {
+  min-height: 65px;
+  margin-bottom: var(--space-4);
+}
+
 .auth-switch {
   margin: var(--space-3) 0 0;
   font-size: 0.9rem;

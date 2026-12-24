@@ -3,6 +3,8 @@ import { Link, Navigate } from 'react-router';
 import { api } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import AuthCard from '../components/AuthCard.jsx';
+import BotCheck from '../components/BotCheck.jsx';
+import { STILL_CHECKING, useBotCheck } from '../hooks/useBotCheck.js';
 import { errorMessage } from '../lib/errorMessage.js';
 import { focusOnShow } from '../lib/focusOnShow.js';
 
@@ -18,6 +20,7 @@ export default function SignupPage() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [timesSent, setTimesSent] = useState(0);
+  const botCheck = useBotCheck();
 
   if (user) return <Navigate to="/dashboard" replace />;
 
@@ -28,16 +31,21 @@ export default function SignupPage() {
       setError('Enter a valid email address.');
       return;
     }
+    if (botCheck.waiting) {
+      setError(STILL_CHECKING);
+      return;
+    }
 
     setBusy(true);
     setError('');
     try {
-      await api.post('/auth/signup/start', { email });
+      await api.post('/auth/signup/start', { email, botToken: botCheck.token });
       setTimesSent((n) => n + 1);
     } catch (err) {
       setError(errorMessage(err, 'Could not send the link. Please try again.'));
     } finally {
       setBusy(false);
+      botCheck.restart();
     }
   }
 
@@ -57,6 +65,7 @@ export default function SignupPage() {
           We sent a link to <strong>{address.trim()}</strong>. Open it to choose your name and password. It works for 24 hours.
         </p>
         <p className="muted">Nothing there? Look in your spam folder, or wait a minute and send it again.</p>
+        <BotCheck {...botCheck.widget} />
         {timesSent > 1 && !error && <p role="status">Sent again.</p>}
         {alert}
         <button type="submit" className="btn btn--block" disabled={busy}>
@@ -87,6 +96,7 @@ export default function SignupPage() {
         />
       </label>
 
+      <BotCheck {...botCheck.widget} />
       {alert}
 
       <button type="submit" className="btn btn--primary btn--block" disabled={busy}>

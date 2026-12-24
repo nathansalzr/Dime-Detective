@@ -14,6 +14,8 @@ describe('loadEnv in production', () => {
     RESEND_API_KEY: 're_test',
     EMAIL_FROM: 'Dime Detective <hello@mail.dime.example>',
     CONTACT_EMAIL: 'help@dime.example',
+    TURNSTILE_SITE_KEY: '0x4AAAsite',
+    TURNSTILE_SECRET_KEY: '0x4AAAsecret',
   };
 
   it('is off unless NODE_ENV says so', () => {
@@ -24,9 +26,9 @@ describe('loadEnv in production', () => {
     expect(loadEnv(good)).toMatchObject({ production: true, clientOrigin: 'https://dime.example' });
   });
 
-  it.each(['RESEND_API_KEY', 'EMAIL_FROM', 'CONTACT_EMAIL'])('refuses to start without %s', (name) => {
+  it.each(['RESEND_API_KEY', 'EMAIL_FROM', 'CONTACT_EMAIL', 'TURNSTILE_SITE_KEY', 'TURNSTILE_SECRET_KEY'])('refuses to start without %s', (name) => {
     expect(() => loadEnv({ ...good, [name]: '' })).toThrow(name);
-    expect(loadEnv({ ...good, [name]: '', NODE_ENV: 'development', RESEND_API_KEY: '' }).production).toBe(false);
+    expect(loadEnv({ ...good, [name]: '', NODE_ENV: 'development', RESEND_API_KEY: '', TURNSTILE_SITE_KEY: '', TURNSTILE_SECRET_KEY: '' }).production).toBe(false);
   });
 
   it.each([
@@ -40,6 +42,14 @@ describe('loadEnv in production', () => {
     const start = () => loadEnv({ ...good, [name]: value });
     expect(start).toThrow(name);
     expect(start).not.toThrow(/cret/);
+  });
+
+  it.each([
+    ['TURNSTILE_SITE_KEY', '1x00000000000000000000AA'],
+    ['TURNSTILE_SECRET_KEY', '1x0000000000000000000000000000000AA'],
+  ])('refuses the public test value of %s, which lets every bot through', (name, value) => {
+    expect(() => loadEnv({ ...good, [name]: value })).toThrow(name);
+    expect(loadEnv({ ...good, [name]: value, NODE_ENV: 'development' }).production).toBe(false);
   });
 
   it('reads the origin the way a browser sends it', () => {
@@ -102,6 +112,13 @@ describe('loadEnv, anywhere', () => {
   it('starts links in emails with a clean address in development', () => {
     expect(loadEnv({ ...base, CLIENT_ORIGIN: 'http://localhost:5173/' }).clientOrigin).toBe('http://localhost:5173');
     expect(loadEnv({ ...base, CLIENT_ORIGIN: '' }).clientOrigin).toBe('http://localhost:5173');
+  });
+
+  it('takes both bot check keys or neither', () => {
+    expect(loadEnv(base).turnstile).toBeUndefined();
+    expect(loadEnv({ ...base, TURNSTILE_SITE_KEY: ' a ', TURNSTILE_SECRET_KEY: 'b' }).turnstile).toEqual({ siteKey: 'a', secretKey: 'b' });
+    expect(() => loadEnv({ ...base, TURNSTILE_SITE_KEY: 'a' })).toThrow(/TURNSTILE_SECRET_KEY/);
+    expect(() => loadEnv({ ...base, TURNSTILE_SECRET_KEY: 'b' })).toThrow(/TURNSTILE_SITE_KEY/);
   });
 
   it('treats empty values as not set', () => {

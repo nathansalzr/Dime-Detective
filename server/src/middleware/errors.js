@@ -11,19 +11,19 @@ export function errorHandler(err, req, res, next) {
 
   const status = err.status ?? err.statusCode ?? 500;
 
-  if (status >= 500) {
-    console.error(err);
-  }
+  // An HttpError is an answer we chose to give, even a 503. Anything else from 500 is a bug.
+  const unexpected = status >= 500 && !(err instanceof HttpError);
+  if (unexpected) console.error(err);
 
   if (err.retryAfter) res.set('Retry-After', String(err.retryAfter));
   res.status(status).json({
     // Never leak internal details (stack traces, DB errors) on a 500.
-    error: status >= 500 ? 'Internal server error' : err.message,
+    error: unexpected ? 'Internal server error' : err.message,
   });
 }
 
 export class HttpError extends Error {
-  // retryAfter: for a 429, how many seconds to wait
+  // retryAfter: for a 429 or 503, how many seconds to wait
   constructor(status, message, { retryAfter } = {}) {
     super(message);
     this.status = status;

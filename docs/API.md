@@ -3,7 +3,7 @@
 - All routes live under `/api`. In dev, Vite proxies `/api` to Express on `:5000`.
 - Call them through `api` in [`client/src/api/client.js`](../client/src/api/client.js). It throws `ApiError` with `.status` and `.message` on any non-2xx.
 - Auth uses a session cookie (`dd.sid`, `httpOnly`). The browser sends it automatically; the client never reads or stores it.
-- Every route except `/api/health` (returns `{ "status": "ok" }`), `/api/contact` (returns `{ "email" }`, the address on the privacy page, or `null`), sign-up, verifying an email, resetting a password, login and logout requires a logged-in user. The user always comes from the session, never from the request body or query.
+- Every route except `/api/health` (returns `{ "status": "ok" }`), `/api/contact` (returns `{ "email" }`, the address on the privacy page, or `null`), `/api/bot-check` (below), sign-up, verifying an email, resetting a password, login and logout requires a logged-in user. The user always comes from the session, never from the request body or query.
 - Every answer under `/api` has `Cache-Control: no-store`. In production, `GET` on any other address returns that file from the built client, or the app's page. A missing file under `/assets` is a `404`.
 
 ## Errors
@@ -18,6 +18,7 @@ Always `{ "error": "message" }`. A 500 is always `Internal server error`.
 | `404` | Not found, including another user's data |
 | `409` | Conflict, e.g. the email already has an account |
 | `429` | Too many attempts. `Retry-After` says how many seconds to wait, and the message says it in words |
+| `503` | Sign-ups are used up for today, or the bot check isn't working. The message says which |
 
 ## Auth
 
@@ -25,13 +26,18 @@ A `user` in any response is always `{ "id", "name", "email", "theme" }`. `theme`
 
 Signing up takes two steps, so every account has an email its owner can read.
 
+### GET /api/bot-check
+
+Returns `{ "siteKey" }`, the public key for the [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/) box, or `null` if the server has no bot check, as in development. With one, the two routes that email a typed address, `signup/start` and `password/forgot`, also need `botToken`: the token from the box, which works once. A bad or missing one returns `400`, and nothing is counted or sent.
+
 ### POST /api/auth/signup/start
 
 | Field | Rules |
 |-------|-------|
 | `email` | valid email, max 254 chars, saved in lowercase |
+| `botToken` | needed if there is a bot check |
 
-Returns `202 { "message": "Check your email" }`, the same whether or not the address has an account. The email has a link for the next step, or says that there already is an account. Each address gets one link a minute and five a day, and one place can ask 10 times an hour. After that it's a `429`.
+Returns `202 { "message": "Check your email" }`, the same whether or not the address has an account. The email has a link for the next step, or says that there already is an account. Each address gets one link a minute and five a day, and one place can ask 10 times an hour. After that it's a `429`. All sign-ups together get 60 emails a day, counted from midnight UTC, and then a `503` until the next day. That keeps the rest of the email service's 100 for password resets.
 
 ### POST /api/auth/signup/finish
 
@@ -55,7 +61,7 @@ After five wrong passwords in a row, the account has to wait before the next try
 
 ### POST /api/auth/password/forgot
 
-Body: `{ "email" }`. Returns `202 { "message": "Check your email" }`, the same whether or not the address has an account. If it has one, it gets a link. It has the same limits as `signup/start`: one a minute and five a day for each address, counted separately from sign-up, and ten requests an hour from one place, counted together with it.
+Body: `{ "email" }`, and `botToken` if there is a bot check. Returns `202 { "message": "Check your email" }`, the same whether or not the address has an account. If it has one, it gets a link. It has the same limits as `signup/start`: one a minute and five a day for each address, counted separately from sign-up, and ten requests an hour from one place, counted together with it.
 
 ### POST /api/auth/password/reset
 

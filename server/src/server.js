@@ -9,6 +9,7 @@ import { startOptions } from './config/start.js';
 import { connectDB, createIndexes, disconnectDB } from './config/db.js';
 import { createApp } from './app.js';
 import { jobsDone } from './services/background.js';
+import { createBotCheck } from './services/botCheck.js';
 import { createMailer } from './services/email.js';
 import { checkUsers } from './services/encryptUsers.js';
 import { useKeys } from './services/fieldCrypto.js';
@@ -31,7 +32,8 @@ async function main() {
   const sessionStore = createSessionStore(connection.getClient());
   // without a key, development prints emails in the terminal; production needs one (env.js)
   const sendEmail = env.resendApiKey && createMailer({ apiKey: env.resendApiKey, from: env.emailFrom });
-  const app = createApp({ ...options.app, sessionStore, isLeakedPassword, sendEmail });
+  const botCheck = env.turnstile && createBotCheck(env.turnstile);
+  const app = createApp({ ...options.app, sessionStore, isLeakedPassword, sendEmail, botCheck });
   const server = app.listen({ port: env.port, host: options.host }, (err) => {
     if (err) {
       console.error('Failed to start server:', err.message);

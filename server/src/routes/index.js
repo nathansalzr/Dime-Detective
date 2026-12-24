@@ -20,6 +20,11 @@ router.get('/contact', (req, res) => {
   res.json({ email: req.app.locals.contactEmail ?? null });
 });
 
+// What the sign-up and forgotten password pages need to show the bot check, if there is one.
+router.get('/bot-check', (req, res) => {
+  res.json({ siteKey: req.app.locals.botCheck?.siteKey ?? null });
+});
+
 router.use('/auth', authRouter);
 router.use('/transactions', transactionsRouter);
 router.use('/goals', goalsRouter);
