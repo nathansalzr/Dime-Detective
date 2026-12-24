@@ -9,16 +9,15 @@ import { signUp, testApp } from './helpers.js';
 import { clearTestDB, closeTestDB, connectTestDB } from './setup-db.js';
 
 const SITE = 'https://dime.example';
-const CODE = 'a good long code';
 const PASSWORD = 'correct horse battery';
 const dana = { name: 'Dana', email: 'dana@example.com', password: PASSWORD };
 
 let outbox;
 const sendEmail = async (email) => void outbox.push(email);
-const makeApp = (options) => testApp({ siteUrl: SITE, inviteCode: CODE, sendEmail, ...options });
+const makeApp = (options) => testApp({ siteUrl: SITE, sendEmail, ...options });
 const app = makeApp();
 
-const start = (email = dana.email, inviteCode = CODE, to = app) => request(to).post('/api/auth/signup/start').send({ email, inviteCode });
+const start = (email = dana.email, to = app) => request(to).post('/api/auth/signup/start').send({ email });
 const finish = (token, rest = {}, to = app) =>
   request(to).post('/api/auth/signup/finish').send({ token, name: dana.name, password: PASSWORD, ...rest });
 const login = (to = app) => request(to).post('/api/auth/login').send({ email: dana.email, password: PASSWORD });
@@ -81,17 +80,6 @@ describe('asking for a sign-up link', () => {
     find.mockRestore();
   });
 
-  it.each(['wrong code', '', undefined, { $ne: null }])('sends nothing for the invite code %j', async (code) => {
-    const res = await request(app).post('/api/auth/signup/start').send({ email: dana.email, inviteCode: code });
-    expect(res.status).toBe(403);
-    await noEmail();
-    expect(await AuthToken.countDocuments()).toBe(0);
-  });
-
-  it('needs no code in development, where none is set', async () => {
-    expect((await start(dana.email, undefined, makeApp({ inviteCode: undefined }))).status).toBe(202);
-  });
-
   // The odd ones reach the same inbox as the plain address, which would get around the limits.
   it.each([
     'not-an-email',
@@ -112,7 +100,7 @@ describe('asking for a sign-up link', () => {
   it('logs a failed email without the address, and still answers', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     const broken = makeApp({ sendEmail: async () => Promise.reject(new Error('The email service answered 500')) });
-    expect((await start(dana.email, CODE, broken)).status).toBe(202);
+    expect((await start(dana.email, broken)).status).toBe(202);
     await vi.waitFor(() => expect(log).toHaveBeenCalled());
     expect(JSON.stringify(log.mock.calls)).not.toMatch(/dana|#/);
     log.mockRestore();
@@ -253,8 +241,8 @@ describe('limits on emails', () => {
     await signUp(app, dana);
     for (const email of [dana.email, 'new@example.com']) {
       const to = limited();
-      expect((await start(email, CODE, to)).status).toBe(202);
-      const again = await start(email.toUpperCase(), CODE, to);
+      expect((await start(email, to)).status).toBe(202);
+      const again = await start(email.toUpperCase(), to);
       expect(again.status).toBe(429);
       expect(again.body.error).toMatch(/^Too many attempts\. Try again in (59|60) seconds\.$/);
     }
@@ -264,23 +252,23 @@ describe('limits on emails', () => {
     const waiting = mongoose.connection.collection('emailcounts');
     const to = limited();
     for (let i = 0; i < 5; i += 1) {
-      expect((await start(dana.email, CODE, to)).status).toBe(202);
+      expect((await start(dana.email, to)).status).toBe(202);
       if (i < 4) await waiting.updateMany({}, { $set: { nextAt: new Date(0) } }); // as if a minute had passed
     }
-    const sixth = await start(dana.email, CODE, to);
+    const sixth = await start(dana.email, to);
     expect(sixth.status).toBe(429);
     expect(sixth.body.error).toBe('Too many attempts. Try again in 24 hours.');
     expect(JSON.stringify(await waiting.find().toArray())).not.toContain('dana');
 
     await waiting.updateMany({}, { $set: { nextAt: new Date(0), dayEnds: new Date(0) } }); // the next day
-    expect((await start(dana.email, CODE, to)).status).toBe(202);
+    expect((await start(dana.email, to)).status).toBe(202);
     expect((await waiting.findOne()).count).toBe(1);
   });
 
   it('answers ten requests an hour from one place', async () => {
     const to = limited();
-    for (let i = 0; i < 10; i += 1) expect((await start(`user${i}@example.com`, CODE, to)).status).toBe(202);
-    expect((await start('user11@example.com', CODE, to)).status).toBe(429);
+    for (let i = 0; i < 10; i += 1) expect((await start(`user${i}@example.com`, to)).status).toBe(202);
+    expect((await start('user11@example.com', to)).status).toBe(429);
     expect((await login(to)).status).toBe(401); // logging in still works
   });
 });

@@ -33,7 +33,7 @@ function fakeServer({ loggedIn = false, transactionsStatus = 200 } = {}) {
         if (body.email === 'unverified@example.com') return json(403, { error: 'Verify your email first. Check your inbox for a link.' });
         return json(401, { error: 'Invalid email or password' });
       case '/api/auth/signup/start':
-        if (body.inviteCode === 'wrong') return json(403, { error: "That invite code isn't right" });
+        if (body.email === 'busy@example.com') return json(429, { error: 'Too many attempts. Try again in 1 minute.' });
         return json(202, { message: 'Check your email' });
       case '/api/auth/signup/finish':
         if (body.token !== 'good-token') return badLink;
@@ -136,10 +136,9 @@ describe('logging in (US-3 AC2)', () => {
 });
 
 describe('signing up (US-3 AC1)', () => {
-  async function askForLink({ email = 'sam@example.com', code = 'the code' } = {}) {
+  async function askForLink({ email = 'sam@example.com' } = {}) {
     const user = userEvent.setup();
     if (email) await user.type(await screen.findByLabelText('Email'), email);
-    if (code) await user.type(screen.getByLabelText('Invite code'), code);
     await user.click(screen.getByRole('button', { name: 'Send me a link' }));
     return user;
   }
@@ -151,7 +150,7 @@ describe('signing up (US-3 AC1)', () => {
 
     expect(await screen.findByRole('heading', { name: 'Check your email' })).toHaveFocus();
     expect(screen.getByText(/sam@example\.com/)).toBeInTheDocument();
-    expect(sentTo(fetchMock, '/api/auth/signup/start')).toEqual([{ email: 'sam@example.com', inviteCode: 'the code' }]);
+    expect(sentTo(fetchMock, '/api/auth/signup/start')).toEqual([{ email: 'sam@example.com' }]);
   });
 
   it('can send the link again', async () => {
@@ -171,10 +170,10 @@ describe('signing up (US-3 AC1)', () => {
     expect(screen.getByLabelText('Email')).toHaveValue('sam@example.com');
   });
 
-  it("shows the server's message for a wrong invite code", async () => {
+  it("shows the server's message when it has to wait", async () => {
     renderAt('/signup');
-    await askForLink({ code: 'wrong' });
-    expect(await screen.findByRole('alert')).toHaveTextContent("That invite code isn't right");
+    await askForLink({ email: 'busy@example.com' });
+    expect(await screen.findByRole('alert')).toHaveTextContent('Too many attempts. Try again in 1 minute.');
   });
 
   it('refuses something that is not an email without calling the API', async () => {

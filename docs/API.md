@@ -14,7 +14,7 @@ Always `{ "error": "message" }`. A 500 is always `Internal server error`.
 |--------|---------|
 | `400` | Invalid input; the message says what is wrong |
 | `401` | Not logged in (`{ "error": "Not logged in" }`), or wrong email/password on login |
-| `403` | A wrong invite code, a login before the email is verified, or (in production) a change sent from another site's page |
+| `403` | A login before the email is verified, or (in production) a change sent from another site's page |
 | `404` | Not found, including another user's data |
 | `409` | Conflict, e.g. the email already has an account |
 | `429` | Too many attempts. `Retry-After` says how many seconds to wait, and the message says it in words |
@@ -30,7 +30,6 @@ Signing up takes two steps, so every account has an email its owner can read.
 | Field | Rules |
 |-------|-------|
 | `email` | valid email, max 254 chars, saved in lowercase |
-| `inviteCode` | required if the server has an `INVITE_CODE`. A wrong one returns `403` |
 
 Returns `202 { "message": "Check your email" }`, the same whether or not the address has an account. The email has a link for the next step, or says that there already is an account. Each address gets one link a minute and five a day, and one place can ask 10 times an hour. After that it's a `429`.
 

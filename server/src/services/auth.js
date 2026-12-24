@@ -1,4 +1,3 @@
-import { createHash, timingSafeEqual } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import User, { ONBOARDING_STAGES, THEMES } from '../models/User.js';
 import { HttpError } from '../middleware/errors.js';
@@ -74,19 +73,9 @@ const noSessions = async () => {};
 const loginKey = (email) => `login:${email}`;
 const badLink = () => new HttpError(400, 'This link has expired or was already used. Ask for a new one.');
 
-// Compares hashes, which always have the same length, so the time taken says nothing about
-// how much of a guess was right.
-function sameText(a, b) {
-  const digest = (value) => createHash('sha256').update(value).digest();
-  return timingSafeEqual(digest(a), digest(b));
-}
-
 // Signing up, step 1: the email. Nothing here may depend on whether the address already
 // has an account; that is only looked up after the answer, in sendSignupLink.
-export async function checkSignupRequest(body, { inviteCode, limits = true } = {}) {
-  if (inviteCode && !sameText(text(body?.inviteCode), inviteCode)) {
-    throw new HttpError(403, "That invite code isn't right");
-  }
+export async function checkSignupRequest(body, { limits = true } = {}) {
   const email = cleanEmail(body?.email);
   if (!email) throw new HttpError(400, 'email must be a valid email address');
   if (limits) await countEmail('signup', email);

@@ -34,7 +34,6 @@ export const productionParts = () => ({
   sessionStore: Object.assign(new session.MemoryStore(), { endAll: async () => {} }),
   isLeakedPassword: async () => false,
   sendEmail: async () => {},
-  inviteCode: 'test invite code',
   contactEmail: 'help@example.com',
 });
 
